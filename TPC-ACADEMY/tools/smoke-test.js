@@ -40,9 +40,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('홈 요약 수치 (69·10·232·52·29)', [data.stats.modules, data.stats.courses, data.stats.hours, data.stats.commonHours, data.stats.hq].join() === '69,10,232,52,29', JSON.stringify(data.stats));
 
   /* ---------- 홈 ---------- */
-  check('홈: 산업 카드 10', await page.locator('.ind-card').count() === 10);
+  check('홈: 산업 과정 색인 10', await page.locator('.cx-item').count() === 10);
   check('홈: 히어로 이미지 로드', await page.evaluate(() => { const i = document.querySelector('.hero-figure img'); return i.complete && i.naturalWidth > 0; }));
-  check('홈: 주요 기술 콘텐츠 바로가기 4 + 장비 해부 10', await page.locator('.shortcut').count() === 4 && await page.locator('.equip-strip a').count() === 10);
+  check('홈: 주요 기술 콘텐츠 (핸드북 2 + 바로가기 2) + 장비 해부 10', await page.locator('.kc-books a').count() === 2 && await page.locator('.shortcut').count() === 2 && await page.locator('.equip-strip a').count() === 10);
+  await page.focus('.skip'); await page.keyboard.press('Enter'); await wait(300);
+  check('본문 바로가기(#main)는 화면을 바꾸지 않음', await page.locator('.cx-item').count() === 10 && ['#/', ''].includes(await hash()));
   check('홈: 검색 패널은 처음에 닫힘', await page.locator('#searchPanel').isHidden());
   check('홈: 사이드바 숨김', await page.locator('#sidebar').isHidden());
   check('헤더: 홈 현재 위치 표시', await page.getAttribute('[data-nav="home"]', 'aria-current') === 'page');
@@ -72,6 +74,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.click('.local-nav a[data-scroll="sec-tpc"]'); await wait(900);
   check('산업: 섹션 이동은 주소를 바꾸지 않음', await hash() === '#/industry/semi');
   check('산업: 로컬 내비 현재 섹션 표시', await page.locator('.local-nav a.is-current').count() === 1);
+  await go('#/industry/semi?sec=tpc', 900);
+  check('산업: ?sec= 주소 → 해당 섹션', await page.evaluate(() => Math.abs(document.getElementById('sec-tpc').getBoundingClientRect().top) < 260));
   await page.click('#sec-learn .mod-row a >> nth=0'); await wait(600);
   check('산업 → 모듈 이동 (M0)', await hash() === '#M0' && await frameTitle() !== null);
 
@@ -85,6 +89,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await go('#M5', 900);
   check('모듈: 위치 표시 6/12', (await page.textContent('.mbar-pos')).replace(/\s/g, '') === '6/12');
   check('모듈: 사이드바 레일 + 현재 단계 표시', await page.getAttribute('#shell', 'data-sidebar') === 'rail' && await page.locator('.sb-rail button.is-current').count() === 1);
+  check('모듈: 과정 위치 트랙 12칸 + 현재 칸', await page.locator('#mtrack a').count() === 12 && await page.getAttribute('#mtrack a >> nth=5', 'aria-current') === 'page');
+  await page.click('#mtrack a >> nth=8'); await wait(500);
+  check('트랙 칸 클릭 → M8', await hash() === '#M8');
+  await go('#M5', 700);
   check('모듈: 원본 URL 링크', (await page.getAttribute('.mbar a[href^="https://claude.ai/"]', 'href')) === data.list.find(x => x[0] === 'M5')[2]);
   await page.click('#mNext'); await wait(500);
   check('다음 버튼 → M6', await hash() === '#M6');

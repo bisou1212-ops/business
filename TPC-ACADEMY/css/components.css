@@ -211,6 +211,4 @@ td small{display:block;color:var(--text-muted);font-size:14px;margin-top:2px}
 /* ---------- 스크롤 등장 ---------- */
 .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
 .reveal.in{opacity:1;transform:none}
-.ind-grid .reveal:nth-child(4n+2),.sc-grid .reveal:nth-child(4n+2){transition-delay:60ms}
-.ind-grid .reveal:nth-child(4n+3),.sc-grid .reveal:nth-child(4n+3){transition-delay:120ms}
-.ind-grid .reveal:nth-child(4n+4),.sc-grid .reveal:nth-child(4n+4){transition-delay:180ms}
+.cx-item.reveal:nth-child(n+6){transition-delay:80ms}

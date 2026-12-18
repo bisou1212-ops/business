@@ -43,18 +43,21 @@
       return html`<span class="grade" style="--g:var(--grade-${first})" title="TPC 적용 등급 ${k}">${k.replace('~', '–')}</span>`;
     },
 
-    /** 산업 카드 (홈) */
-    industryCard(ind){
+    /** 산업 과정 색인 행 (홈) — 번호 · 이름 · 한 줄 설명 · 규모 */
+    courseRow(ind){
       const n = ind.codes.length, done = TPC.store.visitedCount(ind.codes);
-      return html`<li class="ind-card reveal" style="${stepVar('step-' + ind.step)}">
+      return html`<li class="cx-item reveal" style="${stepVar('step-' + ind.step)}">
         <a href="${href('industry', ind.id)}">
-          <span class="ind-top"><span class="ind-step num">STEP ${String(ind.step).padStart(2, '0')}</span>${icon('ind-' + ind.id, 'ind-icon')}</span>
-          <span class="ind-name">${ind.name}</span>
-          <span class="ind-en">${ind.en}</span>
-          <span class="ind-why">${ind.why}</span>
-          <span class="ind-meta num"><span>${icon('layers')}${n}개 모듈</span><span>${icon('clock')}${ind.hours}h</span>${done ? html`<span class="done">${icon('check')}${done}/${n}</span>` : ''}</span>
-          ${TPC.charts.levelBar(ind.lv, true)}
-          <span class="ind-go">${icon('arrow')}</span>
+          <span class="cx-no num">${String(ind.step).padStart(2, '0')}</span>
+          <span class="cx-main">
+            <span class="cx-head">${icon('ind-' + ind.id, 'cx-ic')}<span class="cx-name">${ind.name}</span></span>
+            <span class="cx-why">${ind.why}</span>
+          </span>
+          <span class="cx-side">
+            <span class="cx-meta num"><b>${n}</b>모듈<i aria-hidden="true"></i><b>${ind.hours}</b>h${done ? html`<i aria-hidden="true"></i><span class="done">${icon('check')}${done}/${n}</span>` : ''}</span>
+            ${TPC.charts.levelBar(ind.lv, true)}
+          </span>
+          <span class="cx-go" aria-hidden="true">${icon('arrow')}</span>
         </a></li>`;
     },
 

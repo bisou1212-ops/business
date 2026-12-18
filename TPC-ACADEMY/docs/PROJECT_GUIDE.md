@@ -16,6 +16,7 @@
 | [IA_STRUCTURE](IA_STRUCTURE.md) | 사이트 지도, 주소 체계, 화면별 와이어프레임, 기존 기능 연결표 |
 | [DESIGN_SYSTEM](DESIGN_SYSTEM.md) | 색·글꼴·간격 토큰, 컴포넌트, 데이터 시각화, 모듈 테마 브리지 |
 | [DEVELOPMENT_PLAN](DEVELOPMENT_PLAN.md) | 0–11단계 개발 순서, 합격 기준, 일정, 위험, 결정 사항 |
+| [DESIGN_REVIEW](DESIGN_REVIEW.md) | 4개 화면 폭 검수 결과, 항목별 평가, 고친 것, 남은 과제 |
 
 ## 여는 방법
 
@@ -30,8 +31,8 @@ Firefox에서 파일로 열면 모듈 안의 웹폰트가 막힐 수 있어(상�
 
 | 주소 | 화면 |
 |---|---|
-| `#/` | 홈: 히어로, 아카데미 소개, 10개 산업 과정, 주요 기술 콘텐츠, 장비 해부 바로가기, 과정 규모 그래프, 전체 모듈 |
-| `#/industry/<id>` | 산업 과정 (id: semi, disp, batt, pcb, fa, auto, logi, mach, food, ener). 8개 섹션: 산업 소개 · 산업 구조 · 주요 제조공정 · 주요 장비 · 자동화 구성 · TPC 적용 제품 · 경쟁사 대체 전략 · 관련 학습 모듈 |
+| `#/` | 홈: 히어로, 산업 과정 색인(10개), 아카데미 소개, 주요 기술 콘텐츠, 장비 해부 바로가기, 과정 규모 그래프, 전체 모듈 |
+| `#/industry/<id>?sec=<섹션>` | 산업 과정 (id: semi, disp, batt, pcb, fa, auto, logi, mach, food, ener). 8개 섹션: 산업 소개 · 산업 구조 · 주요 제조공정 · 주요 장비 · 자동화 구성 · TPC 적용 제품 · 경쟁사 대체 전략 · 관련 학습 모듈 |
 | `#/common` | 공통기술 (핸드북 H1·H2, 산업별 공통기술 비중) |
 | `#/modules?step=&role=&q=&seen=` | 전체 모듈 목록과 필터 (필터 상태가 주소에 남음) |
 | `#/search?q=` | 검색 결과 (모듈 제목 + 본문 섹션·용어) |
@@ -92,7 +93,7 @@ TPC-ACADEMY/
 |---|---|
 | `python3 tools/build-data.py` | 모듈 본문에서 산업 데이터·모듈 요약·검색 색인을 다시 만듦. 모듈을 고친 뒤 실행 |
 | `python3 tools/verify-data.py [--original 원본.html]` | NAV·URL·모듈 본문·본사 요청이 기준선과 같은지 확인. 원본 파일을 주면 원본과 직접 비교 |
-| `node tools/smoke-test.js [--base http://localhost:8000/] [--original 원본.html]` | 실제 브라우저로 전체 기능 70개 항목 검사 (Playwright 필요). `--base`가 없으면 파일로 열어 검사 |
+| `node tools/smoke-test.js [--base http://localhost:8000/] [--original 원본.html]` | 실제 브라우저로 전체 기능 74개 항목 검사 (Playwright 필요). `--base`가 없으면 파일로 열어 검사 |
 | `python3 tools/apply-module-bridge.py [--remove]` | 모듈에 브리지 한 줄 넣기·빼기 |
 | `python3 tools/draw-hero.py` | 홈 히어로 도면 SVG 다시 그리기 |
 

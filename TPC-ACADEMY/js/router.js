@@ -33,6 +33,15 @@
     },
     current: null,
     resolve(){
+      // 페이지 안 앵커(#main 같은 소문자 id)는 화면 전환이 아니다: 그 요소로 이동하고 주소는 되돌린다.
+      const raw = decodeURIComponent(location.hash.slice(1));
+      const el = /^[a-z][\w-]*$/.test(raw) && document.getElementById(raw);
+      if (el) {
+        history.replaceState(null, '', R.lastHash || '#/');
+        el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'start' });
+        if (R.current) return;
+      }
+      R.lastHash = location.hash || '#/';
       const r = R.parse(location.hash);
       R.current = r;
       const hit = routes.find(x => x.pattern === r.page) || routes.find(x => x.pattern === '*');

@@ -36,10 +36,10 @@
   }
 
   function intro(){
-    return html`<section class="band" aria-labelledby="about">
+    return html`<section class="band band-sunk" aria-labelledby="about">
       <div class="wrap">
         <div class="split">
-          ${UI.sectionHead({ no: '01', eyebrow: 'ABOUT THE ACADEMY', title: '부품을 파는 것이 아니라, 장비의 문제를 푸는 영업', id: 'about',
+          ${UI.sectionHead({ no: '02', eyebrow: 'ABOUT THE ACADEMY', title: '부품을 파는 것이 아니라, 장비의 문제를 푸는 영업', id: 'about',
             lede: '모든 산업 과정은 같은 지식 사슬을 따릅니다. 제품에서 출발해 공정과 장비, 구동 원리를 거쳐 TPC 제품이 들어갈 자리와 영업 포인트까지 한 번에 연결합니다.' })}
           <ul class="principles">
             <li class="reveal"><b>${icon('layers')}산업 단위 학습</b><span>산업 지도 → 시장·제품·공정 → 장비 해부 → 자동화·TPC → Maker·고객 → 종합의 6단계</span></li>
@@ -56,13 +56,13 @@
   }
 
   function courses(){
-    return html`<section class="band band-sunk" aria-labelledby="courses">
+    return html`<section class="band band-courses" aria-labelledby="courses">
       <div class="wrap">
         <div class="sec-row">
-          ${UI.sectionHead({ no: '02', eyebrow: 'INDUSTRY COURSES', title: '산업별 과정', id: 'courses', lede: '권장 학습 순서대로 놓았습니다. 카드를 누르면 산업 구조부터 TPC 적용 제품, 관련 모듈까지 한 페이지에서 봅니다.' })}
+          ${UI.sectionHead({ no: '01', eyebrow: 'INDUSTRY COURSES', title: '산업별 과정', id: 'courses', lede: '권장 학습 순서대로 놓았습니다. 산업을 고르면 산업 구조부터 TPC 적용 제품, 관련 모듈까지 한 페이지에서 봅니다.' })}
           <a class="link-arrow" href="${href('modules')}">${icon('list')}전체 모듈 표</a>
         </div>
-        <ul class="ind-grid">${D.industries.map(UI.industryCard)}</ul>
+        <ol class="cx" aria-label="산업 과정 ${D.industries.length}개">${D.industries.map(UI.courseRow)}</ol>
       </div>
     </section>`;
   }
@@ -72,12 +72,20 @@
     return html`<section class="band" aria-labelledby="shortcuts">
       <div class="wrap">
         ${UI.sectionHead({ no: '03', eyebrow: 'KEY CONTENT', title: '주요 기술 콘텐츠', id: 'shortcuts' })}
-        <ul class="sc-grid">
-          ${UI.shortcut({ to: '#H1', ic: 'book', kicker: '공통기술 핸드북 ①', title: '공압·진공 선정', text: D.meta('H1').lede })}
-          ${UI.shortcut({ to: '#H2', ic: 'book', kicker: '공통기술 핸드북 ②', title: '모션 선정', text: D.meta('H2').lede })}
-          ${UI.shortcut({ to: '#MAP', ic: 'map', kicker: 'STEP 0', title: 'Master Mind Map', text: '산업 × 공통기술 비중, 권장 학습 순서와 예상 시간, 학습 시스템 운영 방식' })}
-          ${UI.shortcut({ to: '#HQ', ic: 'inbox', kicker: '부록', title: `본사 요청 목록 ${D.hq.length}건`, text: '과정마다 쌓은 자료·개발 요청. 전 과정이 끝난 뒤 한 번에 본사에 요청합니다.' })}
-        </ul>
+        <div class="kc">
+          <div class="kc-feature reveal">
+            <p class="kc-kicker num">STEP 11 · 공통기술 핸드북</p>
+            <ul class="kc-books">${['H1', 'H2'].map(c => html`<li><a href="${href('module', c)}">
+              <span class="kc-code num">${c}</span>
+              <span class="kc-body"><b>${D.module(c).title}</b><span>${D.meta(c).lede}</span></span>
+              <span class="kc-go" aria-hidden="true">${icon('arrow')}</span></a></li>`)}</ul>
+            <a class="kc-more" href="${href('common')}">${icon('layers')}산업별 공통기술 비중 보기</a>
+          </div>
+          <ul class="kc-side">
+            ${UI.shortcut({ to: '#MAP', ic: 'map', kicker: 'STEP 0', title: 'Master Mind Map', text: '산업 × 공통기술 비중, 권장 학습 순서와 예상 시간, 학습 시스템 운영 방식' })}
+            ${UI.shortcut({ to: '#HQ', ic: 'inbox', kicker: '부록', title: `본사 요청 목록 ${D.hq.length}건`, text: '과정마다 쌓은 자료·개발 요청. 전 과정이 끝난 뒤 한 번에 본사에 요청합니다.' })}
+          </ul>
+        </div>
         <div class="equip-strip reveal">
           <p class="strip-label">${icon('grid')}산업별 장비 해부</p>
           <ul>${equip.map(c => { const m = D.module(c), ind = D.industryOfModule(c); return html`<li><a href="${href('module', c)}" style="--c:var(--${m.key})"><i class="num">${c}</i><span><b>${ind.name}</b>${m.title}</span></a></li>`; })}</ul>
@@ -126,7 +134,7 @@
     title: () => 'TPC 산업·장비 기술영업 아카데미',
     render(){
       const st = D.stats();
-      return html`${hero(st)}${intro()}${courses()}${shortcuts()}${dataBand()}${allModules()}`;
+      return html`${hero(st)}${courses()}${intro()}${shortcuts()}${dataBand()}${allModules()}`;
     },
   };
 })();

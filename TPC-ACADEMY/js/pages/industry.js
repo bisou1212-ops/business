@@ -57,21 +57,25 @@
           <p class="page-lede">${x.why}</p>
           <div class="page-cta">
             <a class="btn btn-accent" href="${href('module', next)}">${icon('arrow')}<span>${done ? '이어서 학습' : '과정 시작'} <small>${next} ${D.module(next).title}</small></span></a>
-            <a class="btn btn-ghost-light" href="#sec-learn" data-scroll="sec-learn">${icon('list')}학습 경로</a>
+            <a class="btn btn-ghost-light" href="${href('industry', x.id, { sec: 'learn' })}" data-scroll="sec-learn">${icon('list')}학습 경로</a>
           </div>
         </div>
         <div class="page-hero-side">
-          <span class="page-hero-icon">${icon('ind-' + x.id)}</span>
           ${UI.stats([['모듈', x.codes.length, '개'], ['예상 학습', x.hours, 'h'], ['진행', `${done}/${x.codes.length}`]], 'on-brand')}
           <div class="lv-on-brand">${C.levelBar(x.lv)}</div>
         </div>
       </div>
+      <div class="wrap hero-flow-wrap">
+        <p class="hero-flow-label">${icon('layers')}제조 흐름</p>
+        <ol class="hero-flow">${split(x.proc, ' → ').map((p, i) => html`<li><span class="num">${String(i + 1).padStart(2, '0')}</span>${p}</li>`)}</ol>
+      </div>
+      <span class="page-hero-mark" aria-hidden="true">${icon('ind-' + x.id)}</span>
     </header>`;
   }
 
-  function localNav(){
+  function localNav(x){
     return html`<nav class="local-nav" aria-label="이 페이지의 구성"><div class="wrap"><ol>${SECTIONS.map(([id, t], i) =>
-      html`<li><a href="#sec-${id}" data-scroll="sec-${id}"><span class="num">${String(i + 1).padStart(2, '0')}</span>${t}</a></li>`)}</ol></div></nav>`;
+      html`<li><a href="${href('industry', x.id, { sec: id })}" data-scroll="sec-${id}"><span class="num">${String(i + 1).padStart(2, '0')}</span>${t}</a></li>`)}</ol></div></nav>`;
   }
 
   function body(x){
@@ -177,7 +181,12 @@
     exists: r => !!D.industry(r.id),
     render(r){
       const x = D.industry(r.id);
-      return html`${header(x)}${localNav()}<div class="wrap ind-body">${body(x)}</div>${pager(x)}`;
+      return html`${header(x)}${localNav(x)}<div class="wrap ind-body">${body(x)}</div>${pager(x)}`;
+    },
+    /** #/industry/semi?sec=tpc → 해당 섹션으로 (새 탭·공유 주소용) */
+    mount(r){
+      const t = r.params.sec && document.getElementById('sec-' + r.params.sec);
+      if (t) requestAnimationFrame(() => t.scrollIntoView({ block: 'start' }));
     },
   };
 })();

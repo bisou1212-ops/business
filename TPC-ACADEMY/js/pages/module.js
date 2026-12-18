@@ -18,7 +18,7 @@
   function shell(){
     return html`<div class="viewer" id="viewer">
       <div class="mbar" id="mbar"></div>
-      <div class="mprogress" aria-hidden="true"><span id="mprog"></span></div>
+      <ol class="mtrack" id="mtrack" aria-label="과정 안의 모듈"></ol>
       <div class="mframe">
         <div class="mloading" id="mloading" aria-hidden="true"></div>
         <iframe id="frame" title="모듈 내용" allow="fullscreen"></iframe>
@@ -53,8 +53,10 @@
       <a class="tbtn" href="${prev ? href('module', prev.code) : '#/'}" aria-label="이전 ${prev ? prev.code + ' ' + prev.title : '홈'}">${icon('prev')}<span>${prev ? prev.code : '홈'}</span></a>
       <span class="num mb-pos">${code} · ${pos.index}/${pos.total}</span>
       <a class="tbtn" ${next ? html`href="${href('module', next.code)}"` : html`aria-disabled="true"`} aria-label="다음 ${next ? next.code + ' ' + next.title : '없음'}"><span>${next ? next.code : '끝'}</span>${icon('next')}</a>`);
-    $('#mprog').style.width = (pos.index / pos.total * 100).toFixed(1) + '%';
-    $('#mprog').parentElement.style.setProperty('--c', `var(--${m.key})`);
+    const group = D.groups.find(g => g.items.some(it => it.code === code));
+    const track = $('#mtrack');
+    track.style.setProperty('--c', `var(--${m.key})`);
+    render(track, html`${group.items.map(it => html`<li><a class="${[it.code === code ? 'is-current' : '', store.visited(it.code) ? 'is-seen' : ''].join(' ')}" href="${href('module', it.code)}" title="${it.code} ${it.title}" ${it.code === code ? html`aria-current="page"` : ''}><span class="sr-only">${it.code} ${it.title}</span></a></li>`)}`);
     $('#frame').title = `모듈 내용: ${code} ${m.title}`;
   }
 

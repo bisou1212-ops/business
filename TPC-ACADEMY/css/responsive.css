@@ -7,7 +7,9 @@
   .search-btn-l,.search-btn kbd{display:none}
   .gnav a,.gnav button{padding:0 10px}
   .gnav .is-current::after{left:10px;right:10px}
-  .sc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cx-item a{grid-template-columns:52px minmax(0,1fr) 112px 20px;gap:14px}
+  .cx-no{font-size:32px}
+  .cx-side .lvbar{display:none}
   .equip-strip ul{grid-template-columns:repeat(3,minmax(0,1fr))}
   .chain{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:22px}
   .chain li:nth-child(6)::before{display:none}
@@ -33,6 +35,15 @@
   .drawer-open{overflow:hidden}
 
   .hero-in{grid-template-columns:1fr}
+  .cx{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-flow:row}
+  .cx-item a{grid-template-columns:56px minmax(0,1fr) 150px 20px}
+  .cx-side .lvbar{display:flex}
+  .kc{grid-template-columns:minmax(0,1fr)}
+  .page-hero-mark{display:none}
+  .hero-stats .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:4px}
+  .hero-stats .stats > div{margin-right:0;padding-left:0}
+  .hero-stats .stats > div:nth-child(3n){border-right:0}
+  .kc-side{grid-template-rows:none;grid-template-columns:1fr 1fr}
   .hero-figure{order:2}
   .split,.viz-grid,.hb-grid,.two{grid-template-columns:minmax(0,1fr)}
   .page-hero-in{grid-template-columns:1fr;align-items:start}
@@ -54,8 +65,25 @@
 /* ---------- mobile ---------- */
 @media (max-width:639px){
   :root{--fs-body:16px;--header-h:56px}
-  .sc-grid,.equip-strip ul{grid-template-columns:minmax(0,1fr)}
-  .ind-grid{grid-template-columns:minmax(0,1fr)}
+  .equip-strip ul{grid-template-columns:minmax(0,1fr)}
+  .hero-stats .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero-stats .stats > div:nth-child(3n){border-right:1px solid rgba(255,255,255,.14)}
+  .hero-stats .stats > div:nth-child(2n){border-right:0}
+  .hero-stats .stats dd{white-space:nowrap}
+  .hero-flow-wrap{flex-direction:column;align-items:flex-start;gap:10px}
+  .hero-flow{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;padding-bottom:2px}
+  .hero-flow::-webkit-scrollbar{display:none}
+  .cx-item a{grid-template-columns:40px minmax(0,1fr) 18px;gap:4px 12px;min-height:0;padding:18px 0}
+  .cx-item a:hover{padding-left:8px}
+  .cx-no{font-size:26px;align-self:start}
+  .cx-side{grid-column:2;grid-row:2}
+  .cx-side .lvbar{display:none}
+  .cx-go{grid-column:3;grid-row:1}
+  .cx-name{font-size:19px}
+  .kc-side{grid-template-columns:minmax(0,1fr)}
+  .kc-books a{grid-template-columns:44px minmax(0,1fr) 20px;gap:12px}
+  .kc-code{font-size:24px}
+  .kc-body b{font-size:19px}
   .chain{grid-template-columns:repeat(3,minmax(0,1fr))}
   .chain li:nth-child(3n)::before{display:none}
   .chain li:nth-child(6)::before{display:none}
@@ -90,6 +118,6 @@
 
 /* 인쇄: 셸 장식을 빼고 모듈 화면만 */
 @media print{
-  .gh,.sidebar,.scrim,.mbar,.mprogress,.mbottom,.site-foot,.local-nav{display:none!important}
+  .gh,.sidebar,.scrim,.mbar,.mtrack,.mbottom,.site-foot,.local-nav{display:none!important}
   .shell{display:block}
 }
