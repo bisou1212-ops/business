@@ -22,7 +22,8 @@
 
 | 방법 | 설명 |
 |---|---|
-| 파일 바로 열기 | `index.html`을 더블클릭. Chrome·Edge에서 인터넷 없이 모든 기능이 동작합니다. |
+| 한 파일 배포판 | `dist/TPC_기술영업_아카데미_오프라인.html` 하나만 복사해 더블클릭. 인터넷 없이 모든 기능이 동작합니다(약 7MB). 전달·배포용 |
+| 파일 바로 열기 | 폴더째 두고 `index.html`을 더블클릭. Chrome·Edge에서 인터넷 없이 모든 기능이 동작합니다. 수정·개발용 |
 | 로컬 서버 | `TPC-ACADEMY` 폴더에서 `python3 -m http.server 8000` 실행 후 `http://localhost:8000` 접속 |
 
 Firefox에서 파일로 열면 모듈 안의 웹폰트가 막힐 수 있어(상위 폴더 접근 제한) 시스템 글꼴로 보입니다. 서버로 열면 문제없습니다.
@@ -94,6 +95,8 @@ TPC-ACADEMY/
 | `python3 tools/build-data.py` | 모듈 본문에서 산업 데이터·모듈 요약·검색 색인을 다시 만듦. 모듈을 고친 뒤 실행 |
 | `python3 tools/verify-data.py [--original 원본.html]` | NAV·URL·모듈 본문·본사 요청이 기준선과 같은지 확인. 원본 파일을 주면 원본과 직접 비교 |
 | `node tools/smoke-test.js [--base http://localhost:8000/] [--original 원본.html]` | 실제 브라우저로 전체 기능 74개 항목 검사 (Playwright 필요). `--base`가 없으면 파일로 열어 검사 |
+| `python3 tools/build-offline.py` | 폴더판을 한 파일 배포판(`dist/`)으로 묶음. 내용을 고친 뒤 다시 실행 |
+| `node tools/smoke-offline.js` | 한 파일 배포판을 인터넷을 막고 열어 19개 항목 검사 |
 | `python3 tools/apply-module-bridge.py [--remove]` | 모듈에 브리지 한 줄 넣기·빼기 |
 | `python3 tools/draw-hero.py` | 홈 히어로 도면 SVG 다시 그리기 |
 
