@@ -186,6 +186,9 @@ td small{display:block;color:var(--text-muted);font-size:14px;margin-top:2px}
 .mega-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--radius);border:1px solid var(--line);color:var(--c)}
 .mega-list b{display:block;font-size:16px}
 .mega-list small{font-size:13px;color:var(--text-muted)}
+.mega-list a:hover b{color:var(--accent-text)}
+.mega-list a .mega-icon{transition:border-color var(--t-fast),background var(--t-fast)}
+.mega-list a:hover .mega-icon{border-color:var(--c);background:var(--surface)}
 
 /* ---------- 검색 패널 ---------- */
 .search-panel{position:fixed;inset:var(--header-h) 0 0;z-index:60;background:var(--scrim);display:flex;justify-content:center;align-items:flex-start;padding:24px 16px;animation:fade var(--t) var(--ease)}

@@ -5,8 +5,8 @@
 @media (max-width:1279px){
   .search-btn{min-width:0}
   .search-btn-l,.search-btn kbd{display:none}
-  .gnav a,.gnav button{padding:0 10px}
-  .gnav .is-current::after{left:10px;right:10px}
+  .gnav > ul > li > a,.gnav > ul > li > button{padding:0 10px}
+  .gnav > ul > li > .is-current::after{left:10px;right:10px}
   .cx-item a{grid-template-columns:52px minmax(0,1fr) 112px 20px;gap:14px}
   .cx-no{font-size:32px}
   .cx-side .lvbar{display:none}

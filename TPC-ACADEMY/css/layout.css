@@ -20,18 +20,19 @@
 .brand-text small{font-size:12px;color:var(--text-on-brand-muted);letter-spacing:0;font-weight:500}
 
 .gnav{flex:1;min-width:0}
-.gnav ul{list-style:none;display:flex;align-items:center;gap:2px}
-.gnav a,.gnav button{
+.gnav > ul{list-style:none;display:flex;align-items:center;gap:2px}
+/* 머리 메뉴 항목에만 적용 (안쪽 메가 메뉴 링크에는 적용하지 않음) */
+.gnav > ul > li > a,.gnav > ul > li > button{
   display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 14px;border:0;background:none;border-radius:var(--radius);
   color:var(--text-on-brand-muted);font-size:var(--fs-ui);font-weight:600;text-decoration:none;position:relative;
   transition:color var(--t-fast),background var(--t-fast);
 }
-.gnav a:hover,.gnav button:hover{color:#fff;background:rgba(255,255,255,.06)}
-.gnav .is-current{color:#fff}
-.gnav .is-current::after{content:"";position:absolute;left:14px;right:14px;bottom:-12px;height:2px;background:var(--orange-500)}
-.gnav button[aria-expanded="true"]{color:#fff;background:rgba(255,255,255,.08)}
-.gnav button[aria-expanded="true"] .icon{transform:rotate(180deg)}
-.gnav button .icon{transition:transform var(--t)}
+.gnav > ul > li > a:hover,.gnav > ul > li > button:hover{color:#fff;background:rgba(255,255,255,.06)}
+.gnav > ul > li > .is-current{color:#fff}
+.gnav > ul > li > .is-current::after{content:"";position:absolute;left:14px;right:14px;bottom:-12px;height:2px;background:var(--orange-500)}
+.gnav > ul > li > button[aria-expanded="true"]{color:#fff;background:rgba(255,255,255,.08)}
+.gnav > ul > li > button[aria-expanded="true"] .icon{transform:rotate(180deg)}
+.gnav > ul > li > button .icon{transition:transform var(--t)}
 
 .gh-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
 .search-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 10px 0 12px;border:1px solid rgba(255,255,255,.18);border-radius:var(--radius);background:rgba(255,255,255,.04);color:var(--text-on-brand-muted);font-size:14px;min-width:180px;transition:border-color var(--t-fast),color var(--t-fast)}
