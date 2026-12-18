@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2차전지 종합</title>
+
+
+<style>
+:root{
+  --ground:#EDF0EE; --surface:#F9FAF9; --sunk:#E2E7E4; --ink:#16201D; --muted:#5C6A65; --line:#CAD3CF;
+  --accent:#0B6770; --accent-soft:#D5E7E8; --tpc:#9A6200; --tpc-soft:#F5E9D2;
+  --P:#2F6FA8; --V:#7A4FA0; --M:#0B6770; --R:#A5502E;
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#A36A00; --gD:#9A4B2C; --gE:#7B7F7D;
+  --ok:#1F7A45; --bad:#B03A2E;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+    --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+    --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --ok:#5CC08A; --bad:#EE7B6E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+  --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+  --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+  --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+  --ok:#5CC08A; --bad:#EE7B6E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;margin:0;padding-inline:clamp(16px,3.5vw,40px);padding-block:28px 80px}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-0.02em}
+h2{font-size:24px;font-weight:700;letter-spacing:-0.01em}
+h3{font-size:17px;font-weight:600}
+h4{font-size:14px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:3px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b,strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+nav.toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+nav.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:24px 1fr;padding:3px 6px;border-radius:3px;line-height:1.45}
+nav.toc a span{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:1px}
+nav.toc a:hover{background:var(--sunk)}
+main{display:flex;flex-direction:column;gap:64px;min-width:0}
+header.top{display:flex;flex-direction:column;gap:14px}
+.lede{max-width:66ch;color:var(--muted)}
+.ladder{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.ladder div{padding:6px 12px;border:1px solid var(--line);margin-left:-1px;background:var(--surface);font-size:12.5px;display:flex;flex-direction:column;line-height:1.35}
+.ladder div:first-child{margin-left:0;border-radius:3px 0 0 3px}
+.ladder div:last-child{border-radius:0 3px 3px 0}
+.ladder b{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.goal div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:14px}
+.goal div b{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.notice{font-size:13px;color:var(--muted);border-left:2px solid var(--tpc);padding:2px 0 2px 12px;max-width:80ch}
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:20px}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.lv{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--muted)}
+.prose{max-width:70ch;display:flex;flex-direction:column;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.box h4{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.box.easy h4{color:var(--gA)}
+.box.tech h4{color:var(--accent)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc)}
+.box.sales h4{color:var(--tpc)}
+.box p,.box li{font-size:14.5px}
+.analogy{font-size:14.5px;padding:10px 14px;background:var(--sunk);border-radius:4px}
+.analogy b{color:var(--accent)}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+figcaption{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+figcaption .kind{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t-m{fill:var(--muted)}
+svg .t-a{fill:var(--accent)}
+svg .t-tpc{fill:var(--tpc)}
+svg .mono{font-family:var(--mono)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.photo{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:4px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:13.5px}
+.photo:hover{border-style:solid;border-color:var(--accent)}
+.photo .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.photo .s{font-size:12px;color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:500;color:var(--muted);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nw{white-space:nowrap}
+.g{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:var(--surface);line-height:18px;min-width:18px;text-align:center}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+.gA2{background:transparent;color:var(--gA);border:1px dashed var(--gA);line-height:16px}
+.chk{font-family:var(--mono);font-size:11px;color:var(--gC);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.est{font-family:var(--mono);font-size:11px;color:var(--V);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.src{font-size:12px;color:var(--muted)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:0;min-width:820px}
+.stage{display:flex;flex-direction:column;border-right:1px dashed var(--line);padding:0 8px}
+.stage:last-child{border-right:0}
+.stage .hd{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;border-radius:3px;background:var(--sunk);margin-bottom:10px;position:relative}
+.stage .hd::after{content:"";position:absolute;right:-17px;top:50%;width:0;height:0;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%);z-index:1}
+.stage:last-child .hd::after{display:none}
+.stage .hd b{font-size:15px}
+.stage .hd span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage.fab .hd{background:var(--accent);color:var(--surface)}
+.stage.fab .hd span{color:var(--accent-soft)}
+.stage.tp .hd{background:var(--tpc);color:var(--surface)}
+.stage.tp .hd span{color:var(--tpc-soft)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.steps li{margin:0;padding:4px 8px;border-left:2px solid var(--line)}
+.stage.fab .steps li{border-left-color:var(--accent)}
+.stage.tp .steps li{border-left-color:var(--tpc)}
+.meta{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+.meta div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.meta .tp{color:var(--tpc)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:13.5px}
+.term b{display:block;font-size:14.5px}
+.term .en{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.qlist li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;margin:0}
+.qlist li:last-child{border-bottom:0}
+.qlist li::before{content:counter(q,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.qlist li small{display:block;color:var(--muted);font-size:12.5px}
+.rp{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.say{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:14.5px}
+.say .who{font-size:12px;font-family:var(--mono);color:var(--muted);padding-top:3px}
+.say.tpc .who{color:var(--tpc)}
+.say .note{grid-column:2;font-size:12.5px;color:var(--accent);margin-top:-4px}
+.quiz{display:flex;flex-direction:column;gap:12px}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.qz .q{font-weight:600;font-size:14.5px}
+.qz .q i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:3px}
+.opts input{margin-top:5px;accent-color:var(--accent)}
+.opts label.right{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts label.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.exp{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.qbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:4px;padding:10px 14px}
+button.btn{font:inherit;font-size:14px;font-weight:600;background:var(--ink);color:var(--ground);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.score{font-family:var(--mono);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .inner{font-size:14px;display:flex;flex-direction:column;gap:6px}
+.test{display:flex;flex-direction:column;gap:14px}
+.tq{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tq .hd b{font-size:15px}
+.tq .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tq .scene{font-size:14px;background:var(--sunk);border-radius:3px;padding:10px 12px}
+.tq textarea{font:inherit;font-size:14px;width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);resize:vertical}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
+.grade div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--surface)}
+.grade b{font-family:var(--mono);display:block}
+.copyout{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border-radius:4px;padding:12px;max-height:260px;overflow:auto}
+.next{background:var(--ink);color:var(--ground);border-radius:4px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.next code{font-family:var(--mono);font-size:18px;font-weight:600}
+.next p{font-size:14px;opacity:.85;max-width:58ch}
+.sources{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.sources li{word-break:break-all}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:13.5px;border-radius:3px;padding:2px 4px}
+.bar-row:hover{background:var(--sunk)}
+.bar-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{height:14px;position:relative;background:var(--sunk);border-radius:0 4px 4px 0}
+.bar-row .fill{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.bar-row.cn .fill{background:var(--muted)}
+.bar-row .val{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chart h3{font-size:15px}.chart .sub{font-size:12px;color:var(--muted);margin-top:-6px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.era{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:0;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.era div{padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.era div b{font-size:15px}
+.era div span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.era .jp{background:var(--sunk)}
+.era .kr{background:var(--accent-soft)}
+.era .cn{background:var(--tpc-soft)}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-left:2px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:6px 0 10px 18px;margin:0;font-size:14px}
+.tl li::before{content:"";position:absolute;left:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.tl li.hot::before{background:var(--tpc);border-color:var(--tpc)}
+.tl li b.y{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-right:8px}
+.tl li .src{display:block}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.kpi small{font-size:11.5px;color:var(--muted)}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;max-height:none;display:none}
+  .goal,.pair,.grade,.trio{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .say{grid-template-columns:1fr;gap:0}
+  .say .note{grid-column:1}
+  .charts{grid-template-columns:1fr}.charts>*{min-width:0}
+  .bar-row{grid-template-columns:110px 1fr 52px}
+  .kpi{grid-template-columns:1fr 1fr}
+  .era{grid-template-columns:1fr}
+}
+</style>
+<!--tpc-font--><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><!--/tpc-font--></head>
+<body>
+<style>
+.st{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 6px;border-radius:2px;line-height:18px;white-space:nowrap}
+.s-ann{background:var(--sunk);color:var(--muted)}
+.s-ok{background:color-mix(in srgb,var(--P) 20%,var(--surface));color:var(--P)}
+.s-run{background:color-mix(in srgb,var(--gC) 22%,var(--surface));color:var(--gC)}
+.s-mp{background:color-mix(in srgb,var(--gA) 20%,var(--surface));color:var(--gA)}
+.why{font-size:14px;border-left:3px solid var(--accent);padding:4px 0 4px 14px;max-width:76ch;display:flex;flex-direction:column;gap:6px}
+.why b{color:var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.steps div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.steps b{font-size:14px}
+.steps i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.steps .vac{border-top:3px solid var(--gD)}
+.steps .atm{border-top:3px solid var(--gA)}
+.case{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.case h4{font-size:15px}
+.case ol{padding-left:20px;display:flex;flex-direction:column;gap:4px}
+@media (max-width:900px){.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}}
+</style>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="grp">START</div>
+  <a href="#one"><span></span>2차전지 한 장 요약</a>
+  <div class="grp">25–28 · 30</div>
+  <a href="#s25"><span>25</span>누가 어떻게 결정하나</a>
+  <a href="#s27"><span>27</span>현장 문제 통합</a>
+  <a href="#s28"><span>28</span>생각 연습 2</a>
+  <a href="#s30"><span>30</span>담당 지역 전략</a>
+  <div class="grp">종합</div>
+  <a href="#cmp"><span></span>세 산업 비교</a>
+  <a href="#verdict"><span></span>TPC 판정 최종표</a>
+  <a href="#ask"><span></span>본사 요청 목록</a>
+  <a href="#sum"><span></span>핵심 정리 20</a>
+  <a href="#check"><span></span>종합 점검 15</a>
+  <a href="#more"><span></span>더 알아볼 것</a>
+  <a href="#src"><span></span>출처</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>2차전지 종합 — 현장 문제 · 담당 지역 전략 · 전체 정리</h1>
+  <p class="lede">B0–B6에서 쌓은 2차전지 지식을 <b>하나의 판단 체계</b>로 묶습니다. 결정자 층, 공정별 현장 문제, 담당 지역에서 지금 할 일, 반도체·디스플레이와의 차이, TPC 판정 최종표와 본사 요청 목록을 정리하고, 과정 전체를 15문항으로 점검합니다.</p>
+  <dl class="tblock" aria-label="모듈 정보"><div class="code"><dt>모듈</dt><dd>B7<small>8 / 8</small></dd></div><div><dt>과정</dt><dd>STEP 3 · 2차전지</dd></div><div><dt>교육체계</dt><dd>25 · 27 · 28 · 30 + 종합</dd></div><div><dt>학습</dt><dd>약 3h</dd></div><div><dt>기준일</dt><dd>2026-12-11</dd></div><div><dt>담당 지역</dt><dd>수원·오산·화성·평택·천안·대전·청주·아산</dd></div></dl>
+  <p class="notice">읽는 법: 회사·일정은 보도·공시 기준이며 날짜를 붙였습니다. 현장 문제 표는 일반 원리와 공식 자료를 묶은 것이라 실제 원인은 <span class="chk">현장 확인</span>이 필요합니다. 생각 연습의 수치는 가상입니다.</p>
+</header>
+
+<section id="one">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>2차전지 한 장 요약 — 공정 · 환경 · TPC 위치</h2></div>
+  <div class="steps">
+    <div class="vac"><i>① 전극 · R2R · 저습</i><b>전극</b>믹싱 → 코팅·건조 → 롤프레스 → 슬리팅 → 노칭<span><span class="g gA2">A 후보</span> 접합·롤 교체 · <span class="g gB">B</span> 가압·장력 압력 · <span class="g gC">C</span> 댄서 저마찰 · <span class="g gE">E</span> 에어샤프트·EPC</span></div>
+    <div class="vac"><i>② 조립 · 드라이룸</i><b>조립</b>와인딩/스태킹 → 탭 용접 → 캔·파우치 → 주액 → 밀봉<span><span class="g gA2">A 후보</span> 클램프·그리퍼·스토퍼 · <span class="g gB">B</span> 흡착 · <span class="g gC">C</span> 주액 방폭(개발)</span></div>
+    <div class="vac"><i>③ 화성 · 트레이 물류</i><b>화성</b>충방전(SEI) → 에이징 → 디개싱(파우치) → 검사·선별<span><span class="g gA2">A 후보</span> 트레이 스토퍼·리프터 · <span class="g gB">B</span> 프로브 · <span class="g gC">C</span> 고온 가압</span></div>
+    <div class="atm"><i>④ 대기 · 조립 라인</i><b>모듈·팩</b>셀 연결 → 모듈화 → 팩 조립 → BMS<span><span class="g gA2">A 후보</span> 클램프·압축 · <span class="g gB">B</span> 기밀 시험·로봇</span></div>
+  </div>
+  <div class="why">
+    <p><b>2차전지의 세 가지 조건</b> — ① <b>금속 이물(Cu·Zn) 금지</b> → 2B·25A 같은 전용 사양 ② <b>극저노점 드라이룸</b>(일반 −40°C, 황화물 전고체 −65°C 수준) → 그리스·압축공기 품질 ③ <b>주액·화성의 화재·폭발 위험</b> → 방폭. 이 세 조건이 같은 실린더라도 “일반품/2B/방폭 개발품”으로 갈라지게 만듭니다.</p>
+    <p><b>장소</b> — 대량 양산 라인은 해외(북미·유럽·인도)와 국내 울산·서산에 있고, <b>새 공정이 처음 만들어지는 곳</b>(천안 마더라인, 오창·수원·대전 파일럿)과 <b>장비가 조립되는 곳</b>(화성 SFA, 오산 필에너지, 청주 엠플러스)은 담당 지역 안에 있습니다(B6).</p>
+  </div>
+</section>
+
+<section id="s25">
+  <div class="sh"><div class="row"><span class="num">교육체계 25</span></div><h2>누가, 어떤 이유로 부품을 고르나</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>결정자</th><th>담당 지역 예</th><th>왜 그렇게 고르나</th><th>중요하게 보는 것</th><th>TPC가 내밀 근거</th><th>시점</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>① 셀사 파일럿·마더라인</b></td><td>SDI 천안·수원, LG엔솔 오창, SK온 대전</td><td>해외 양산에 복제할 공정을 처음 설계 — 표준 사양이 여기서 생김</td><td>재질(Cu·Zn)·노점·방폭 기준, 검증 데이터</td><td>2B 재질 정의서, 방폭 개발 대응</td><td>파일럿 구축·전환 시</td></tr>
+      <tr><td class="nw"><b>② 장비사 설계팀</b></td><td>SFA(화성), 엠플러스(청주), 필에너지(오산)</td><td>수주한 장비 BOM 확정 — 셀사 지정 브랜드 있으면 따름</td><td>지정 여부, 납기, 가격, 2B 대응</td><td>25A 대비 치수표·샘플</td><td>수주 공시 직후</td></tr>
+      <tr><td class="nw"><b>③ 해외 수출 장비</b></td><td>위 장비사의 북미·인도향</td><td>현지 공장 표준·인증·A/S</td><td>해외 A/S, 인증(방폭 시 ATEX·IECEx)</td><td>해외 공급 체계</td><td>수주~출하 1~1.5년</td></tr>
+      <tr><td class="nw"><b>④ 유지보수·전환</b></td><td>셀 라인 설비팀, 장비사 서비스</td><td>신규 감소 → 개조·교체 물량 증가</td><td>호환(치수·배관), 납기</td><td>명판 기반 대체 제안</td><td>상시 — 지금 국면</td></tr>
+    </tbody></table></div>
+  <div class="why"><p><b>지금 어느 층이 열려 있나</b> — 3사 설비투자는 2026 상반기 대부분 마무리되고 전환 투자가 중심입니다(디지털데일리 2025-10). 엠플러스도 유지보수·라인 전환 수요로 실적을 냈습니다(SK증권, 2026-03). 그래서 <b>④ 유지보수·전환</b>과 <b>① 파일럿</b>이 지금 가장 열려 있는 층입니다 <span class="est">추정</span>.</p></div>
+</section>
+<section id="s27">
+  <div class="sh"><div class="row"><span class="num">교육체계 27</span></div><h2>현장 문제 통합 — 공정을 가로질러 같은 원인</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>원인 계열</th><th>전극</th><th>조립</th><th>화성·모듈팩</th><th>공통 확인</th><th>관련 부품</th></tr></thead>
+    <tbody>
+      <tr><td><b>압력이 흔들림</b></td><td>장력 출렁임 → 주름·단선</td><td>히트 프레스·실링 편차</td><td>가압 지그·프로브 접촉 편차</td><td>공급압·2차압 동시 기록</td><td>정밀·전공 레귤레이터, 저마찰 실린더</td></tr>
+      <tr><td><b>흡착이 늦거나 약함</b></td><td>노칭 전극 이송</td><td>두 장 흡착·오버행</td><td>파우치 찍힘·셀 픽업</td><td>2점 진공 비교, 진공 파괴 시간</td><td>이젝터·패드·진공 스위치·밸브</td></tr>
+      <tr><td><b>충격</b></td><td>롤 교체 리프트</td><td>캔 삽입 푸셔</td><td>트레이 정지 튕김</td><td>½mv² vs 허용 흡수 에너지</td><td>에어쿠션·스토퍼·쇼크업소버</td></tr>
+      <tr><td><b>금속 이물</b></td><td>슬리팅 버·칼날 마모</td><td>탭 용접 스패터</td><td>버스바 용접</td><td>부품 재질(2B/25A), 집진</td><td>2B 사양, 집진 블로우</td></tr>
+      <tr><td><b>극저노점·가스</b></td><td>—</td><td>드라이룸 그리스 수명</td><td>디개싱 전해액 증기</td><td>그리스 사양, 압축공기 노점</td><td>2B 그리스, 제습기, 방폭</td></tr>
+    </tbody></table></div>
+  <div class="why"><p><b>진단 순서는 반도체·디스플레이와 같다</b> — 공기 → 밸브 → 배관 → 액추에이터 → 부하·환경(M10). 2차전지는 마지막 “환경”에 <b>Cu·Zn·노점·방폭</b>이 더해질 뿐입니다. 이 표 하나로 B2–B4의 고장 표를 대신할 수 있습니다.</p></div>
+</section>
+
+<section id="s28">
+  <div class="sh"><div class="row"><span class="num">교육체계 28</span></div><h2>생각 연습 2</h2></div>
+  <div class="pair">
+    <div class="case">
+      <h4>연습 1 · 화성 라인 스토퍼 교체 (가상)</h4>
+      <p>화성의 한 장비사가 “북미 화성 물류 라인 트레이 스토퍼를 바꾸고 싶다, 지금은 SMC 25A”라고 합니다.</p>
+      <details><summary>생각 순서 보기</summary><ol>
+        <li><b>지정 여부</b> — 셀사가 브랜드를 지정했는가? 지정이면 셀사 승인 경로부터.</li>
+        <li><b>사양</b> — 25A-RSQ/RSH 품번·보어·행정, 트레이 무게·속도 → 흡수 에너지(½mv²).</li>
+        <li><b>2B 근거</b> — 2B-AST·NST의 재질 정의서·흡수 에너지 자료(본사 요청).</li>
+        <li><b>호환</b> — 장착 치수·배관 포트·센서 홈 비교표.</li>
+        <li><b>범위</b> — 국내 시험 라인 1개 구간 샘플 → 해외 A/S 체계 확인.</li>
+      </ol></details>
+    </div>
+    <div class="case">
+      <h4>연습 2 · 국내 ESS 3차 입찰 결과를 봤을 때</h4>
+      <p>“3차 ESS 1,194MW — 삼성SDI 751MW(63%), SK온 443MW(37%), 12월 4일 확정, 2029년 2월까지 설비 구축.”</p>
+      <details><summary>생각 순서 보기</summary><ol>
+        <li><b>셀 생산은 어디서</b> — SK온은 서산 기존 시설(ESS LFP 3GWh 전환 중)로 대응 가능하다고 밝힘 → 신규 셀 라인보다 <b>전환·증설 소폭</b> <span class="est">추정</span>.</li>
+        <li><b>그다음 물량</b> — ESS 랙·컨테이너 조립(STEP 10)과 셀 라인 개조.</li>
+        <li><b>담당 지역 연결</b> — 셀 라인은 서산·울산(담당 밖)이지만, 개조 장비는 담당 지역 장비사(엠플러스 등)가 맡을 수 있음.</li>
+        <li><b>행동</b> — 장비사에 “ESS 전환 개조 일정·범위”를 묻고 명판 기반 대체 제안.</li>
+      </ol></details>
+    </div>
+  </div>
+</section>
+
+<section id="s30">
+  <div class="sh"><div class="row"><span class="num">교육체계 30</span></div><h2>담당 지역 전략 — 언제, 어디서, 무엇을</h2></div>
+  <h3>앞으로의 일정 (상태 구분)</h3>
+  <div class="tw"><table>
+    <thead><tr><th>시점</th><th>내용</th><th>상태</th><th>출처</th></tr></thead>
+    <tbody>
+      <tr><td class="nw mono">2026-11-27</td><td>국내 ESS 3차 입찰 우선협상 — 1,194MW, 삼성SDI 751MW·SK온 443MW, 누적 SDI 60%·SK온 31%·LG엔솔 9%</td><td><span class="st s-ok">선정</span></td><td>아이뉴스24 · 코리아중앙데일리 2026-11-27</td></tr>
+      <tr><td class="nw mono">2026-12-04</td><td>3차 최종 확정 → 2027-08 발전사업 허가, 2029-02 설비 구축</td><td><span class="st s-ann">예정</span></td><td>아이뉴스24</td></tr>
+      <tr><td class="nw mono">2027 상반기</td><td>ESS 4차 입찰 예정</td><td><span class="st s-ann">예정</span></td><td>아이뉴스24 · 코리아중앙데일리</td></tr>
+      <tr><td class="nw mono">2027</td><td>LG엔솔 오창 ESS LFP 가동(1GWh), 삼성SDI 전고체 양산(울산, 하반기)</td><td><span class="st s-ann">계획</span></td><td>B1·B6</td></tr>
+      <tr><td class="nw mono">~2040</td><td>삼성SDI 천안 마더라인 약 9조</td><td><span class="st s-run">진행</span></td><td>CEO스코어 2026-07</td></tr>
+    </tbody></table></div>
+  <div class="why">
+    <p><b>우선순위와 그 이유</b></p>
+    <p>1) <b>SFA(화성) — 트레이 스토퍼·리프터</b>: 화성 물류는 수량이 크고 기능이 단순 <span class="est">추정</span>. 25A 대체의 첫 카드.</p>
+    <p>2) <b>엠플러스(청주) — 클램프·그리퍼·디개싱</b>: 3사 모두 고객, 유지보수·전환 수요가 살아 있음. 방폭 요구가 나오면 B3 스펙 표로 개발 요청.</p>
+    <p>3) <b>필에너지(오산) — 흡착 진공·소형 실린더</b>: 고속 노칭·스태킹 — 응답·패드 데이터가 승부.</p>
+    <p>4) <b>셀사 파일럿(천안·오창·수원·대전) — 요구 수집</b>: 매출은 작지만 전고체·건식의 노점·방폭·재질 기준이 처음 정해지는 곳. 장비사를 통해 사양서에 접근.</p>
+  </div>
+</section>
+
+<section id="cmp">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>세 산업 비교 — 반도체 · 디스플레이 · 2차전지</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>반도체</th><th>디스플레이</th><th>2차전지</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>현장 첫 질문</b></td><td>챔버 안인가, 밖인가</td><td>LLO 전인가, 후인가</td><td>Cu·Zn 제한이 필요한가, 어느 공정까지</td></tr>
+      <tr><td class="nw"><b>기판·단위</b></td><td>300mm 웨이퍼, FOUP</td><td>대형 유리 원장</td><td>금속박 롤 → 시트 → 셀 → 트레이</td></tr>
+      <tr><td class="nw"><b>특유 조건</b></td><td>파티클·아웃개싱·진공</td><td>정전기·흡착 자국·처짐</td><td>금속 이물·극저노점·방폭</td></tr>
+      <tr><td class="nw"><b>TPC 출발점</b></td><td>대부분 A 후보·B(외곽)</td><td>반송·리프트 A 후보, 리니어모터 A</td><td><b>2B 전용 시리즈</b> — 범용 부위 넓게 A 후보</td></tr>
+      <tr><td class="nw"><b>경쟁 기준</b></td><td>SMC 클린·진공</td><td>SMC·이오나이저</td><td><b>SMC 25A</b> — 정의 공개</td></tr>
+      <tr><td class="nw"><b>투자 국면</b></td><td>호황(메모리·HBM)</td><td>8.6세대 IT, A7 대기</td><td>EV 둔화 → ESS·전환·차세대</td></tr>
+      <tr><td class="nw"><b>담당 지역 핵심</b></td><td>화성·평택 Fab, 천안·아산 후공정, 청주</td><td>아산 SDC, 천안·아산 협력사, 화성 AP시스템</td><td>천안 SDI·오창 LG엔솔 파일럿, 화성 SFA, 오산·청주 장비사</td></tr>
+    </tbody></table></div>
+  <div class="why"><p><b>공통점</b> — 세 산업 모두 <b>국내 장비사 설계 단계</b>에서 부품이 정해지고, 담당 지역 안에 그 장비사들이 있습니다. 화성의 SFA처럼 <b>디스플레이와 2차전지 장비를 모두 하는 회사</b>는 한 번의 관계로 두 산업을 여는 거점입니다.</p></div>
+</section>
+
+<section id="verdict">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>TPC 판정 최종표 — 2차전지</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>등급</th><th>부위·제품</th><th>근거 · 남은 관문</th></tr></thead>
+    <tbody>
+      <tr><td><span class="g gA">A</span></td><td>— (공급 실적 확인 없음)</td><td>2차전지 장비 공급 보도 미확인</td></tr>
+      <tr><td><span class="g gA2">A 후보</span></td><td>클램프·푸셔·리프트 실린더(2B-AQ2·TCM2·ARD·TGQ·NGQ), 스토퍼(2B-AST·NST·NSL), 에어척(2B-NF 계열), 스윙 클램프(2B-NSK), 로터리(2B-NR 계열) — 전극 롤 교체·조립·화성 트레이·모듈팩</td><td>① 통과(공식 사이트 2차전지 분류). ② 2B 재질 정의서·수명 ③ 25A 대비 치수 ④ 승인</td></tr>
+      <tr><td><span class="g gB">B</span></td><td>진공 흡착(2B-EP·PK2B·PVR3000), 정밀·전공 레귤레이터(2B-EPR·PER), 밸브(2B-DV·DR100), 압력센서(2B-DPSA), 충방전 프로브, 기밀 시험, 직교·SCARA·협동로봇</td><td>제품 있음 — 응답·분해능·흡착 조건 비교 필요</td></tr>
+      <tr><td><span class="g gC">C</span></td><td>댄서 저마찰 실린더(라인업 미확인), 주액·디개싱 주변 <b>방폭(표준 없음, 아이템별 개발 가능)</b>, 고온 가압 지그, 이오나이저·제습기 2B, 헤드·테이블 모션</td><td>개발·데이터 우선</td></tr>
+      <tr><td><span class="g gE">E</span></td><td>에어샤프트 본체, EPC, 슬롯 다이·건조로·압연 롤, 노칭 금형·레이저, 주액 펌프·노즐, 레이저 용접기, 크림핑 프레스, 충방전 전원부, 스태커 크레인, 비전·X-ray</td><td>장비사·전문사 고유부</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="ask">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>본사 요청 목록 — 2차전지 과정에서 나온 것</h2></div>
+  <ol class="qlist">
+    <li><b>2B 재질 정의서</b> — 주성분 금속·도금·예외 부품·그리스·노점 (SMC 25A 공통 사양서 형식) · A 승격의 전제</li>
+    <li><b>2B ↔ 25A 치수 비교표</b> — 스토퍼(RSQ·RSH), 박형(CQ2), 가이드(MGP), 에어척(MHZ2)부터</li>
+    <li><b>2B 수명·응답 데이터</b> — 25A의 “내구성 2배·응답 1/2” 주장 대응</li>
+    <li><b>방폭 개발 요청</b> — B3 스펙 11항목(Zone·가스군·온도등급·EPL·보호방식·인증 등)으로 고객 요구 수집 후 제출</li>
+    <li><b>저마찰 실린더</b> — 전극 댄서용 라인업 유무 / 없으면 신규 개발 요청 후보</li>
+    <li><b>2B 확장 확인</b> — 에어 드라이어·이오나이저·유량센서의 2B 대응 여부</li>
+  </ol>
+</section>
+<section id="sum">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>2차전지 과정 핵심 정리 20</h2></div>
+  <ol class="qlist">
+    <li>셀 = 양극(Al박)·분리막·음극(Cu박)·전해액. 흐름: 전극 → 조립 → 화성 → 모듈·팩. (B0)</li>
+    <li>2차전지 3조건: Cu·Zn 금지, 극저노점 드라이룸, 주액·화성 화재·폭발 위험. (B0)</li>
+    <li>TPC는 “2B-” 2차전지 대응 시리즈 약 80품목 — 범용 부위의 출발점이 좋다. (B0)</li>
+    <li>배터리는 수주 산업: 고객 계약 → 공장 → 장비. (B1)</li>
+    <li>2025–2026 북미 합작 정리 → 단독 운영·ESS 전환. (B1)</li>
+    <li>전고체(황화물): 주액 없음, 노점 −65°C 수준, H₂S 배기, 대형 가압. 삼성SDI 울산 2027 하반기. (B1)</li>
+    <li>전극 장비는 R2R 뼈대: 권출·접합·댄서·EPC·공정부·닙 롤·권취. (B2)</li>
+    <li>댄서 장력 제어 = 저마찰 실린더 + 정밀·전공 레귤레이터. 180° 감김 롤 힘 = 장력×2. (B2)</li>
+    <li>건식 전극은 건조로를 없앤다 — 천안·오창에 파일럿. (B2)</li>
+    <li>조립은 공압·진공이 가장 많은 구간 — 스태킹 4방식(단매·Z폴딩·L&amp;S·AZS). (B3)</li>
+    <li>흡착 패드 수는 힘이 아니라 평탄도·정렬·자국·두 장 방지로 정한다. (B3)</li>
+    <li>파우치: 가스 포켓 성형 → 주액 → 화성 → 디개싱(포켓 절단). (B3·B4)</li>
+    <li>TPC 방폭은 표준 없음·아이템별 개발 — 스펙 11항목으로 요구 수집. (B3)</li>
+    <li>화성 공장은 트레이 물류가 큰 비중, 충방전기는 프로브 접촉 압력이 품질을 좌우. (B4)</li>
+    <li>팩: 셀 연결 → 모듈화 → 팩 조립 → BMS, 버스바 레이저 용접은 클램프 밀착이 관건. (B4)</li>
+    <li>SMC 25A: Cu·Zn 주성분 금속·Cu 하지 Ni·Zn 도금 미사용, 코일·자석 등 예외. (B5)</li>
+    <li>실린더 선정 5단계와 진공 흡착 공식 — 2,000N·0.5MPa·70% → Ø100. (B5)</li>
+    <li>담당 지역: 사양 정해지는 곳(천안·오창·수원·대전) + 장비 조립되는 곳(화성 SFA·오산 필에너지·청주 엠플러스). (B6)</li>
+    <li>지금은 신규 증설보다 전환·개조·유지보수 국면 — 명판 기반 대체 제안. (B6·B7)</li>
+    <li>국내 ESS 3차: 1,194MW, 삼성SDI 63%·SK온 37%, 누적 SDI 60%. (B7)</li>
+  </ol>
+</section>
+
+<section id="check">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>2차전지 종합 점검 15</h2>
+  <p class="muted">B0–B7 전체에서 출제했습니다. 12개 이상이면 다음 산업(PCB/전자부품)으로 넘어가도 좋습니다.</p></div>
+  <div class="quiz" id="quizBox"></div>
+  <div class="qbar"><span class="score" id="score">0 / 15 답함</span><span style="display:flex;gap:8px"><button class="btn" id="grade">채점</button><button class="btn ghost" id="reset">다시</button></span></div>
+</section>
+
+<section id="more">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>더 알아볼 것 — 2차전지 과정 미확인 통합</h2></div>
+  <ul class="prose">
+    <li><b>TPC</b> — 2B 재질 정의, 2B 수명·응답, 2B vs 25A 치수, 저마찰 실린더, 2B 드라이어·이오나이저·유량센서</li>
+    <li><b>방폭</b> — 용매별 가스군·현장 Zone 사례, 실린더 KCs 대상 여부, SMC 실린더 Ex h 마킹 원문</li>
+    <li><b>재질 기준</b> — 모듈·팩 Cu·Zn 요구 고객별 차이, 나트륨 라인 기준</li>
+    <li><b>회사</b> — 필에너지 고객, 디에이테크·디이엔티·지아이텍 소재지, 피엔티 본사, 원익피앤이 등 충방전기 전문사, 셀사 지정 브랜드, 성원에너텍 회생 진행</li>
+    <li><b>투자</b> — 삼성SDI 투자액 보도 차이, 오창 전고체 파일럿 가동, 현대차 조지아 합작, ESS 4차 입찰(2027 상반기)</li>
+    <li><b>공정</b> — 화성 “충방전 80%” 기준, 프로브 구동 방식, 가압 지그 방식·온도, 46시리즈 탭리스 용접 장비, 장비당 공압 수량(현장 BOM)</li>
+  </ul>
+</section>
+
+<div class="next">
+  <div><div class="eyebrow" style="color:var(--accent-soft)">다음 모듈 · STEP 4 PCB/전자부품 · P0</div><p>PCB·전자부품 산업 지도와 시장: HDI·FPCB·패키지기판(FC-BGA)·MLCC·카메라모듈, SMT 라인(로더·스크린프린터·칩마운터·리플로우·AOI) — 압축 6모듈.</p></div>
+  <code>P0</code>
+</div>
+
+<section id="src">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>출처</h2></div>
+  <ol class="sources">
+    <li>아이뉴스24, 삼성SDI 3차 ESS 입찰 물량 63% 확보, 2026-11-27 — <a href="https://inews24.com/view/2031185" target="_blank" rel="noopener">https://inews24.com/view/2031185</a></li>
+    <li>CEO스코어데일리, 삼성SDI ESS 독주체제, 2026-11-30 — <a href="https://ceoscoredaily.com/page/view/2026113016182055698" target="_blank" rel="noopener">https://ceoscoredaily.com/page/view/2026113016182055698</a></li>
+    <li>Korea JoongAng Daily, Samsung SDI takes nearly two-thirds of record Korean ESS tender, 2026-11-27 — <a href="https://www.koreajoongangdaily.com/business/samsung-sdi-takes-nearly-twothirds-of-record-korean-ess-tender/12992879" target="_blank" rel="noopener">https://www.koreajoongangdaily.com/business/samsung-sdi-takes-nearly-twothirds-of-record-korean-ess-tender/12992879</a></li>
+    <li>디지털데일리, 수주 가뭄 우려 K-배터리 장비사, 2025-10-09 — <a href="https://www.ddaily.co.kr/page/view/2025100615200125407" target="_blank" rel="noopener">https://www.ddaily.co.kr/page/view/2025100615200125407</a></li>
+    <li>시대, SK증권 엠플러스, 2026-03-05 — <a href="https://www.sidae.com/article/2026030509014715303" target="_blank" rel="noopener">https://www.sidae.com/article/2026030509014715303</a></li>
+    <li>SMC, 25A 공통 사양서 — <a href="https://cdn.smcworld.com/catalog/25A-en/pdf/25A-common_en.pdf" target="_blank" rel="noopener">https://cdn.smcworld.com/catalog/25A-en/pdf/25A-common_en.pdf</a></li>
+    <li>TPC로보틱스 공식 사이트 2차전지 분류 — <a href="https://www.tpcrobotics.com/goods/category.asp?cate=630" target="_blank" rel="noopener">https://www.tpcrobotics.com/goods/category.asp?cate=630</a></li>
+    <li>B0–B6 각 모듈 출처 목록</li>
+  </ol>
+</section>
+</main>
+</div>
+
+<script>
+const Q=[
+["2차전지 장비가 부품 재질에서 Cu·Zn을 제한하는 이유는?",["가격","금속 입자가 셀 내부 단락을 일으킬 수 있어서","무게","색상"],1,"B0."],
+["배터리 산업에서 장비 수요의 가장 이른 신호는?",["셀 출하","고객과의 공급 계약","주가","소재 가격"],1,"수주 산업(B1)."],
+["황화물계 전고체 공정에서 더 건조한 드라이룸이 필요한 이유는?",["색 변화","수분과 반응해 황화수소 발생","무게","전기요금"],1,"노점 −65°C 수준(B1)."],
+["R2R 장비에서 장력을 일정하게 유지하는 롤은?",["닙 롤","댄서 롤","권취 롤","EPC"],1,"저마찰 실린더 + 정밀 레귤레이터(B2)."],
+["180° 감긴 댄서 롤에 걸리는 힘은 장력의 몇 배?",["0.5","1","2","4"],2,"B2 계산."],
+["LG엔솔 AZS의 특징은?",["진공 주액","Z-스태킹 + 히트 프레스 접합","레이저 노칭","크림핑"],1,"정렬·오버행 개선(B3)."],
+["파우치 디개싱이 일어나는 공정은?",["전극","조립 초반","화성(활성화)","팩"],2,"가스 포켓 절단(B3·B4)."],
+["TPC 방폭 제품에 대한 사용자 확인 내용은?",["표준 라인업 다수","표준 없음, 아이템별 개발 가능","수입품만","불가"],1,"B3 스펙 11항목."],
+["화성 공장에서 수량이 큰 공압 부품 위치는?",["충방전 전원부","트레이 컨베이어 스토퍼·리프터","스태커 모터","X-ray"],1,"B4."],
+["SMC 25A 정의로 맞는 것은?",["모든 부품 Cu·Zn 완전 금지","Cu·Zn 주성분 금속 미사용, 코일·자석 등 예외","플라스틱만","스테인리스만"],1,"B5."],
+["2,000N·0.5MPa·부하율 70%일 때 선택한 보어는?",["Ø50","Ø63","Ø100","Ø160"],2,"필요 Ø85.3 이상(B5)."],
+["담당 지역에 있는 2차전지 장비사 조합은?",["피엔티·씨아이에스","SFA(화성)·필에너지(오산)·엠플러스(청주)","하나기술·에이프로","캐논토키·선익"],1,"B6."],
+["삼성SDI 차세대 마더라인 거점은?",["울산","천안","서산","오창"],1,"2040년까지 약 9조(B0·B6)."],
+["국내 ESS 3차 입찰에서 삼성SDI 물량 비중은?",["약 37%","약 50%","약 63%","약 90%"],2,"751MW/1,194MW."],
+["2차전지 A 승격의 전제로 본사에 먼저 요청할 자료는?",["회사 소개서","2B 재질 정의서","가격표만","카탈로그 표지"],1,"25A 공통 사양서 형식."]
+];
+Q.forEach((q,i)=>{const k=(i*3+1)%4;const o=q[1];q[1]=o.map((_,j)=>o[(j+k)%4]);q[2]=(q[2]-k+4)%4;});
+const box=document.getElementById('quizBox');
+Q.forEach((q,i)=>{const d=document.createElement('div');d.className='qz';d.innerHTML=`<div class="q"><i>${String(i+1).padStart(2,'0')}</i>${q[0]}</div><div class="opts">${q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"><span>${o}</span></label>`).join('')}</div><div class="exp" hidden>${q[3]}</div>`;box.appendChild(d);});
+const sc=document.getElementById('score');
+box.addEventListener('change',()=>{let a=0;Q.forEach((q,i)=>{if(document.querySelector(`input[name=q${i}]:checked`))a++;});sc.textContent=`${a} / 15 답함`;});
+document.getElementById('grade').onclick=()=>{let r=0;Q.forEach((q,i)=>{const el=box.children[i];el.querySelectorAll('label').forEach((l,j)=>{l.classList.remove('right','wrong');if(j===q[2])l.classList.add('right');});const c=el.querySelector('input:checked');if(c){if(+c.value===q[2])r++;else c.closest('label').classList.add('wrong');}el.querySelector('.exp').hidden=false;});sc.textContent=`정답 ${r} / 15${r>=12?' — PCB/전자부품으로 진행':' — 틀린 문항의 모듈을 복습'}`;};
+document.getElementById('reset').onclick=()=>{box.querySelectorAll('input').forEach(x=>x.checked=false);box.querySelectorAll('label').forEach(l=>l.classList.remove('right','wrong'));box.querySelectorAll('.exp').forEach(e=>e.hidden=true);sc.textContent='0 / 15 답함';};
+</script>
+<!--tpc-theme--><style id="tpc-theme">:root{--code:"B7";--ind-name:"2차전지";--ind-l:#0B7285;--ind-ls:#E0F1F4;--ind-lk:#095C6B;--ind-d:#62C7D9;--ind-ds:#0E2C32;--i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='M12 16v-4' /%3E %3Cpath d='M12 8h.01' /%3E %3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m16 9-5.5 5.5L8 12' /%3E %3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m15 9-6 6' /%3E %3Cpath d='m9 9 6 6' /%3E %3C/svg%3E");--i-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Cpath d='M5 12h14' /%3E %3Cpath d='m12 5 7 7-7 7' /%3E %3C/svg%3E")}
+/* ===== TPC 아카데미 테마 v3 — 카탈로그·조립도면 문법 =====
+   토큰 한 벌, 글꼴 한 계열(Pretendard), 도면 표제란 머리말.
+   페이지별 스타일 위에 덮어쓰는 마지막 층. */
+:root:root{
+  --ground:#EEF1F3; --surface:#FFFFFF; --sunk:#E5E9EC; --ink:#1D242B; --muted:#56616C; --line:#CDD4DA; --line-soft:#E1E6EA;
+  --tpc:#A35200; --tpc-soft:#FCEEE1; --tpc-line:#E9B98C;
+  --ind:var(--ind-l); --ind-soft:var(--ind-ls); --ind-ink:var(--ind-lk);
+  --accent:var(--ind); --accent-soft:var(--ind-soft);
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#9A6400; --gD:#9A4B2C; --gE:#6F7470;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans); --mono:var(--sans);
+  --r-s:4px; --r-m:8px; --r-l:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
+  --t-xs:12px; --t-s:13.5px; --t-b:16px; --t-l:18px; --t-h3:20px; --t-h2:clamp(23px,2.3vw,27px); --t-h1:clamp(34px,4.4vw,48px);
+  --measure:68ch;
+  --shadow:0 1px 2px rgba(29,36,43,.06),0 2px 8px rgba(29,36,43,.04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--ind) 35%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#12161A; --surface:#1A1F24; --sunk:#232A30; --ink:#E6EAED; --muted:#9BA6B0; --line:#313A42; --line-soft:#262E35;
+    --tpc:#F2A35A; --tpc-soft:#33230F; --tpc-line:#6B4A26;
+    --ind:var(--ind-d); --ind-soft:var(--ind-ds); --ind-ink:var(--ind-d);
+    --accent:var(--ind); --accent-soft:var(--ind-soft);
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --shadow:none;
+  }
+}
+
+/* ---------- base ---------- */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:1.75;
+  padding-left:clamp(22px,4vw,48px);font-kerning:normal;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:5px;background:var(--ind);z-index:50}
+::selection{background:color-mix(in srgb,var(--ind) 22%,transparent)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-s)}
+a{color:var(--ind-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+b,strong{font-weight:650}
+table,.kv,.score,.calcout,.calc input,.tblock,.num,.g,td.mono,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--sans);font-weight:600;letter-spacing:0}
+code{font-family:var(--sans);font-weight:600}
+
+/* type scale (1.25) — 한 계열, 굵기로 위계 */
+h1,h2,h3,h4,h5{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+h1{font-size:var(--t-h1);font-weight:750;line-height:1.18;letter-spacing:-.028em}
+h2{font-size:var(--t-h2);font-weight:700;line-height:1.32;letter-spacing:-.02em}
+h3{font-size:var(--t-h3);font-weight:680;line-height:1.4;letter-spacing:-.012em}
+h4{font-size:15px;font-weight:680;letter-spacing:-.005em}
+p,li{text-wrap:pretty}
+.eyebrow{font-family:var(--sans);font-size:var(--t-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.lede{font-size:var(--t-l);line-height:1.72;color:var(--ink);max-width:var(--measure);font-weight:420}
+.prose,.why{max-width:var(--measure)}
+p.prose{display:block}
+.muted{color:var(--muted)}
+.src{font-size:var(--t-xs);color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{max-width:1200px;gap:56px}
+main{gap:var(--sp-8)}
+section{gap:var(--sp-5)}
+main>section+section{border-top:1px solid var(--line);padding-top:var(--sp-6)}
+
+/* ---------- index tab (TOC) ---------- */
+nav.toc{padding-top:4px;font-size:13.5px}
+nav.toc::before{content:var(--code);display:block;font:750 clamp(44px,4.6vw,60px)/.9 var(--sans);letter-spacing:-.045em;color:var(--ind);margin:0 0 6px}
+nav.toc::after{content:var(--ind-name);order:-1;display:block;font-size:13px;font-weight:650;color:var(--ink);margin:0 0 12px;padding-bottom:12px;border-bottom:2px solid var(--ind)}
+@media (min-width:901px){nav.toc{display:flex;flex-direction:column}}
+nav.toc::before{order:-2}
+nav.toc .grp{font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);margin:18px 0 4px}
+nav.toc a{display:flex;gap:8px;border-radius:0;border-left:2px solid var(--line-soft);padding:5px 10px;margin-left:0;color:var(--muted);text-decoration:none;line-height:1.45;transition:color .15s,border-color .15s}
+nav.toc a span{flex:none;min-width:1.6em;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+nav.toc a span:empty{display:none}
+nav.toc a:hover{background:transparent;color:var(--ink);border-left-color:var(--muted)}
+nav.toc a.on{color:var(--ink);border-left-color:var(--ind);font-weight:650}
+nav.toc a.on span{color:var(--ind-ink)}
+
+/* ---------- header + 표제란 ---------- */
+header.top{gap:var(--sp-4);padding-bottom:var(--sp-2)}
+header.top h1{max-width:22ch}
+.tblock{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);width:fit-content;max-width:100%}
+.tblock div{flex:0 1 auto;min-width:88px;padding:9px 28px 10px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.tblock div:first-child{border-left:0;padding-left:0;flex:0 0 auto}
+.tblock dt{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.tblock dd{margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.tblock .code dd{font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--ind);line-height:1.1}
+.tblock .code dd small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .tblock{animation:tb-rule .7s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div{animation:tb-cell .5s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div:nth-child(2){animation-delay:.06s}.tblock div:nth-child(3){animation-delay:.12s}
+  .tblock div:nth-child(4){animation-delay:.18s}.tblock div:nth-child(5){animation-delay:.24s}.tblock div:nth-child(n+6){animation-delay:.3s}
+}
+@keyframes tb-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tb-cell{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 난이도 단계 (L1–L5 는 실제 순서) */
+.ladder{gap:0;margin-top:2px;display:flex;flex-wrap:wrap;counter-reset:none}
+.ladder div{position:relative;background:transparent;border:0;border-radius:0!important;margin:0;padding:12px 18px 2px 0;font-size:13px;color:var(--ink);line-height:1.4;min-width:96px;flex:0 1 auto}
+.ladder div::before{content:"";position:absolute;left:0;right:6px;top:0;height:3px;border-radius:2px;background:var(--ind)}
+.ladder b{display:block;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ind-ink);margin-bottom:1px}
+
+/* 학습 목표 */
+.goals{display:flex;flex-direction:column;gap:6px;max-width:var(--measure)}
+.goals p{margin:0;font-size:13px;font-weight:650;color:var(--muted)}
+.goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{position:relative;padding-left:28px;font-size:15px;line-height:1.6}
+.goals li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;background:var(--ind);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+
+/* 읽기 주의 — 정보 아이콘, 테두리 없음 */
+.notice{position:relative;font-size:13.5px;line-height:1.7;color:var(--muted);background:transparent;border:0;padding:0 0 0 26px;max-width:var(--measure)}
+.notice::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:var(--muted);-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+header>.note{font-size:13.5px;color:var(--muted)}
+
+/* 모듈 안 바로가기 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:5px 14px 5px 10px;font-size:13.5px;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.chips a:hover{border-color:var(--ind);background:var(--ind-soft)}
+.chips a b{font-weight:700;color:var(--ind-ink);margin-right:6px}
+
+/* 원 번호(그림·계산기 순서 참조) */
+.ring{display:inline-grid;place-items:center;width:17px;height:17px;border:1.4px solid currentColor;border-radius:50%;font-size:10.5px;font-weight:750;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;vertical-align:1px}
+nav.toc a span .ring{width:16px;height:16px;font-size:10px}
+.callout i.ring{width:20px;height:20px;font-size:11.5px;flex:none}
+
+/* ---------- section head ---------- */
+.sh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-4);row-gap:4px}
+.sh>h2,.sh>.eqhead{order:1;flex:1 1 420px;min-width:0;margin:0}
+.sh>.row{order:2;flex:0 0 auto;gap:8px}
+.sh>*:not(h2):not(.row):not(.eqhead){order:3;flex:1 1 100%}
+.sh .num,.num{font-family:var(--sans);font-size:12px;font-weight:650;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;letter-spacing:0;display:inline-block}
+.sh .num:empty{display:none}
+.lv{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);border:1px solid var(--line);color:var(--muted);padding:0 7px;background:var(--surface)}
+.sh p.muted{font-size:15px;max-width:var(--measure)}
+.eqhead .one{color:var(--muted);font-size:15px}
+h2+p,h3+p{margin-top:0}
+
+/* ---------- explanatory blocks ---------- */
+.why{background:color-mix(in srgb,var(--ind) 5%,var(--surface));border:0;border-left:3px solid var(--ind);border-radius:0 var(--r-m) var(--r-m) 0;padding:14px 20px;font-size:15px;gap:8px}
+.why b{color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;box-shadow:var(--shadow)}
+.box h4{font-family:var(--sans);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:6px}
+.box.tech h4,.box.easy h4{color:var(--ind-ink)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc-line);box-shadow:none}
+.box.sales h4{color:var(--tpc)}
+.analogy{border-radius:var(--r-m)}
+.pair{gap:var(--sp-4)}
+
+/* ---------- figures ---------- */
+.fig{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);padding:20px;box-shadow:var(--shadow)}
+.fig svg text{font-family:var(--sans)}
+figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+figcaption .kind{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);background:var(--sunk);border:0;padding:1px 7px;color:var(--muted);text-transform:none;letter-spacing:0}
+.legend,.legend2{font-size:12.5px;color:var(--muted);gap:16px;flex-wrap:wrap}
+
+/* ---------- tables ---------- */
+.tw{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);overflow:auto;
+  background-image:linear-gradient(to right,var(--surface) 30%,transparent),linear-gradient(to left,var(--surface) 30%,transparent),
+  radial-gradient(farthest-side at 0 50%,rgba(29,36,43,.14),transparent),radial-gradient(farthest-side at 100% 50%,rgba(29,36,43,.14),transparent);
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:40px 100%,40px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+table{font-size:14.5px;border-collapse:collapse}
+thead th{background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--ink);white-space:nowrap;text-align:left}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ind) 4%,transparent)}
+td.nw{white-space:nowrap}
+td.mono{color:var(--muted)}
+
+/* ---------- badges: 판정·확인·추정 ---------- */
+.g{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:11.5px;font-weight:750;line-height:19px;min-width:20px;padding:0 6px;border-radius:var(--r-s);text-align:center;color:#fff;letter-spacing:0;vertical-align:1px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g:not([class*="2"]){color:#12161A}}
+.gA2,.gB2,.gC2,.gD2,.gE2{background:transparent!important;border:1.5px solid currentColor;line-height:16px;padding:0 6px}
+.gA2{color:var(--gA)}.gB2{color:var(--gB)}.gC2{color:var(--gC)}.gD2{color:var(--gD)}.gE2{color:var(--gE)}
+.chk,.est{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;line-height:17px;border-radius:var(--r-s);padding:0 6px;background:transparent;color:var(--muted);vertical-align:1px;letter-spacing:0}
+.chk{border:1px dashed var(--muted)}
+.est{border:0;background:var(--sunk);line-height:18px}
+.tag{border-radius:var(--r-s);font-family:var(--sans);font-weight:700}
+.env{font-family:var(--sans);border-radius:var(--r-s);font-weight:600}
+
+/* ---------- cards, terms, questions ---------- */
+.cards{gap:var(--sp-3)}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px}
+.term b{font-size:15.5px;font-weight:700}
+.term .en{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}
+.kv div{border-radius:var(--r-m);border-color:var(--line);background:var(--surface)}
+.kv b{font-family:var(--sans);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.qlist{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.qlist li{padding:12px 18px;font-size:15px;border-bottom-color:var(--line-soft)}
+.qlist li::before{font-family:var(--sans);font-weight:700;color:var(--ind-ink);font-variant-numeric:tabular-nums}
+
+/* 면담 롤플레이 — 대화록 */
+.rp{gap:10px}
+.say{font-size:15px}
+.say .who{font-family:var(--sans);font-size:12.5px;font-weight:650;color:var(--muted)}
+.say p{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m) var(--r-m) var(--r-m) 2px;padding:10px 14px;margin:0}
+.say.tpc p{background:var(--tpc-soft);border-color:var(--tpc-line);border-radius:var(--r-m) var(--r-m) 2px var(--r-m)}
+.say.tpc .who{color:var(--tpc)}
+.say .note{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- 21항목 ---------- */
+.eqc{border-radius:var(--r-l);border:1px solid var(--line);border-top:3px solid var(--ind);background:var(--surface);box-shadow:var(--shadow);padding:22px 24px}
+.eqc>.hd h3{font-size:var(--t-h3)}
+.eqc>.hd h3 .num{color:var(--ind-ink);font-weight:750;margin-right:6px}
+.t21{border-radius:var(--r-m)}
+div.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border:0;border-radius:0;overflow:visible}
+div.t21>div{border-right:0!important;border-bottom:1px solid var(--line-soft);grid-template-columns:34px 100px 1fr}
+div.t21>div b{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--muted);padding-left:0}
+div.t21>div.hl{background:transparent}
+div.t21>div.hl b,div.t21>div.hl span{color:var(--tpc)}
+div.t21>div.hl p{box-shadow:inset 3px 0 0 var(--tpc);padding-left:12px}
+div.t21>h5.band{grid-column:1/-1;margin:18px 0 2px;font-size:12.5px;font-weight:700;color:var(--ind-ink);display:flex;align-items:center;gap:10px}
+div.t21>h5.band:first-child{margin-top:4px}
+div.t21>h5.band::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:760px){div.t21{grid-template-columns:1fr}div.t21>div{grid-template-columns:30px 84px 1fr}}
+.callout div{border-radius:var(--r-m);background:var(--sunk)}
+.callout i{font-style:normal;color:var(--ind-ink);font-weight:700}
+details{border-radius:var(--r-m);border-color:var(--line)}
+details summary{color:var(--ind-ink);font-weight:650;cursor:pointer}
+
+/* ---------- calculators ---------- */
+.calc{gap:var(--sp-3)}
+.calc label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.calc input,.calc select{font-family:var(--sans);font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.calc input:hover{border-color:var(--muted)}
+.calc input:focus{outline:none;border-color:var(--ind);box-shadow:var(--focus)}
+.calcout{font-family:var(--sans);font-size:14.5px;background:var(--sunk);border:0;border-left:3px solid var(--ink);border-radius:0 var(--r-m) var(--r-m) 0;padding:12px 16px}
+.calcout b{color:var(--ink);font-size:17px;font-weight:750}
+
+/* ---------- quiz ---------- */
+.quiz{gap:var(--sp-3)}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
+.qz .q{font-size:15.5px;font-weight:600;line-height:1.6}
+.qz .q i{font-style:normal;font-family:var(--sans);font-weight:700;color:var(--ind-ink);margin-right:10px;font-variant-numeric:tabular-nums}
+.opts{gap:4px}
+.opts label{border-radius:var(--r-m);border:1px solid transparent;padding:8px 12px;transition:background .12s,border-color .12s;cursor:pointer}
+.opts label:hover{background:var(--sunk)}
+.opts label:has(input:checked){border-color:var(--ind);background:var(--ind-soft)}
+.opts input{accent-color:var(--ind)}
+.opts label.right,.opts label.right:has(input:checked){border-color:var(--gA);background:color-mix(in srgb,var(--gA) 10%,var(--surface))}
+.opts label.wrong,.opts label.wrong:has(input:checked){border-color:var(--gD);background:color-mix(in srgb,var(--gD) 9%,var(--surface))}
+.opts label.right::after,.opts label.wrong::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;align-self:center}
+.opts label.right::after{background:var(--gA);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+.opts label.wrong::after{background:var(--gD);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+.exp{font-size:14px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:6px}
+.qbar{border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:0 -4px 16px rgba(29,36,43,.06)}
+.score{font-weight:650}
+button.btn{font-family:var(--sans);font-weight:650;border-radius:var(--r-m);background:var(--ink);color:var(--surface);border:1px solid var(--ink);padding:8px 16px;transition:background .15s,transform .1s;cursor:pointer}
+button.btn:hover{background:color-mix(in srgb,var(--ink) 85%,var(--ind))}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- next & sources ---------- */
+.next{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--ind);border-radius:var(--r-l);padding:22px 26px;box-shadow:var(--shadow)}
+.next .eyebrow{color:var(--muted)!important;opacity:1}
+.next p{opacity:1;color:var(--muted)}
+.next code{font-family:var(--sans);font-size:22px;font-weight:780;letter-spacing:-.03em;background:transparent;color:var(--ind);padding:0;border-radius:0}
+.next a{color:var(--ind-ink)}
+.sources{font-size:13px;line-height:1.65;color:var(--muted)}
+.sources li{padding:3px 0}
+.sources a{color:var(--muted)}
+.sources a:hover{color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body{padding-left:18px;padding-right:16px;font-size:15.5px}
+  nav.toc{display:none!important}
+  header.top::before{content:var(--ind-name);order:-1;font-size:13px;font-weight:650;color:var(--ind-ink)}
+  header.top{display:flex;flex-direction:column}
+  main{gap:56px}
+  main>section+section{padding-top:var(--sp-5)}
+  .tblock div{min-width:0;flex:1 1 40%;padding:8px 12px 9px 0;border-left:0}
+  .tblock div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .tblock .code{flex-basis:100%!important}
+  .pair{grid-template-columns:1fr}
+  .eqc{padding:18px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* ---------- print: A4 handout ---------- */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body::before,nav.toc,.qbar,.next,.chips,button,#quizBox,#check,.copyout{display:none!important}
+  body{background:#fff;color:#111;padding:0;font-size:10.5pt;line-height:1.6}
+  .layout{display:block;max-width:none}
+  main{gap:20pt}
+  main>section+section{border-top:.5pt solid #999;padding-top:12pt}
+  header.top::before{content:var(--code);font:780 36pt/.9 var(--sans);color:var(--ind)}
+  .tblock{animation:none}.tblock div{animation:none}
+  .fig,table,.why,.box,.eqc,.term,figure,.say,.qz{break-inside:avoid}
+  h2,h3,h5{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .tw,.fig,.box,.eqc,.qlist,.next{box-shadow:none!important;border-color:#bbb;background-image:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><script>(function(){
+  var toc=document.querySelector('nav.toc');
+  if(toc&&'IntersectionObserver' in window){
+    var links=[].slice.call(toc.querySelectorAll('a[href^="#"]')),map={};
+    links.forEach(function(a){var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&document.getElementById(id);if(el)map[id]=a;});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&map[e.target.id]){links.forEach(function(l){l.classList.remove('on')});map[e.target.id].classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){io.observe(document.getElementById(id));});
+  }
+  window.addEventListener('beforeprint',function(){[].forEach.call(document.querySelectorAll('details:not([open])'),function(d){d.setAttribute('open','');d.dataset.po='1';});});
+  window.addEventListener('afterprint',function(){[].forEach.call(document.querySelectorAll('details[data-po]'),function(d){d.removeAttribute('open');delete d.dataset.po;});});
+})();
+</script><!--/tpc-theme--><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body>
+</html>

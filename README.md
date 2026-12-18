@@ -1,5 +1,16 @@
 # business
 
+이 저장소에는 서로 독립된 두 작업이 있습니다.
+
+| 폴더 | 내용 |
+|---|---|
+| [`TPC-ACADEMY/`](TPC-ACADEMY/) | TPC 산업·장비 기술영업 아카데미 홈페이지 (모듈 71개). 안내: [PROJECT_GUIDE](TPC-ACADEMY/docs/PROJECT_GUIDE.md) |
+| `guidelines/`, `research/` | PRE-STAGE 2027 산업·시장·장비 선행조사 (아래) |
+
+---
+
+# PRE-STAGE 2027 선행조사
+
 ## 중심 지침
 
 - [PRE-STAGE. 2027년 산업·시장·장비 선행조사 지침](guidelines/PRE-STAGE_2027_산업·시장·장비_선행조사_지침.docx)

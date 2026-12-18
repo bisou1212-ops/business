@@ -1,0 +1,16 @@
+/* ==========================================================================
+   responsive.css — 화면 폭에 따른 변화
+   860px 이하: 목차를 화면 밖으로 숨기고 ☰ 버튼으로 연다.
+   ========================================================================== */
+
+@media (max-width:860px){
+  body{grid-template-columns:1fr}
+  aside{position:fixed;inset:0 20% 0 0;z-index:10;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.25)}
+  body.open aside{transform:none}
+  #menu{display:inline-block}
+  .bar{flex-wrap:nowrap}
+  .bar .l,#pop{display:none}
+  .bar .t{min-width:0}
+  .course{grid-template-columns:1fr;gap:6px}
+  .tblock div{border-left:0;padding-left:0}
+}

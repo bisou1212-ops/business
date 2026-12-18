@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>에너지 공정과 장비 해부</title>
+
+
+<style>
+:root{
+  --ground:#EDF0EE; --surface:#F9FAF9; --sunk:#E2E7E4; --ink:#16201D; --muted:#5C6A65; --line:#CAD3CF;
+  --accent:#0B6770; --accent-soft:#D5E7E8; --tpc:#9A6200; --tpc-soft:#F5E9D2;
+  --P:#2F6FA8; --V:#7A4FA0; --M:#0B6770; --R:#A5502E;
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#A36A00; --gD:#9A4B2C; --gE:#7B7F7D;
+  --ok:#1F7A45; --bad:#B03A2E;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+    --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+    --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --ok:#5CC08A; --bad:#EE7B6E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+  --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+  --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+  --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+  --ok:#5CC08A; --bad:#EE7B6E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;margin:0;padding-inline:clamp(16px,3.5vw,40px);padding-block:28px 80px}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-0.02em}
+h2{font-size:24px;font-weight:700;letter-spacing:-0.01em}
+h3{font-size:17px;font-weight:600}
+h4{font-size:14px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:3px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b,strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+nav.toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+nav.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:24px 1fr;padding:3px 6px;border-radius:3px;line-height:1.45}
+nav.toc a span{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:1px}
+nav.toc a:hover{background:var(--sunk)}
+main{display:flex;flex-direction:column;gap:64px;min-width:0}
+header.top{display:flex;flex-direction:column;gap:14px}
+.lede{max-width:66ch;color:var(--muted)}
+.ladder{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.ladder div{padding:6px 12px;border:1px solid var(--line);margin-left:-1px;background:var(--surface);font-size:12.5px;display:flex;flex-direction:column;line-height:1.35}
+.ladder div:first-child{margin-left:0;border-radius:3px 0 0 3px}
+.ladder div:last-child{border-radius:0 3px 3px 0}
+.ladder b{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.goal div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:14px}
+.goal div b{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.notice{font-size:13px;color:var(--muted);border-left:2px solid var(--tpc);padding:2px 0 2px 12px;max-width:80ch}
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:20px}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.lv{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--muted)}
+.prose{max-width:70ch;display:flex;flex-direction:column;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.box h4{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.box.easy h4{color:var(--gA)}
+.box.tech h4{color:var(--accent)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc)}
+.box.sales h4{color:var(--tpc)}
+.box p,.box li{font-size:14.5px}
+.analogy{font-size:14.5px;padding:10px 14px;background:var(--sunk);border-radius:4px}
+.analogy b{color:var(--accent)}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+figcaption{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+figcaption .kind{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t-m{fill:var(--muted)}
+svg .t-a{fill:var(--accent)}
+svg .t-tpc{fill:var(--tpc)}
+svg .mono{font-family:var(--mono)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.photo{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:4px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:13.5px}
+.photo:hover{border-style:solid;border-color:var(--accent)}
+.photo .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.photo .s{font-size:12px;color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:500;color:var(--muted);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nw{white-space:nowrap}
+.g{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:var(--surface);line-height:18px;min-width:18px;text-align:center}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+.gA2{background:transparent;color:var(--gA);border:1px dashed var(--gA);line-height:16px}
+.chk{font-family:var(--mono);font-size:11px;color:var(--gC);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.est{font-family:var(--mono);font-size:11px;color:var(--V);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.src{font-size:12px;color:var(--muted)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:0;min-width:820px}
+.stage{display:flex;flex-direction:column;border-right:1px dashed var(--line);padding:0 8px}
+.stage:last-child{border-right:0}
+.stage .hd{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;border-radius:3px;background:var(--sunk);margin-bottom:10px;position:relative}
+.stage .hd::after{content:"";position:absolute;right:-17px;top:50%;width:0;height:0;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%);z-index:1}
+.stage:last-child .hd::after{display:none}
+.stage .hd b{font-size:15px}
+.stage .hd span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage.fab .hd{background:var(--accent);color:var(--surface)}
+.stage.fab .hd span{color:var(--accent-soft)}
+.stage.tp .hd{background:var(--tpc);color:var(--surface)}
+.stage.tp .hd span{color:var(--tpc-soft)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.steps li{margin:0;padding:4px 8px;border-left:2px solid var(--line)}
+.stage.fab .steps li{border-left-color:var(--accent)}
+.stage.tp .steps li{border-left-color:var(--tpc)}
+.meta{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+.meta div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.meta .tp{color:var(--tpc)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:13.5px}
+.term b{display:block;font-size:14.5px}
+.term .en{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.qlist li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;margin:0}
+.qlist li:last-child{border-bottom:0}
+.qlist li::before{content:counter(q,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.qlist li small{display:block;color:var(--muted);font-size:12.5px}
+.rp{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.say{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:14.5px}
+.say .who{font-size:12px;font-family:var(--mono);color:var(--muted);padding-top:3px}
+.say.tpc .who{color:var(--tpc)}
+.say .note{grid-column:2;font-size:12.5px;color:var(--accent);margin-top:-4px}
+.quiz{display:flex;flex-direction:column;gap:12px}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.qz .q{font-weight:600;font-size:14.5px}
+.qz .q i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:3px}
+.opts input{margin-top:5px;accent-color:var(--accent)}
+.opts label.right{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts label.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.exp{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.qbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:4px;padding:10px 14px}
+button.btn{font:inherit;font-size:14px;font-weight:600;background:var(--ink);color:var(--ground);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.score{font-family:var(--mono);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .inner{font-size:14px;display:flex;flex-direction:column;gap:6px}
+.test{display:flex;flex-direction:column;gap:14px}
+.tq{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tq .hd b{font-size:15px}
+.tq .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tq .scene{font-size:14px;background:var(--sunk);border-radius:3px;padding:10px 12px}
+.tq textarea{font:inherit;font-size:14px;width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);resize:vertical}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
+.grade div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--surface)}
+.grade b{font-family:var(--mono);display:block}
+.copyout{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border-radius:4px;padding:12px;max-height:260px;overflow:auto}
+.next{background:var(--ink);color:var(--ground);border-radius:4px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.next code{font-family:var(--mono);font-size:18px;font-weight:600}
+.next p{font-size:14px;opacity:.85;max-width:58ch}
+.sources{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.sources li{word-break:break-all}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:13.5px;border-radius:3px;padding:2px 4px}
+.bar-row:hover{background:var(--sunk)}
+.bar-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{height:14px;position:relative;background:var(--sunk);border-radius:0 4px 4px 0}
+.bar-row .fill{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.bar-row.cn .fill{background:var(--muted)}
+.bar-row .val{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chart h3{font-size:15px}.chart .sub{font-size:12px;color:var(--muted);margin-top:-6px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.era{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:0;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.era div{padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.era div b{font-size:15px}
+.era div span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.era .jp{background:var(--sunk)}
+.era .kr{background:var(--accent-soft)}
+.era .cn{background:var(--tpc-soft)}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-left:2px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:6px 0 10px 18px;margin:0;font-size:14px}
+.tl li::before{content:"";position:absolute;left:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.tl li.hot::before{background:var(--tpc);border-color:var(--tpc)}
+.tl li b.y{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-right:8px}
+.tl li .src{display:block}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.kpi small{font-size:11.5px;color:var(--muted)}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;max-height:none;display:none}
+  .goal,.pair,.grade,.trio{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .say{grid-template-columns:1fr;gap:0}
+  .say .note{grid-column:1}
+  .charts{grid-template-columns:1fr}.charts>*{min-width:0}
+  .bar-row{grid-template-columns:110px 1fr 52px}
+  .kpi{grid-template-columns:1fr 1fr}
+  .era{grid-template-columns:1fr}
+}
+</style>
+<style>
+.st{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 6px;border-radius:2px;line-height:18px;white-space:nowrap}
+.s-ann{background:var(--sunk);color:var(--muted)}
+.s-ok{background:color-mix(in srgb,var(--P) 20%,var(--surface));color:var(--P)}
+.s-run{background:color-mix(in srgb,var(--gC) 22%,var(--surface));color:var(--gC)}
+.s-mp{background:color-mix(in srgb,var(--gA) 20%,var(--surface));color:var(--gA)}
+.why{font-size:14px;border-left:3px solid var(--accent);padding:4px 0 4px 14px;max-width:76ch;display:flex;flex-direction:column;gap:6px}
+.why b{color:var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.steps>div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.steps b{font-size:15px}
+.steps i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.steps ul{padding-left:16px;display:flex;flex-direction:column;gap:3px;list-style:disc}
+.steps ul li{border:none!important;padding:0!important;margin:0!important;background:none!important}
+.steps .dry{border-top:3px solid var(--gC)}
+.steps .atm{border-top:3px solid var(--gA)}
+.pair>*{min-width:0}
+.box li{overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kv div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.kv b{font-family:var(--mono);font-size:20px;color:var(--accent)}
+.kv span{font-size:12.5px;color:var(--muted)}
+@media (max-width:900px){.steps,.kv{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps,.kv{grid-template-columns:1fr}}
+.steps .wet{border-top:3px solid var(--gB)}
+.steps .cln{border-top:3px solid var(--accent)}
+.steps .cer{border-top:3px solid var(--gC)}
+.co td:first-child{white-space:nowrap;font-weight:600}
+.near td{color:var(--muted)}
+.chain{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:6px;counter-reset:c}
+.chain>div{counter-increment:c;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:3px;padding:8px 10px 8px 34px;font-size:12.5px;position:relative;line-height:1.45}
+.chain>div::before{content:counter(c);position:absolute;left:8px;top:8px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.chain>div b{display:block;font-size:13.5px}
+.chain .w{border-left-color:var(--gB)}.chain .d{border-left-color:var(--gA)}.chain .y{border-left-color:var(--accent)}.chain .h{border-left-color:var(--gC)}
+.legend2{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted)}
+.legend2 i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.env{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 6px;border-radius:2px;line-height:18px;white-space:nowrap}
+.e-vac{background:color-mix(in srgb,var(--V) 22%,var(--surface));color:var(--V)}
+.e-atm{background:color-mix(in srgb,var(--gA) 18%,var(--surface));color:var(--gA)}
+.e-n2{background:color-mix(in srgb,var(--P) 20%,var(--surface));color:var(--P)}
+.e-mix{background:color-mix(in srgb,var(--gC) 20%,var(--surface));color:var(--gC)}
+.eqc{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.eqc>.hd{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}
+.eqc>.hd h3{font-size:20px}
+.eqc>.hd .tags{display:flex;gap:6px;flex-wrap:wrap}
+.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.t21 div{display:grid;grid-template-columns:44px 108px 1fr;font-size:13.5px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.t21 div:nth-child(2n){border-right:0}
+.t21 div b{font-family:var(--mono);font-size:11px;color:var(--accent);padding:8px 0 8px 10px}
+.t21 div span{color:var(--muted);font-size:12.5px;padding:8px 6px}
+.t21 div p{padding:8px 10px 8px 0}
+.t21 div.hl{background:var(--tpc-soft)}
+.t21 div.hl b,.t21 div.hl span{color:var(--tpc)}
+.callout{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;font-size:13px}
+.callout div{display:flex;gap:8px;align-items:flex-start;background:var(--sunk);border-radius:3px;padding:6px 8px}
+.callout i{font-style:normal;font-family:var(--mono);font-weight:700;color:var(--tpc);min-width:18px}
+@media (max-width:900px){.t21{grid-template-columns:1fr}.t21 div{border-right:0}.t21 div{grid-template-columns:40px 92px 1fr}.order{grid-template-columns:1fr}}
+@media print{.t21 div{break-inside:avoid}.eqc{break-inside:auto}}
+
+.dot3{font-family:var(--mono);letter-spacing:1px;color:var(--tpc)}
+.mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}
+.one{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.one>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.one>div b.h{font-size:15.5px}
+.one>div .k{font-size:12px;color:var(--muted);font-weight:600}
+.visit{counter-reset:v;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.visit li{counter-increment:v;display:grid;grid-template-columns:40px 1fr;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:0}
+.visit li::before{content:counter(v);font:600 26px/1 var(--serif,serif);color:var(--ind,var(--accent))}
+.visit li b{display:block;font-size:15px}
+.visit li span{font-size:14px;color:var(--muted)}
+@media (max-width:900px){.one{grid-template-columns:1fr}}
+.steps.s5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:900px){.steps.s5{grid-template-columns:1fr 1fr}}
+.calc input{min-width:0;width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);font-family:var(--mono)}
+.calc label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.calc>*{min-width:0}
+.calcout b{color:var(--tpc)}
+.calcout{font-family:var(--mono);font-size:14px;background:var(--sunk);border-radius:4px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 22px}
+.calc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.calc{grid-template-columns:1fr 1fr}
+.mx td:first-child{text-align:left;font-weight:600}
+.mx td{text-align:center;font-size:12.5px}
+</style>
+<!--tpc-font--><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><!--/tpc-font--></head>
+<body>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+<div class="grp">START</div>
+<a href="#flow"><span>07</span>세 공정 흐름</a>
+<a href="#cells"><span>11</span>장비 해부 4종</a>
+<div class="grp">정리</div>
+<a href="#sum"><span></span>핵심 정리</a>
+<a href="#terms"><span></span>용어</a>
+<a href="#check"><span></span>자가 점검 10</a>
+<a href="#more"><span></span>미확인 목록</a>
+<a href="#src"><span></span>출처</a>
+</nav>
+<main>
+<header class="top">
+  <h1>에너지 공정과 장비 해부</h1>
+  <p class="lede">태양광 모듈 13단계, ESS의 셀→모듈→랙→컨테이너, 연료전지 스택의 적층·압축·활성화 — 세 공정의 흐름을 보고, 대표 장비 네 가지(스트링거·레이업, 라미네이터, 스택 적층기, ESS 조립 라인)를 21항목으로 해부합니다.</p>
+  <dl class="tblock" aria-label="모듈 정보"><div class="code"><dt>모듈</dt><dd>N1<small>2 / 5</small></dd></div><div><dt>과정</dt><dd>STEP 10 · 에너지/ESS</dd></div><div><dt>교육체계</dt><dd>07–13</dd></div><div><dt>학습</dt><dd>약 2h</dd></div><div><dt>기준일</dt><dd>2026-12-16</dd></div></dl>
+  <p class="notice">읽는 법: 태양광 장비 수치는 <b>2005년 NREL·Spire 보고서</b>라 원리 확인용이며 현재 라인과 다릅니다. 연료전지 수치는 미국 에너지부 워크숍(2022)·논문(2022). 고장 항목은 일반 구조입니다.</p>
+</header>
+
+<section id="flow">
+  <div class="sh"><div class="row"><span class="num">교육체계 07</span></div><h2>세 공정 흐름</h2></div>
+<div class="tw"><table>
+<thead><tr><th>공정</th><th>흐름</th><th>공압·진공 자리</th></tr></thead>
+<tbody>
+<tr><td class="nw"><b>태양광 모듈 (13단계)</b></td><td>셀 분류 → 유리 세척 → EVA 재단 → <b>스트링</b>(리본 연결) → <b>레이업</b> → 버싱 → 검사 → 백시트 → <b>라미네이션</b> → 트리밍·정션박스·프레임 프레스 → 출력 시험</td><td>유리·시트 진공 흡착, 컷터·펀치 실린더, 프레임 프레스, 이송 스토퍼</td></tr>
+<tr><td class="nw"><b>ESS</b></td><td>셀 → 모듈(셀 적층·용접) → 랙 → 20ft 컨테이너(배터리·PCS·냉각 통합, 공장 조립·시험)</td><td>B4 모듈·팩 공정과 같은 클램프·스토퍼·리프트</td></tr>
+<tr><td class="nw"><b>연료전지 스택</b></td><td>MEA·분리판 → 적층(셀당 3–6초) → 압축·체결 → 누설 시험(120–180초) → 활성화(약 2.5시간)</td><td>얇은 막 진공 흡착, 정렬, 압축</td></tr>
+</tbody></table></div>
+<p class="src">Solar Power World 2013(Spire) · CEO스코어 2026-03-05(ESS 컨테이너) · 미국 에너지부 2022 워크숍(Strategic Analysis) · 이투데이 2026-11-30(현대 HTWO: 220셀·50kW 스택, 활성화 11대·약 3시간)</p>
+</section>
+
+<section id="cells">
+  <div class="sh"><div class="row"><span class="num">교육체계 11</span></div><h2>장비 해부 — 대표 4종 × 21항목</h2></div>
+<div class="eqc" id="e1">
+<div class="hd"><h3><span class="num">E1</span> 태양광 스트링거 · 레이업 · 버싱</h3><div class="tags"><span class="env e-atm">유리·리본·열</span> <span class="g gA2">A 후보</span> <span class="g gB">B</span></div></div>
+<p class="prose">셀을 리본으로 이어 줄(스트링)을 만들고, 유리·EVA 위에 줄을 배열(레이업)한 뒤 줄끼리 버스 리본으로 잇습니다(버싱). NREL·Spire 사례에서는 <b>직교 로봇 + 스프링 진공 컵 + 가이드 실린더</b> 엔드 이펙터를 썼습니다.</p>
+<div class="callout"><div><i class="ring">1</i><span>셀 공급 — 진공 픽업</span></div><div><i class="ring">2</i><span>스트링 — 리본 공급·납땜(서보 롤러)</span></div><div><i class="ring">3</i><span>레이업 — 시트·스트링 진공 배치</span></div><div><i class="ring">4</i><span>버싱 — 리본 컷·펀치(공압)</span></div></div>
+<details open><summary>21항목 해부</summary><div class="inner"><div class="t21">
+<h5 class="band">기본</h5><div><b>01</b><span>장비의 목적</span><p>셀을 전기적으로 잇고 모듈 배열을 만듦</p></div>
+<div><b>02</b><span>사용 공정</span><p>태양광 모듈 조립 전반</p></div>
+<div><b>03</b><span>투입물</span><p>셀·리본·유리·EVA</p></div>
+<div><b>04</b><span>출력물</span><p>배열된 레이업</p></div>
+<h5 class="band">구조</h5><div><b>05</b><span>전체 구조</span><p>셀 공급 + 스트링거 + 레이업 로봇 + 버싱 + 검사 <span class="est">일반 구조</span></p></div>
+<div><b>06</b><span>주요 구성품</span><p>진공 픽업, 리본 롤러(서보·엔코더), 납땜 헤드, 공압 컷터·펀치, 직교 로봇, 진공 엔드 이펙터</p></div>
+<div><b>07</b><span>동작 순서</span><p>셀 집기 → 리본 연결 → 줄 이송 → 유리 위 배치 → 버스 리본 연결 → 검사 <span class="est">일반 구조</span></p></div>
+<h5 class="band">요구 조건</h5><div><b>08</b><span>정밀도 중요</span><p>배치 정밀 — 시트 약 ±0.8mm, EVA 약 ±4.8mm(NREL 2005)</p></div>
+<div><b>09</b><span>속도 중요</span><p>모듈당 버싱 시간 — 직교 로봇 8분 49초 vs SCARA 2대 5분 13초(2005 사례)</p></div>
+<div><b>10</b><span>힘 필요</span><p>작음</p></div>
+<h5 class="band">구동 위치</h5><div class="hl"><b>11</b><span>공압 적용</span><p><b>리본 컷터·펀치 실린더, 엔드 이펙터 가이드 실린더</b></p></div>
+<div class="hl"><b>12</b><span>진공 적용</span><p><b>셀·시트 진공 흡착(스프링 진공 컵)</b></p></div>
+<div><b>13</b><span>전동 적용</span><p>리본 롤러 서보, 직교 축</p></div>
+<div><b>14</b><span>Robot 적용</span><p>직교·SCARA 로봇</p></div>
+<div><b>15</b><span>센서 적용</span><p>셀 위치 비전, 리본 센서</p></div>
+<h5 class="band">운영</h5><div><b>16</b><span>소모품</span><p>진공 컵, 납땜 팁</p></div>
+<div><b>17</b><span>고장 포인트</span><p>셀 파손(얇은 셀), 흡착 실패, 리본 정렬 불량 <span class="est">일반 구조</span></p></div>
+<div><b>18</b><span>유지보수</span><p>진공 컵 교체, 납땜 팁 교체</p></div>
+<h5 class="band">영업</h5><div><b>19</b><span>주요 Maker</span><p>태양광 장비 Maker(국내외)</p></div>
+<div class="hl"><b>20</b><span>TPC 적용 위치</span><p><b>①진공 이젝터·패드 ②가이드 실린더(NGQ·TGQ)·소형 실린더 ③직교로봇</b> — A 후보(흡착·실린더) / B(로봇 셀)</p></div>
+<div class="hl"><b>21</b><span>영업 접근</span><p>“셀 두께와 흡착 패드 교체 주기는? 엔드 이펙터는 누가 만드나요?”</p></div>
+</div></div></details>
+</div>
+<div class="eqc" id="e2">
+<div class="hd"><h3><span class="num">E2</span> 라미네이터</h3><div class="tags"><span class="env e-mix">진공·가열</span> <span class="g gC">C</span> <span class="g gE">E</span></div></div>
+<p class="prose">유리·EVA·셀·백시트 적층을 진공 속에서 가열·가압해 하나로 붙이는 장비입니다. 챔버가 온도·진공·대기압을 따로 제어합니다.</p>
+<div class="callout"><div><i class="ring">1</i><span>적재 — 레이업 투입</span></div><div><i class="ring">2</i><span>진공 배기 — 기포 제거</span></div><div><i class="ring">3</i><span>가열·가압 — EVA 경화</span></div><div><i class="ring">4</i><span>배출 — 냉각·트리밍</span></div></div>
+<details open><summary>21항목 해부</summary><div class="inner"><div class="t21">
+<h5 class="band">기본</h5><div><b>01</b><span>장비의 목적</span><p>적층을 밀봉·접착</p></div>
+<div><b>02</b><span>사용 공정</span><p>태양광 라미네이션</p></div>
+<div><b>03</b><span>투입물</span><p>레이업</p></div>
+<div><b>04</b><span>출력물</span><p>라미네이트</p></div>
+<h5 class="band">구조</h5><div><b>05</b><span>전체 구조</span><p>진공 챔버 + 히터 + 다이어프램 + 진공 펌프 + 이송 <span class="est">일반 구조</span></p></div>
+<div><b>06</b><span>주요 구성품</span><p>진공 챔버, 히터판, 다이어프램, 진공 펌프, 냉각 트랩</p></div>
+<div><b>07</b><span>동작 순서</span><p>투입 → 배기 → 가열·가압 → 배기 해제 → 배출 <span class="est">일반 구조</span></p></div>
+<h5 class="band">요구 조건</h5><div><b>08</b><span>정밀도 중요</span><p>온도 균일</p></div>
+<div><b>09</b><span>속도 중요</span><p>사이클 — 14분 → 8.5분 단축 사례(NREL 2005, 155°C)</p></div>
+<div><b>10</b><span>힘 필요</span><p>대기압 차로 가압</p></div>
+<h5 class="band">구동 위치</h5><div class="hl"><b>11</b><span>공압 적용</span><p>챔버 개폐·이송 보조 <span class="est">일반 구조</span></p></div>
+<div class="hl"><b>12</b><span>진공 적용</span><p><b>진공 배기 — 펌프(TPC 밖)</b></p></div>
+<div><b>13</b><span>전동 적용</span><p>이송 컨베이어</p></div>
+<div><b>14</b><span>Robot 적용</span><p>—</p></div>
+<div><b>15</b><span>센서 적용</span><p>온도·진공도</p></div>
+<h5 class="band">운영</h5><div><b>16</b><span>소모품</span><p>다이어프램, 테프론 시트</p></div>
+<div><b>17</b><span>고장 포인트</span><p>다이어프램 파손, 진공 누설 <span class="est">일반 구조</span></p></div>
+<div><b>18</b><span>유지보수</span><p>다이어프램 교체</p></div>
+<h5 class="band">영업</h5><div><b>19</b><span>주요 Maker</span><p>라미네이터 Maker</p></div>
+<div class="hl"><b>20</b><span>TPC 적용 위치</span><p>챔버 개폐·이송 실린더 C / 본체·진공 펌프 E</p></div>
+<div class="hl"><b>21</b><span>영업 접근</span><p>“다이어프램 교체 주기와 이송부 공압은?”</p></div>
+</div></div></details>
+</div>
+<div class="eqc" id="e3">
+<div class="hd"><h3><span class="num">E3</span> 연료전지 스택 적층기</h3><div class="tags"><span class="env e-atm">얇은 막 · 정밀</span> <span class="g gB">B</span> <span class="g gC">C</span></div></div>
+<p class="prose">얇고 휘는 MEA와 분리판을 번갈아 수백 장 쌓습니다(현대: 220셀이 50kW 스택 하나). 연구에 따르면 기존 시스템은 모두 <b>진공·저압 그리퍼</b>를 쓰고, 막이 말리는 것이 정렬 오차의 주원인입니다.</p>
+<div class="callout"><div><i class="ring">1</i><span>MEA·분리판 공급 매거진</span></div><div><i class="ring">2</i><span>진공 그리퍼 픽업 — 소구경 흡착공</span></div><div><i class="ring">3</i><span>정렬 — 비전 보정</span></div><div><i class="ring">4</i><span>압축·체결 — 엔드 플레이트</span></div></div>
+<details open><summary>21항목 해부</summary><div class="inner"><div class="t21">
+<h5 class="band">기본</h5><div><b>01</b><span>장비의 목적</span><p>MEA와 분리판을 정밀하게 번갈아 쌓아 스택을 만듦</p></div>
+<div><b>02</b><span>사용 공정</span><p>연료전지 스택 조립</p></div>
+<div><b>03</b><span>투입물</span><p>MEA·분리판·가스켓</p></div>
+<div><b>04</b><span>출력물</span><p>적층·체결된 스택</p></div>
+<h5 class="band">구조</h5><div><b>05</b><span>전체 구조</span><p>공급 매거진 + 픽앤플레이스(델타·SCARA·직교) + 비전 + 압축기 <span class="est">일반 구조</span></p></div>
+<div><b>06</b><span>주요 구성품</span><p>진공 그리퍼, 비전, 적층 지그, 가이드 핀, 압축 프레스, 누설 시험기</p></div>
+<div><b>07</b><span>동작 순서</span><p>픽업 → 비전 정렬 → 적층 → 반복 → 압축 → 체결 → 누설 시험</p></div>
+<h5 class="band">요구 조건</h5><div><b>08</b><span>정밀도 중요</span><p>적층 정밀 ±0.1–0.4mm, 0.1mm 미만은 매우 어려움(논문)</p></div>
+<div><b>09</b><span>속도 중요</span><p>셀당 3–6초(현재) → 목표 0.5–1초(미국 에너지부)</p></div>
+<div><b>10</b><span>힘 필요</span><p>압축 프레스</p></div>
+<h5 class="band">구동 위치</h5><div class="hl"><b>11</b><span>공압 적용</span><p>압축·체결 보조, 지그 클램프</p></div>
+<div class="hl"><b>12</b><span>진공 적용</span><p><b>얇은 막 진공 그리퍼 — 흡착공 0.5mm 미만 권고(NC700 막, 논문)</b></p></div>
+<div><b>13</b><span>전동 적용</span><p>픽앤플레이스 축</p></div>
+<div><b>14</b><span>Robot 적용</span><p>델타·SCARA·직교</p></div>
+<div><b>15</b><span>센서 적용</span><p>비전, 누설 시험</p></div>
+<h5 class="band">운영</h5><div><b>16</b><span>소모품</span><p>그리퍼 흡착면</p></div>
+<div><b>17</b><span>고장 포인트</span><p>막 말림·주름, 정렬 오차, 정전기 <span class="est">일반 구조</span></p></div>
+<div><b>18</b><span>유지보수</span><p>그리퍼 교체·보정</p></div>
+<h5 class="band">영업</h5><div><b>19</b><span>주요 Maker</span><p>적층기 Maker(국내외)</p></div>
+<div class="hl"><b>20</b><span>TPC 적용 위치</span><p><b>①소구경 진공 패드·이젝터 ②압축·지그 실린더 ③이오나이저 ④직교로봇</b> — B / 막 그리퍼 전용 설계 C</p></div>
+<div class="hl"><b>21</b><span>영업 접근</span><p>“막 두께와 흡착공 지름은? 셀당 적층 시간 목표는?”</p></div>
+</div></div></details>
+</div>
+<div class="eqc" id="e4">
+<div class="hd"><h3><span class="num">E4</span> ESS 모듈 · 랙 조립 라인</h3><div class="tags"><span class="env e-atm">무게 · 반복</span> <span class="g gA2">A 후보</span></div></div>
+<p class="prose">셀을 모듈로 묶고, 모듈을 랙에 넣고, 랙을 20ft 컨테이너에 넣어 공장에서 시험까지 마칩니다. 2차전지 B4 모듈·팩 공정의 연장이라 <b>2B 시리즈 클램프·스토퍼·리프트</b>가 그대로 쓰입니다.</p>
+<div class="callout"><div><i class="ring">1</i><span>셀 적층·압축 — 모듈</span></div><div><i class="ring">2</i><span>버스바 용접·검사</span></div><div><i class="ring">3</i><span>랙 삽입 — 리프트·클램프</span></div><div><i class="ring">4</i><span>컨테이너 — 배선·냉각·시험</span></div></div>
+<details open><summary>21항목 해부</summary><div class="inner"><div class="t21">
+<h5 class="band">기본</h5><div><b>01</b><span>장비의 목적</span><p>셀을 모듈·랙·컨테이너로 조립</p></div>
+<div><b>02</b><span>사용 공정</span><p>ESS 조립</p></div>
+<div><b>03</b><span>투입물</span><p>셀</p></div>
+<div><b>04</b><span>출력물</span><p>20ft ESS 컨테이너(약 5MWh급)</p></div>
+<h5 class="band">구조</h5><div><b>05</b><span>전체 구조</span><p>모듈 라인 + 랙 라인 + 컨테이너 조립·시험 <span class="est">일반 구조</span></p></div>
+<div><b>06</b><span>주요 구성품</span><p>셀 적층 지그, 압축 클램프, 레이저 용접, 트레이 컨베이어·스토퍼, 리프트, 체결 공구</p></div>
+<div><b>07</b><span>동작 순서</span><p>셀 공급 → 적층·압축 → 용접 → 검사 → 랙 삽입 → 컨테이너 통합 → 시험 <span class="est">일반 구조</span></p></div>
+<h5 class="band">요구 조건</h5><div><b>08</b><span>정밀도 중요</span><p>셀 정렬·용접 위치</p></div>
+<div><b>09</b><span>속도 중요</span><p>라인 택트</p></div>
+<div><b>10</b><span>힘 필요</span><p>셀 압축력, 모듈·랙 무게</p></div>
+<h5 class="band">구동 위치</h5><div class="hl"><b>11</b><span>공압 적용</span><p><b>셀 압축 클램프, 트레이 스토퍼, 리프트·푸셔</b></p></div>
+<div class="hl"><b>12</b><span>진공 적용</span><p>셀 픽업 흡착</p></div>
+<div><b>13</b><span>전동 적용</span><p>이송·리프트 서보</p></div>
+<div><b>14</b><span>Robot 적용</span><p>셀·모듈 이송 로봇</p></div>
+<div><b>15</b><span>센서 적용</span><p>전압·절연·용접 검사</p></div>
+<h5 class="band">운영</h5><div><b>16</b><span>소모품</span><p>클램프 패드, 흡착 패드</p></div>
+<div><b>17</b><span>고장 포인트</span><p>클램프 압력 편차, 스토퍼 충격, 금속 이물(Cu·Zn) <span class="est">일반 구조</span></p></div>
+<div><b>18</b><span>유지보수</span><p>패드 교체, 압력 확인</p></div>
+<h5 class="band">영업</h5><div><b>19</b><span>주요 Maker</span><p>배터리 3사 + 모듈·팩 장비사(B6)</p></div>
+<div class="hl"><b>20</b><span>TPC 적용 위치</span><p><b>①2B 실린더·스토퍼(AST·NST)·에어척 ②가이드·대형 실린더 ③진공 ④FRL</b> — A 후보 (B5 2B 판정 그대로)</p></div>
+<div class="hl"><b>21</b><span>영업 접근</span><p>“ESS 라인도 2차전지와 같은 Cu·Zn 제한인가요? 랙 무게와 이송 방식은?”</p></div>
+</div></div></details>
+</div>
+</section>
+
+<section id="sum">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>핵심 정리 10</h2></div>
+  <ol class="qlist"><li>태양광 모듈: 스트링 → 레이업 → 버싱 → 라미네이션 → 프레임·정션박스 → 시험.</li><li>스트링·레이업: 진공 흡착 + 가이드 실린더 엔드 이펙터 + 직교 로봇(2005 사례).</li><li>레이업 정밀: 시트 ±0.8mm, EVA ±4.8mm(2005).</li><li>라미네이터: 진공·가열·가압, 155°C, 14→8.5분 단축 사례.</li><li>라미네이터 본체·진공 펌프 E, 개폐·이송 C.</li><li>연료전지: 적층 셀당 3–6초 → 목표 0.5–1초.</li><li>적층 정밀 ±0.1–0.4mm, 막 말림이 주 오차.</li><li>얇은 막 그리퍼 흡착공 0.5mm 미만 권고.</li><li>현대: 220셀 = 50kW 스택, 활성화 약 3시간.</li><li>ESS = B4 팩 공정 연장 → 2B 판정 그대로 A 후보.</li></ol>
+</section>
+
+<section id="terms">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>용어 8</h2></div>
+  <div class="cards"><div class="term"><b>스트링거</b><span class="en">STRINGER</span><br>셀을 리본으로 이어 줄을 만드는 장비.</div><div class="term"><b>레이업</b><span class="en">LAYUP</span><br>유리 위에 시트·셀 줄을 배열.</div><div class="term"><b>버싱</b><span class="en">BUSSING</span><br>셀 줄을 버스 리본으로 연결.</div><div class="term"><b>EVA</b><span class="en">ETHYLENE VINYL ACETATE</span><br>셀을 감싸 붙이는 수지 시트.</div><div class="term"><b>라미네이터</b><span class="en">LAMINATOR</span><br>진공 가열로 적층을 붙이는 장비.</div><div class="term"><b>다이어프램</b><span class="en">DIAPHRAGM</span><br>라미네이터에서 눌러 주는 고무막.</div><div class="term"><b>활성화</b><span class="en">CONDITIONING</span><br>조립된 스택을 처음 운전해 성능을 끌어올림.</div><div class="term"><b>랙</b><span class="en">RACK</span><br>모듈을 꽂는 선반 단위.</div></div>
+</section>
+
+<section id="check">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>자가 점검 10</h2></div>
+  <div class="quiz" id="quizBox"></div>
+  <div class="qbar"><span class="score" id="score">0 / 10 답함</span><span style="display:flex;gap:8px"><button class="btn" id="grade">채점</button><button class="btn ghost" id="reset">다시</button></span></div>
+</section>
+
+<section id="more">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>미확인 목록</h2></div>
+<div class="pair"><div class="box"><h4>자료로 확인</h4><ul><li>현재 태양광 모듈 라인 엔드 이펙터 구성</li><li>라미네이터 국내 Maker</li><li>국내 연료전지 적층기 Maker·자동화율</li><li>ESS 라인 Cu·Zn 제한 범위</li></ul></div><div class="box"><h4>현장·본사로 확인</h4><ul><li>셀 두께·흡착 패드 교체 주기</li><li>ESS 랙 무게·이송 방식</li><li>스택 적층 목표 택트</li><li>라미네이터 다이어프램 교체 주기</li></ul></div></div>
+</section>
+
+<div class="next">
+  <div><div class="eyebrow" style="color:var(--accent-soft)">다음 모듈 · N2</div><p>자동화·TPC·경쟁 — 유리 흡착 계산, 앞 과정 무기 재사용표, 본사 요청.</p></div>
+  <code>N2</code>
+</div>
+
+<section id="src">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>출처</h2></div>
+  <ol class="sources"><li>Solar Power World — 모듈 제조 (2013) <a href="https://www.solarpowerworldonline.com/2013/04/what-goes-into-making-a-solar-module/" target="_blank" rel="noopener">https://www.solarpowerworldonline.com/2013/04/what-goes-into-making-a-solar-module/</a></li><li>NREL/Spire — 자동 모듈 라인 보고서 (2005) <a href="https://www.nrel.gov/docs/fy05osti/36608.pdf" target="_blank" rel="noopener">https://www.nrel.gov/docs/fy05osti/36608.pdf</a></li><li>미국 에너지부 — PEM 스택 자동화 (2022) <a href="https://www.energy.gov/sites/default/files/2022-07/h2-mach-2-james.pdf" target="_blank" rel="noopener">https://www.energy.gov/sites/default/files/2022-07/h2-mach-2-james.pdf</a></li><li>Schäfer·Fleischer — 연료전지 적층 (Springer 2022) <a href="https://link.springer.com/chapter/10.1007/978-3-030-74032-0_3" target="_blank" rel="noopener">https://link.springer.com/chapter/10.1007/978-3-030-74032-0_3</a></li><li>이투데이(서플) — HTWO 광저우 (2026-11-30) <a href="https://supple.kr/news/cmx2hergun3tpkwp8j1k3gebi" target="_blank" rel="noopener">https://supple.kr/news/cmx2hergun3tpkwp8j1k3gebi</a></li><li>CEO스코어 — 20ft ESS (2026-03-05) <a href="https://ceoscoredaily.com/page/view/2026030417030771088" target="_blank" rel="noopener">https://ceoscoredaily.com/page/view/2026030417030771088</a></li><li>B4 화성·모듈·팩 <a href="https://claude.ai/artifact/4b7zmT1A81PkHwYVJWFMrR" target="_blank" rel="noopener">https://claude.ai/artifact/4b7zmT1A81PkHwYVJWFMrR</a></li></ol>
+</section>
+</main>
+</div>
+
+<script>
+
+const Q=[["태양광 모듈 공정에서 셀을 리본으로 잇는 단계는?", ["레이업", "스트링", "라미네이션", "프레임"], 1, "스트링거."], ["NREL 사례 엔드 이펙터 구성은?", ["유압 클램프", "스프링 진공 컵 + 가이드 실린더", "전자석", "손가락 그리퍼만"], 1, "직교 로봇."], ["라미네이션 조건 사례는?", ["25°C", "155°C 진공 가열", "500°C", "−20°C"], 1, "EVA 경화."], ["라미네이터 본체 판정은?", ["A", "A 후보", "C", "E"], 3, "진공 챔버·펌프."], ["연료전지 적층의 현재 셀당 시간은?", ["0.01초", "3–6초", "3분", "3시간"], 1, "미국 에너지부."], ["적층 정밀 범위는?", ["±1cm", "±0.1–0.4mm", "±10μm", "제한 없음"], 1, "논문."], ["얇은 막 그리퍼 흡착공 권고는?", ["5mm 이상", "0.5mm 미만", "10mm", "제한 없음"], 1, "NC700 막."], ["현대 50kW 스택의 셀 수는?", ["22", "220", "2,200", "50"], 1, "이투데이."], ["ESS 조립 라인 판정 근거는?", ["물류", "2차전지 B4·B5 2B 판정", "식품", "반도체"], 1, "연장."], ["ESS 라인에서 확인할 질문은?", ["색상", "Cu·Zn 제한 여부와 랙 무게", "방폭", "약액"], 1, "2차전지와 같은 조건일 수 있음."]];
+Q.forEach((q,i)=>{const k=(i*3+1)%4;const o=q[1];q[1]=o.map((_,j)=>o[(j+k)%4]);q[2]=(q[2]-k+4)%4;});
+const box=document.getElementById('quizBox');
+Q.forEach((q,i)=>{const d=document.createElement('div');d.className='qz';d.innerHTML=`<div class="q"><i>${String(i+1).padStart(2,'0')}</i>${q[0]}</div><div class="opts">${q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"><span>${o}</span></label>`).join('')}</div><div class="exp" hidden>${q[3]}</div>`;box.appendChild(d);});
+const sc=document.getElementById('score');const N=Q.length;
+box.addEventListener('change',()=>{let a=0;Q.forEach((q,i)=>{if(document.querySelector(`input[name=q${i}]:checked`))a++;});sc.textContent=`${a} / ${N} 답함`;});
+document.getElementById('grade').onclick=()=>{let r=0;Q.forEach((q,i)=>{const el=box.children[i];el.querySelectorAll('label').forEach((l,j)=>{l.classList.remove('right','wrong');if(j===q[2])l.classList.add('right');});const c=el.querySelector('input:checked');if(c){if(+c.value===q[2])r++;else c.closest('label').classList.add('wrong');}el.querySelector('.exp').hidden=false;});sc.textContent=`정답 ${r} / ${N}`+(r>=8?' — 잘 이해했습니다':' — 틀린 문항의 해설을 다시 읽어 보세요');};
+document.getElementById('reset').onclick=()=>{box.querySelectorAll('input').forEach(x=>x.checked=false);box.querySelectorAll('label').forEach(l=>l.classList.remove('right','wrong'));box.querySelectorAll('.exp').forEach(e=>e.hidden=true);sc.textContent=`0 / ${N} 답함`;};
+</script>
+<!--tpc-theme--><style id="tpc-theme">:root{--code:"N1";--ind-name:"에너지/ESS";--ind-l:#0369A1;--ind-ls:#E3F1FA;--ind-lk:#075985;--ind-d:#8CCBEF;--ind-ds:#0C2433;--i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='M12 16v-4' /%3E %3Cpath d='M12 8h.01' /%3E %3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m16 9-5.5 5.5L8 12' /%3E %3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m15 9-6 6' /%3E %3Cpath d='m9 9 6 6' /%3E %3C/svg%3E");--i-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Cpath d='M5 12h14' /%3E %3Cpath d='m12 5 7 7-7 7' /%3E %3C/svg%3E")}
+/* ===== TPC 아카데미 테마 v3 — 카탈로그·조립도면 문법 =====
+   토큰 한 벌, 글꼴 한 계열(Pretendard), 도면 표제란 머리말.
+   페이지별 스타일 위에 덮어쓰는 마지막 층. */
+:root:root{
+  --ground:#EEF1F3; --surface:#FFFFFF; --sunk:#E5E9EC; --ink:#1D242B; --muted:#56616C; --line:#CDD4DA; --line-soft:#E1E6EA;
+  --tpc:#A35200; --tpc-soft:#FCEEE1; --tpc-line:#E9B98C;
+  --ind:var(--ind-l); --ind-soft:var(--ind-ls); --ind-ink:var(--ind-lk);
+  --accent:var(--ind); --accent-soft:var(--ind-soft);
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#9A6400; --gD:#9A4B2C; --gE:#6F7470;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans); --mono:var(--sans);
+  --r-s:4px; --r-m:8px; --r-l:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
+  --t-xs:12px; --t-s:13.5px; --t-b:16px; --t-l:18px; --t-h3:20px; --t-h2:clamp(23px,2.3vw,27px); --t-h1:clamp(34px,4.4vw,48px);
+  --measure:68ch;
+  --shadow:0 1px 2px rgba(29,36,43,.06),0 2px 8px rgba(29,36,43,.04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--ind) 35%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#12161A; --surface:#1A1F24; --sunk:#232A30; --ink:#E6EAED; --muted:#9BA6B0; --line:#313A42; --line-soft:#262E35;
+    --tpc:#F2A35A; --tpc-soft:#33230F; --tpc-line:#6B4A26;
+    --ind:var(--ind-d); --ind-soft:var(--ind-ds); --ind-ink:var(--ind-d);
+    --accent:var(--ind); --accent-soft:var(--ind-soft);
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --shadow:none;
+  }
+}
+
+/* ---------- base ---------- */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:1.75;
+  padding-left:clamp(22px,4vw,48px);font-kerning:normal;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:5px;background:var(--ind);z-index:50}
+::selection{background:color-mix(in srgb,var(--ind) 22%,transparent)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-s)}
+a{color:var(--ind-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+b,strong{font-weight:650}
+table,.kv,.score,.calcout,.calc input,.tblock,.num,.g,td.mono,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--sans);font-weight:600;letter-spacing:0}
+code{font-family:var(--sans);font-weight:600}
+
+/* type scale (1.25) — 한 계열, 굵기로 위계 */
+h1,h2,h3,h4,h5{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+h1{font-size:var(--t-h1);font-weight:750;line-height:1.18;letter-spacing:-.028em}
+h2{font-size:var(--t-h2);font-weight:700;line-height:1.32;letter-spacing:-.02em}
+h3{font-size:var(--t-h3);font-weight:680;line-height:1.4;letter-spacing:-.012em}
+h4{font-size:15px;font-weight:680;letter-spacing:-.005em}
+p,li{text-wrap:pretty}
+.eyebrow{font-family:var(--sans);font-size:var(--t-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.lede{font-size:var(--t-l);line-height:1.72;color:var(--ink);max-width:var(--measure);font-weight:420}
+.prose,.why{max-width:var(--measure)}
+p.prose{display:block}
+.muted{color:var(--muted)}
+.src{font-size:var(--t-xs);color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{max-width:1200px;gap:56px}
+main{gap:var(--sp-8)}
+section{gap:var(--sp-5)}
+main>section+section{border-top:1px solid var(--line);padding-top:var(--sp-6)}
+
+/* ---------- index tab (TOC) ---------- */
+nav.toc{padding-top:4px;font-size:13.5px}
+nav.toc::before{content:var(--code);display:block;font:750 clamp(44px,4.6vw,60px)/.9 var(--sans);letter-spacing:-.045em;color:var(--ind);margin:0 0 6px}
+nav.toc::after{content:var(--ind-name);order:-1;display:block;font-size:13px;font-weight:650;color:var(--ink);margin:0 0 12px;padding-bottom:12px;border-bottom:2px solid var(--ind)}
+@media (min-width:901px){nav.toc{display:flex;flex-direction:column}}
+nav.toc::before{order:-2}
+nav.toc .grp{font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);margin:18px 0 4px}
+nav.toc a{display:flex;gap:8px;border-radius:0;border-left:2px solid var(--line-soft);padding:5px 10px;margin-left:0;color:var(--muted);text-decoration:none;line-height:1.45;transition:color .15s,border-color .15s}
+nav.toc a span{flex:none;min-width:1.6em;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+nav.toc a span:empty{display:none}
+nav.toc a:hover{background:transparent;color:var(--ink);border-left-color:var(--muted)}
+nav.toc a.on{color:var(--ink);border-left-color:var(--ind);font-weight:650}
+nav.toc a.on span{color:var(--ind-ink)}
+
+/* ---------- header + 표제란 ---------- */
+header.top{gap:var(--sp-4);padding-bottom:var(--sp-2)}
+header.top h1{max-width:22ch}
+.tblock{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);width:fit-content;max-width:100%}
+.tblock div{flex:0 1 auto;min-width:88px;padding:9px 28px 10px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.tblock div:first-child{border-left:0;padding-left:0;flex:0 0 auto}
+.tblock dt{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.tblock dd{margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.tblock .code dd{font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--ind);line-height:1.1}
+.tblock .code dd small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .tblock{animation:tb-rule .7s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div{animation:tb-cell .5s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div:nth-child(2){animation-delay:.06s}.tblock div:nth-child(3){animation-delay:.12s}
+  .tblock div:nth-child(4){animation-delay:.18s}.tblock div:nth-child(5){animation-delay:.24s}.tblock div:nth-child(n+6){animation-delay:.3s}
+}
+@keyframes tb-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tb-cell{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 난이도 단계 (L1–L5 는 실제 순서) */
+.ladder{gap:0;margin-top:2px;display:flex;flex-wrap:wrap;counter-reset:none}
+.ladder div{position:relative;background:transparent;border:0;border-radius:0!important;margin:0;padding:12px 18px 2px 0;font-size:13px;color:var(--ink);line-height:1.4;min-width:96px;flex:0 1 auto}
+.ladder div::before{content:"";position:absolute;left:0;right:6px;top:0;height:3px;border-radius:2px;background:var(--ind)}
+.ladder b{display:block;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ind-ink);margin-bottom:1px}
+
+/* 학습 목표 */
+.goals{display:flex;flex-direction:column;gap:6px;max-width:var(--measure)}
+.goals p{margin:0;font-size:13px;font-weight:650;color:var(--muted)}
+.goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{position:relative;padding-left:28px;font-size:15px;line-height:1.6}
+.goals li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;background:var(--ind);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+
+/* 읽기 주의 — 정보 아이콘, 테두리 없음 */
+.notice{position:relative;font-size:13.5px;line-height:1.7;color:var(--muted);background:transparent;border:0;padding:0 0 0 26px;max-width:var(--measure)}
+.notice::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:var(--muted);-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+header>.note{font-size:13.5px;color:var(--muted)}
+
+/* 모듈 안 바로가기 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:5px 14px 5px 10px;font-size:13.5px;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.chips a:hover{border-color:var(--ind);background:var(--ind-soft)}
+.chips a b{font-weight:700;color:var(--ind-ink);margin-right:6px}
+
+/* 원 번호(그림·계산기 순서 참조) */
+.ring{display:inline-grid;place-items:center;width:17px;height:17px;border:1.4px solid currentColor;border-radius:50%;font-size:10.5px;font-weight:750;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;vertical-align:1px}
+nav.toc a span .ring{width:16px;height:16px;font-size:10px}
+.callout i.ring{width:20px;height:20px;font-size:11.5px;flex:none}
+
+/* ---------- section head ---------- */
+.sh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-4);row-gap:4px}
+.sh>h2,.sh>.eqhead{order:1;flex:1 1 420px;min-width:0;margin:0}
+.sh>.row{order:2;flex:0 0 auto;gap:8px}
+.sh>*:not(h2):not(.row):not(.eqhead){order:3;flex:1 1 100%}
+.sh .num,.num{font-family:var(--sans);font-size:12px;font-weight:650;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;letter-spacing:0;display:inline-block}
+.sh .num:empty{display:none}
+.lv{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);border:1px solid var(--line);color:var(--muted);padding:0 7px;background:var(--surface)}
+.sh p.muted{font-size:15px;max-width:var(--measure)}
+.eqhead .one{color:var(--muted);font-size:15px}
+h2+p,h3+p{margin-top:0}
+
+/* ---------- explanatory blocks ---------- */
+.why{background:color-mix(in srgb,var(--ind) 5%,var(--surface));border:0;border-left:3px solid var(--ind);border-radius:0 var(--r-m) var(--r-m) 0;padding:14px 20px;font-size:15px;gap:8px}
+.why b{color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;box-shadow:var(--shadow)}
+.box h4{font-family:var(--sans);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:6px}
+.box.tech h4,.box.easy h4{color:var(--ind-ink)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc-line);box-shadow:none}
+.box.sales h4{color:var(--tpc)}
+.analogy{border-radius:var(--r-m)}
+.pair{gap:var(--sp-4)}
+
+/* ---------- figures ---------- */
+.fig{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);padding:20px;box-shadow:var(--shadow)}
+.fig svg text{font-family:var(--sans)}
+figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+figcaption .kind{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);background:var(--sunk);border:0;padding:1px 7px;color:var(--muted);text-transform:none;letter-spacing:0}
+.legend,.legend2{font-size:12.5px;color:var(--muted);gap:16px;flex-wrap:wrap}
+
+/* ---------- tables ---------- */
+.tw{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);overflow:auto;
+  background-image:linear-gradient(to right,var(--surface) 30%,transparent),linear-gradient(to left,var(--surface) 30%,transparent),
+  radial-gradient(farthest-side at 0 50%,rgba(29,36,43,.14),transparent),radial-gradient(farthest-side at 100% 50%,rgba(29,36,43,.14),transparent);
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:40px 100%,40px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+table{font-size:14.5px;border-collapse:collapse}
+thead th{background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--ink);white-space:nowrap;text-align:left}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ind) 4%,transparent)}
+td.nw{white-space:nowrap}
+td.mono{color:var(--muted)}
+
+/* ---------- badges: 판정·확인·추정 ---------- */
+.g{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:11.5px;font-weight:750;line-height:19px;min-width:20px;padding:0 6px;border-radius:var(--r-s);text-align:center;color:#fff;letter-spacing:0;vertical-align:1px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g:not([class*="2"]){color:#12161A}}
+.gA2,.gB2,.gC2,.gD2,.gE2{background:transparent!important;border:1.5px solid currentColor;line-height:16px;padding:0 6px}
+.gA2{color:var(--gA)}.gB2{color:var(--gB)}.gC2{color:var(--gC)}.gD2{color:var(--gD)}.gE2{color:var(--gE)}
+.chk,.est{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;line-height:17px;border-radius:var(--r-s);padding:0 6px;background:transparent;color:var(--muted);vertical-align:1px;letter-spacing:0}
+.chk{border:1px dashed var(--muted)}
+.est{border:0;background:var(--sunk);line-height:18px}
+.tag{border-radius:var(--r-s);font-family:var(--sans);font-weight:700}
+.env{font-family:var(--sans);border-radius:var(--r-s);font-weight:600}
+
+/* ---------- cards, terms, questions ---------- */
+.cards{gap:var(--sp-3)}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px}
+.term b{font-size:15.5px;font-weight:700}
+.term .en{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}
+.kv div{border-radius:var(--r-m);border-color:var(--line);background:var(--surface)}
+.kv b{font-family:var(--sans);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.qlist{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.qlist li{padding:12px 18px;font-size:15px;border-bottom-color:var(--line-soft)}
+.qlist li::before{font-family:var(--sans);font-weight:700;color:var(--ind-ink);font-variant-numeric:tabular-nums}
+
+/* 면담 롤플레이 — 대화록 */
+.rp{gap:10px}
+.say{font-size:15px}
+.say .who{font-family:var(--sans);font-size:12.5px;font-weight:650;color:var(--muted)}
+.say p{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m) var(--r-m) var(--r-m) 2px;padding:10px 14px;margin:0}
+.say.tpc p{background:var(--tpc-soft);border-color:var(--tpc-line);border-radius:var(--r-m) var(--r-m) 2px var(--r-m)}
+.say.tpc .who{color:var(--tpc)}
+.say .note{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- 21항목 ---------- */
+.eqc{border-radius:var(--r-l);border:1px solid var(--line);border-top:3px solid var(--ind);background:var(--surface);box-shadow:var(--shadow);padding:22px 24px}
+.eqc>.hd h3{font-size:var(--t-h3)}
+.eqc>.hd h3 .num{color:var(--ind-ink);font-weight:750;margin-right:6px}
+.t21{border-radius:var(--r-m)}
+div.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border:0;border-radius:0;overflow:visible}
+div.t21>div{border-right:0!important;border-bottom:1px solid var(--line-soft);grid-template-columns:34px 100px 1fr}
+div.t21>div b{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--muted);padding-left:0}
+div.t21>div.hl{background:transparent}
+div.t21>div.hl b,div.t21>div.hl span{color:var(--tpc)}
+div.t21>div.hl p{box-shadow:inset 3px 0 0 var(--tpc);padding-left:12px}
+div.t21>h5.band{grid-column:1/-1;margin:18px 0 2px;font-size:12.5px;font-weight:700;color:var(--ind-ink);display:flex;align-items:center;gap:10px}
+div.t21>h5.band:first-child{margin-top:4px}
+div.t21>h5.band::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:760px){div.t21{grid-template-columns:1fr}div.t21>div{grid-template-columns:30px 84px 1fr}}
+.callout div{border-radius:var(--r-m);background:var(--sunk)}
+.callout i{font-style:normal;color:var(--ind-ink);font-weight:700}
+details{border-radius:var(--r-m);border-color:var(--line)}
+details summary{color:var(--ind-ink);font-weight:650;cursor:pointer}
+
+/* ---------- calculators ---------- */
+.calc{gap:var(--sp-3)}
+.calc label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.calc input,.calc select{font-family:var(--sans);font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.calc input:hover{border-color:var(--muted)}
+.calc input:focus{outline:none;border-color:var(--ind);box-shadow:var(--focus)}
+.calcout{font-family:var(--sans);font-size:14.5px;background:var(--sunk);border:0;border-left:3px solid var(--ink);border-radius:0 var(--r-m) var(--r-m) 0;padding:12px 16px}
+.calcout b{color:var(--ink);font-size:17px;font-weight:750}
+
+/* ---------- quiz ---------- */
+.quiz{gap:var(--sp-3)}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
+.qz .q{font-size:15.5px;font-weight:600;line-height:1.6}
+.qz .q i{font-style:normal;font-family:var(--sans);font-weight:700;color:var(--ind-ink);margin-right:10px;font-variant-numeric:tabular-nums}
+.opts{gap:4px}
+.opts label{border-radius:var(--r-m);border:1px solid transparent;padding:8px 12px;transition:background .12s,border-color .12s;cursor:pointer}
+.opts label:hover{background:var(--sunk)}
+.opts label:has(input:checked){border-color:var(--ind);background:var(--ind-soft)}
+.opts input{accent-color:var(--ind)}
+.opts label.right,.opts label.right:has(input:checked){border-color:var(--gA);background:color-mix(in srgb,var(--gA) 10%,var(--surface))}
+.opts label.wrong,.opts label.wrong:has(input:checked){border-color:var(--gD);background:color-mix(in srgb,var(--gD) 9%,var(--surface))}
+.opts label.right::after,.opts label.wrong::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;align-self:center}
+.opts label.right::after{background:var(--gA);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+.opts label.wrong::after{background:var(--gD);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+.exp{font-size:14px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:6px}
+.qbar{border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:0 -4px 16px rgba(29,36,43,.06)}
+.score{font-weight:650}
+button.btn{font-family:var(--sans);font-weight:650;border-radius:var(--r-m);background:var(--ink);color:var(--surface);border:1px solid var(--ink);padding:8px 16px;transition:background .15s,transform .1s;cursor:pointer}
+button.btn:hover{background:color-mix(in srgb,var(--ink) 85%,var(--ind))}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- next & sources ---------- */
+.next{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--ind);border-radius:var(--r-l);padding:22px 26px;box-shadow:var(--shadow)}
+.next .eyebrow{color:var(--muted)!important;opacity:1}
+.next p{opacity:1;color:var(--muted)}
+.next code{font-family:var(--sans);font-size:22px;font-weight:780;letter-spacing:-.03em;background:transparent;color:var(--ind);padding:0;border-radius:0}
+.next a{color:var(--ind-ink)}
+.sources{font-size:13px;line-height:1.65;color:var(--muted)}
+.sources li{padding:3px 0}
+.sources a{color:var(--muted)}
+.sources a:hover{color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body{padding-left:18px;padding-right:16px;font-size:15.5px}
+  nav.toc{display:none!important}
+  header.top::before{content:var(--ind-name);order:-1;font-size:13px;font-weight:650;color:var(--ind-ink)}
+  header.top{display:flex;flex-direction:column}
+  main{gap:56px}
+  main>section+section{padding-top:var(--sp-5)}
+  .tblock div{min-width:0;flex:1 1 40%;padding:8px 12px 9px 0;border-left:0}
+  .tblock div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .tblock .code{flex-basis:100%!important}
+  .pair{grid-template-columns:1fr}
+  .eqc{padding:18px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* ---------- print: A4 handout ---------- */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body::before,nav.toc,.qbar,.next,.chips,button,#quizBox,#check,.copyout{display:none!important}
+  body{background:#fff;color:#111;padding:0;font-size:10.5pt;line-height:1.6}
+  .layout{display:block;max-width:none}
+  main{gap:20pt}
+  main>section+section{border-top:.5pt solid #999;padding-top:12pt}
+  header.top::before{content:var(--code);font:780 36pt/.9 var(--sans);color:var(--ind)}
+  .tblock{animation:none}.tblock div{animation:none}
+  .fig,table,.why,.box,.eqc,.term,figure,.say,.qz{break-inside:avoid}
+  h2,h3,h5{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .tw,.fig,.box,.eqc,.qlist,.next{box-shadow:none!important;border-color:#bbb;background-image:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><script>(function(){
+  var toc=document.querySelector('nav.toc');
+  if(toc&&'IntersectionObserver' in window){
+    var links=[].slice.call(toc.querySelectorAll('a[href^="#"]')),map={};
+    links.forEach(function(a){var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&document.getElementById(id);if(el)map[id]=a;});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&map[e.target.id]){links.forEach(function(l){l.classList.remove('on')});map[e.target.id].classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){io.observe(document.getElementById(id));});
+  }
+  window.addEventListener('beforeprint',function(){[].forEach.call(document.querySelectorAll('details:not([open])'),function(d){d.setAttribute('open','');d.dataset.po='1';});});
+  window.addEventListener('afterprint',function(){[].forEach.call(document.querySelectorAll('details[data-po]'),function(d){d.removeAttribute('open');delete d.dataset.po;});});
+})();
+</script><!--/tpc-theme--><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body>
+</html>

@@ -1,0 +1,1391 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><!--tpc-font--><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><!--/tpc-font--></head><body>
+<title>반도체 후공정·테스트 장비</title>
+
+
+<style>
+:root{
+  --ground:#EDF0EE; --surface:#F9FAF9; --sunk:#E2E7E4; --ink:#16201D; --muted:#5C6A65; --line:#CAD3CF;
+  --accent:#0B6770; --accent-soft:#D5E7E8; --tpc:#9A6200; --tpc-soft:#F5E9D2;
+  --P:#2F6FA8; --V:#7A4FA0; --M:#0B6770; --R:#A5502E;
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#A36A00; --gD:#9A4B2C; --gE:#7B7F7D;
+  --ok:#1F7A45; --bad:#B03A2E;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+    --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+    --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --ok:#5CC08A; --bad:#EE7B6E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+  --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+  --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+  --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+  --ok:#5CC08A; --bad:#EE7B6E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;margin:0;padding-inline:clamp(16px,3.5vw,40px);padding-block:28px 80px}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-0.02em}
+h2{font-size:24px;font-weight:700;letter-spacing:-0.01em}
+h3{font-size:17px;font-weight:600}
+h4{font-size:14px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:3px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b,strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+
+/* toc */
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+nav.toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+nav.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:24px 1fr;padding:3px 6px;border-radius:3px;line-height:1.45}
+nav.toc a span{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:1px}
+nav.toc a:hover{background:var(--sunk)}
+main{display:flex;flex-direction:column;gap:64px;min-width:0}
+
+/* header */
+header.top{display:flex;flex-direction:column;gap:14px}
+.lede{max-width:66ch;color:var(--muted)}
+.ladder{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.ladder div{padding:6px 12px;border:1px solid var(--line);margin-left:-1px;background:var(--surface);font-size:12.5px;display:flex;flex-direction:column;line-height:1.35}
+.ladder div:first-child{margin-left:0;border-radius:3px 0 0 3px}
+.ladder div:last-child{border-radius:0 3px 3px 0}
+.ladder b{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.goal div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:14px}
+.goal div b{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.notice{font-size:13px;color:var(--muted);border-left:2px solid var(--tpc);padding:2px 0 2px 12px;max-width:80ch}
+
+/* section */
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:20px}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.lv{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--muted)}
+.prose{max-width:70ch;display:flex;flex-direction:column;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.box h4{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.box.easy h4{color:var(--gA)}
+.box.tech h4{color:var(--accent)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc)}
+.box.sales h4{color:var(--tpc)}
+.box p,.box li{font-size:14.5px}
+.analogy{font-size:14.5px;padding:10px 14px;background:var(--sunk);border-radius:4px}
+.analogy b{color:var(--accent)}
+
+/* figure */
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+figcaption{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+figcaption .kind{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t-m{fill:var(--muted)}
+svg .t-a{fill:var(--accent)}
+svg .t-tpc{fill:var(--tpc)}
+svg .mono{font-family:var(--mono)}
+
+/* photo links */
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.photo{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:4px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:13.5px}
+.photo:hover{border-style:solid;border-color:var(--accent)}
+.photo .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.photo .s{font-size:12px;color:var(--muted)}
+
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:500;color:var(--muted);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nw{white-space:nowrap}
+.g{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:var(--surface);line-height:18px;min-width:18px;text-align:center}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+.chk{font-family:var(--mono);font-size:11px;color:var(--gC);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.est{font-family:var(--mono);font-size:11px;color:var(--V);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.src{font-size:12px;color:var(--muted)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;color:var(--surface);vertical-align:1px}
+.tP{background:var(--P)}.tV{background:var(--V)}.tM{background:var(--M)}.tR{background:var(--R)}
+
+/* flow chart */
+.flow{display:grid;grid-template-columns:repeat(6,minmax(140px,1fr));gap:0;min-width:880px}
+.stage{display:flex;flex-direction:column;border-right:1px dashed var(--line);padding:0 8px}
+.stage:last-child{border-right:0}
+.stage .hd{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;border-radius:3px;background:var(--sunk);margin-bottom:10px;position:relative}
+.stage .hd::after{content:"";position:absolute;right:-17px;top:50%;width:0;height:0;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%);z-index:1}
+.stage:last-child .hd::after{display:none}
+.stage .hd b{font-size:15px}
+.stage .hd span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage.fab .hd{background:var(--accent);color:var(--surface)}
+.stage.fab .hd span{color:var(--accent-soft)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.steps li{margin:0;padding:4px 8px;border-left:2px solid var(--line)}
+.stage.fab .steps li{border-left-color:var(--accent)}
+.loop{font-family:var(--mono);font-size:11px;color:var(--accent);padding:4px 8px}
+.meta{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+.meta div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.meta .tp{color:var(--tpc)}
+
+/* lists at end */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:13.5px}
+.term b{display:block;font-size:14.5px}
+.term .en{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.deep{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:grid;grid-template-columns:130px 1fr;gap:6px 16px;font-size:14px}
+.deep .t{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.deep .t b{font-size:17px}
+.deep dt{color:var(--muted);font-size:12.5px;padding-top:2px}
+.deep dd{margin:0}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.qlist li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;margin:0}
+.qlist li:last-child{border-bottom:0}
+.qlist li::before{content:counter(q,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.qlist li small{display:block;color:var(--muted);font-size:12.5px}
+
+/* role play */
+.rp{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.say{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:14.5px}
+.say .who{font-size:12px;font-family:var(--mono);color:var(--muted);padding-top:3px}
+.say.tpc .who{color:var(--tpc)}
+.say .note{grid-column:2;font-size:12.5px;color:var(--accent);margin-top:-4px}
+
+/* quiz */
+.quiz{display:flex;flex-direction:column;gap:12px}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.qz .q{font-weight:600;font-size:14.5px}
+.qz .q i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:3px}
+.opts input{margin-top:5px;accent-color:var(--accent)}
+.opts label.right{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts label.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.exp{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.qbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:4px;padding:10px 14px}
+button.btn{font:inherit;font-size:14px;font-weight:600;background:var(--ink);color:var(--ground);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.score{font-family:var(--mono);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .inner{font-size:14px;display:flex;flex-direction:column;gap:6px}
+
+/* test */
+.test{display:flex;flex-direction:column;gap:14px}
+.tq{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tq .hd b{font-size:15px}
+.tq .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tq .scene{font-size:14px;background:var(--sunk);border-radius:3px;padding:10px 12px}
+.tq textarea{font:inherit;font-size:14px;width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);resize:vertical}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
+.grade div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--surface)}
+.grade b{font-family:var(--mono);display:block}
+.copyout{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border-radius:4px;padding:12px;max-height:260px;overflow:auto}
+
+.next{background:var(--ink);color:var(--ground);border-radius:4px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.next code{font-family:var(--mono);font-size:18px;font-weight:600}
+.next p{font-size:14px;opacity:.85;max-width:58ch}
+.sources{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.sources li{word-break:break-all}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;max-height:none;display:none}
+  .goal,.pair,.grade{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .deep{grid-template-columns:1fr}
+  .say{grid-template-columns:1fr;gap:0}
+  .say .note{grid-column:1}
+}
+</style>
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips a{font-size:13.5px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 14px}
+.chips a:hover{border-color:var(--accent)}
+.chips a b{font-family:var(--mono);font-size:11px;color:var(--accent);margin-right:6px}
+.eqhead{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:baseline}
+.eqhead .one{font-size:15px;color:var(--muted);max-width:70ch}
+.seq{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.seq li{counter-increment:s;margin:0;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:9px 12px 9px 40px;position:relative;font-size:13.5px}
+.seq li::before{content:counter(s);position:absolute;left:10px;top:9px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--ground);font-family:var(--mono);font-size:11px;display:flex;align-items:center;justify-content:center}
+.seq li .tg{margin-left:4px}
+.t21 td:first-child{white-space:nowrap;font-family:var(--mono);font-size:12px;color:var(--muted);width:34px}
+.t21 td:nth-child(2){white-space:nowrap;font-weight:600;width:130px}
+.t21 tr.grp td{background:var(--sunk);font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);padding-block:5px}
+.t21 tr.tpc td{background:var(--tpc-soft)}
+.t21 tr.tpc td:nth-child(2){color:var(--tpc)}
+.call{font-family:var(--mono);font-size:10.5px;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted);align-items:center}
+svg .mk text{font-family:var(--mono);font-size:10px;font-weight:700;fill:var(--surface)}
+svg .lb{font-size:11.5px}
+.opener{font-size:14px;border-left:3px solid var(--tpc);padding:8px 12px;background:var(--tpc-soft);border-radius:0 4px 4px 0}
+.opener b{color:var(--tpc)}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:grid;grid-template-columns:130px 1fr 64px;gap:10px;align-items:center;font-size:13.5px;border-radius:3px;padding:2px 4px}
+.bar-row:hover{background:var(--sunk)}
+.bar-row .nm{display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{height:14px;position:relative}
+.bar-row .fill{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.bar-row.kr .fill{background:var(--accent)}
+.bar-row.kr .nm b{font-weight:700}
+.bar-row .val{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kr-chip{font-family:var(--mono);font-size:10px;border:1px solid var(--line);color:var(--muted);border-radius:2px;padding:0 4px;line-height:15px}
+.bflow-note{font-size:12.5px;color:var(--muted)}
+.fe-be td:first-child{font-weight:600;white-space:nowrap}
+.hbm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hbm .box h4{font-size:14.5px}
+.hbm .box p{font-size:13.5px}
+.news td:first-child{font-family:var(--mono);font-size:12px;white-space:nowrap;color:var(--muted)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chart h3{font-size:15px}
+.chart .sub{font-size:12px;color:var(--muted);margin-top:-6px}
+@media (max-width:900px){.charts>*{min-width:0}.hbm{grid-template-columns:1fr}.charts{grid-template-columns:1fr}.bar-row{grid-template-columns:100px 1fr 56px}}
+</style>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="grp">START</div>
+  <a href="#recap"><span></span>M5 → M6 연결</a>
+  <a href="#flow"><span></span>후공정 전체 Flow</a>
+  <a href="#febe"><span></span>전공정 vs 후공정</a>
+  <a href="#mkt"><span></span>시장 숫자</a>
+  <div class="grp">11–13 · 장비 해부</div>
+  <a href="#eq1"><span>1</span>다이싱 소</a>
+  <a href="#eq2"><span>2</span>다이 본더</a>
+  <a href="#eq3"><span>3</span>TC 본더 (HBM)</a>
+  <a href="#eq4"><span>4</span>몰딩</a>
+  <a href="#eq5"><span>5</span>테스트 핸들러</a>
+  <div class="grp">영업 연결</div>
+  <a href="#cmp5"><span>A</span>5개 장비 비교</a>
+  <a href="#mro"><span>B</span>고장 · PM → MRO 기회</a>
+  <div class="grp">정리</div>
+  <a href="#w1"><span></span>핵심 정리 · 용어</a>
+  <a href="#w2"><span></span>장비 · 부품 · TPC</a>
+  <a href="#w3"><span></span>질문 · Role Play</a>
+  <a href="#quiz"><span></span>퀴즈 15문항</a>
+  <a href="#test"><span></span>현장 테스트</a>
+  <a href="#refs"><span></span>출처</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>반도체 후공정·테스트 장비 해부</h1>
+  <p class="lede">웨이퍼가 칩으로 잘리고, 기판에 붙고, 쌓이고, 수지로 덮이고, 마지막으로 전기 검사를 받는 과정입니다. 진공 챔버 대신 <b>대기압에서 집고·옮기고·누르는 동작</b>이 대부분이라 공압·진공 흡착·전동 부품이 가장 촘촘하게 들어갑니다.</p>
+  <dl class="tblock" aria-label="모듈 정보"><div class="code"><dt>모듈</dt><dd>M6<small>7 / 12</small></dd></div><div><dt>과정</dt><dd>STEP 1 · 반도체</dd></div><div><dt>교육체계</dt><dd>07–13</dd></div><div><dt>난이도</dt><dd>L1–L5</dd></div></dl>
+  <div class="ladder" aria-label="이번 모듈 난이도">
+    <div><b>L1</b>후공정 Flow</div><div><b>L2</b>구조도 읽기</div><div><b>L3</b>동작 순서</div><div><b>L4</b>21항목 분석</div><div><b>L5</b>현장 테스트</div>
+  </div>
+  <div class="goals"><p>이 모듈을 마치면</p><ul><li>백그라인딩부터 출하까지 10단계와 각 단계 장비를 말할 수 있다</li><li>다이 본더·TC 본더·테스트 핸들러에서 픽업·반송·클램프 부품 위치를 짚을 수 있다</li><li>후공정 장비에서 TPC가 먼저 들어갈 곳(B)과 피해야 할 곳(D–E)을 구분할 수 있다</li></ul></div>
+  <p class="notice">구조도는 모두 <b>자체 제작 개념도</b>로 특정 제조사 장비가 아닙니다. 고장·유지보수 항목은 일반적인 유형이라 <span class="chk">현장 확인</span>이 필요합니다. 이 모듈의 최고 등급은 <span class="g gB">B</span>입니다. <span class="g gA">A</span>(직접 적용)는 TPC 카탈로그 품번과 현장 사양을 대조한 뒤 M8에서 부여합니다.</p>
+  <div class="chips">
+    <a href="#eq1"><b>1</b>다이싱 소</a><a href="#eq2"><b>2</b>다이 본더</a><a href="#eq3"><b>3</b>TC 본더</a><a href="#eq4"><b>4</b>몰딩</a><a href="#eq5"><b>5</b>테스트 핸들러</a>
+  </div>
+</header>
+
+<section id="recap">
+  <div class="sh"><div class="row"><span class="num">RECAP</span><span class="lv">L1</span></div><h2>M5에서 M6으로</h2></div>
+  <div class="pair">
+    <div class="box"><h4>M5에서 배운 것 (전공정)</h4><ul><li>웨이퍼는 FOUP → 로드포트 → EFEM → 공정 모듈로 움직인다</li><li>챔버 내부·핵심 정밀부는 D–E, 외곽 구동·파일럿은 C</li><li>로드포트 클램프가 전공정에서 가장 표준화된 B 영역</li></ul></div>
+    <div class="box tech"><h4>M6에서 붙일 것 (후공정)</h4><ul><li>다루는 물건이 <b>웨이퍼 → 다이 → 스트립 → 패키지</b>로 바뀐다</li><li>진공 챔버 대신 <b>픽업·클램프·트레이 반송</b>이 주인공</li><li>고객이 Fab에서 <b>OSAT·후공정 라인</b>으로 넓어진다</li></ul></div>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sh"><div class="row"><span class="num">교육체계 07–08</span><span class="lv">L1–L2</span></div><h2>후공정 전체 Flow — 10단계</h2>
+  <p class="muted" style="max-width:72ch">금색 테두리 5개가 이번 모듈에서 21항목으로 해부하는 장비입니다. 와이어 본딩·마킹·볼 어태치·싱귤레이션은 흐름과 부품 위치만 짚고 넘어갑니다.</p></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 330" role="img" aria-label="반도체 후공정 10단계 흐름도">
+        <defs><marker id="ar6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+        <text x="20" y="24" class="lb t-m" font-weight="700">웨이퍼 상태</text>
+        <text x="20" y="184" class="lb t-m" font-weight="700">패키지 상태</text>
+        <g font-size="13">
+          <!-- row1 -->
+          <rect x="20" y="36" width="150" height="92" rx="6" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+          <text x="32" y="58" class="lb t-m" font-family="var(--mono)">01</text><text x="95" y="82" text-anchor="middle" font-weight="700">백그라인딩</text><text x="95" y="102" text-anchor="middle" class="lb t-m">뒷면을 갈아 얇게</text><text x="95" y="118" text-anchor="middle" class="lb t-m">그라인더</text>
+          <rect x="197" y="36" width="150" height="92" rx="6" fill="var(--tpc-soft)" stroke="var(--tpc)" stroke-width="2"/>
+          <text x="209" y="58" class="lb t-tpc" font-family="var(--mono)">02</text><text x="272" y="82" text-anchor="middle" font-weight="700">다이싱</text><text x="272" y="102" text-anchor="middle" class="lb t-m">칩(다이)으로 절단</text><text x="272" y="118" text-anchor="middle" class="lb t-m">블레이드 · 레이저</text>
+          <rect x="374" y="36" width="150" height="92" rx="6" fill="var(--tpc-soft)" stroke="var(--tpc)" stroke-width="2"/>
+          <text x="386" y="58" class="lb t-tpc" font-family="var(--mono)">03</text><text x="449" y="82" text-anchor="middle" font-weight="700">다이 본딩</text><text x="449" y="102" text-anchor="middle" class="lb t-m">다이를 기판에 부착</text><text x="449" y="118" text-anchor="middle" class="lb t-m">다이 본더</text>
+          <rect x="551" y="36" width="150" height="92" rx="6" fill="var(--tpc-soft)" stroke="var(--tpc)" stroke-width="2"/>
+          <text x="563" y="58" class="lb t-tpc" font-family="var(--mono)">04</text><text x="626" y="82" text-anchor="middle" font-weight="700">전기 연결 · 적층</text><text x="626" y="102" text-anchor="middle" class="lb t-m">와이어 · 플립칩 · TC</text><text x="626" y="118" text-anchor="middle" class="lb t-m">본더 (HBM = TC 본더)</text>
+          <rect x="728" y="36" width="150" height="92" rx="6" fill="var(--tpc-soft)" stroke="var(--tpc)" stroke-width="2"/>
+          <text x="740" y="58" class="lb t-tpc" font-family="var(--mono)">05</text><text x="803" y="82" text-anchor="middle" font-weight="700">몰딩</text><text x="803" y="102" text-anchor="middle" class="lb t-m">수지(EMC)로 덮어 보호</text><text x="803" y="118" text-anchor="middle" class="lb t-m">몰딩 장비 · 경화 오븐</text>
+          <g stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar6)"><path d="M170,82 h24"/><path d="M347,82 h24"/><path d="M524,82 h24"/><path d="M701,82 h24"/></g>
+          <path d="M803,128 v30 H95 v36" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar6)"/>
+          <!-- row2 -->
+          <rect x="20" y="196" width="150" height="92" rx="6" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+          <text x="32" y="218" class="lb t-m" font-family="var(--mono)">06</text><text x="95" y="242" text-anchor="middle" font-weight="700">마킹</text><text x="95" y="262" text-anchor="middle" class="lb t-m">제품명·로트 각인</text><text x="95" y="278" text-anchor="middle" class="lb t-m">레이저 마커</text>
+          <rect x="197" y="196" width="150" height="92" rx="6" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+          <text x="209" y="218" class="lb t-m" font-family="var(--mono)">07</text><text x="272" y="242" text-anchor="middle" font-weight="700">볼 어태치 · 리플로</text><text x="272" y="262" text-anchor="middle" class="lb t-m">솔더볼 붙이고 녹임</text><text x="272" y="278" text-anchor="middle" class="lb t-m">볼 마운터 · 리플로</text>
+          <rect x="374" y="196" width="150" height="92" rx="6" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+          <text x="386" y="218" class="lb t-m" font-family="var(--mono)">08</text><text x="449" y="242" text-anchor="middle" font-weight="700">싱귤레이션 · 비전</text><text x="449" y="262" text-anchor="middle" class="lb t-m">스트립을 낱개로 · 외관</text><text x="449" y="278" text-anchor="middle" class="lb t-m">쏘 &amp; 비전 플레이스먼트</text>
+          <rect x="551" y="196" width="150" height="92" rx="6" fill="var(--tpc-soft)" stroke="var(--tpc)" stroke-width="2"/>
+          <text x="563" y="218" class="lb t-tpc" font-family="var(--mono)">09</text><text x="626" y="242" text-anchor="middle" font-weight="700">테스트</text><text x="626" y="262" text-anchor="middle" class="lb t-m">번인 · 파이널 테스트</text><text x="626" y="278" text-anchor="middle" class="lb t-m">테스터 + 핸들러</text>
+          <rect x="728" y="196" width="150" height="92" rx="6" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+          <text x="740" y="218" class="lb t-m" font-family="var(--mono)">10</text><text x="803" y="242" text-anchor="middle" font-weight="700">포장 · 출하</text><text x="803" y="262" text-anchor="middle" class="lb t-m">트레이 · 릴 · 박스</text><text x="803" y="278" text-anchor="middle" class="lb t-m">자동 포장기</text>
+          <g stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar6)"><path d="M170,242 h24"/><path d="M347,242 h24"/><path d="M524,242 h24"/><path d="M701,242 h24"/></g>
+        </g>
+        <text x="450" y="318" text-anchor="middle" class="lb t-m">물건의 모양: 웨이퍼 → 다이(칩) → 스트립(기판 한 줄) → 패키지(낱개)</text>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>일반적인 와이어본딩·BGA 패키지 흐름 기준. 제품(메모리·HBM·로직)과 패키지 방식에 따라 순서가 바뀌거나 생략됩니다. DBG(절단 후 연삭)처럼 01·02 순서가 바뀌는 공정도 있습니다 — DISCO DBG 자료</span></figcaption>
+  </figure>
+
+  <div class="tw"><table>
+    <thead><tr><th>단계</th><th>공정 목적</th><th>사용 장비</th><th>핵심 부품 (자동화)</th><th>TPC 후보</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>01 백그라인딩</b></td><td>웨이퍼 뒷면을 갈아 얇게 (HBM용은 수십 µm급)</td><td>보호 테이프 라미네이터, 그라인더</td><td>척 테이블 진공, 반송 암 흡착, 연삭수 밸브, 테이프 커터 실린더</td><td>테이프 장비 클램프 <span class="g gB">B</span> · 척 <span class="g gD">D</span></td></tr>
+      <tr><td class="nw"><b>02 다이싱</b></td><td>웨이퍼를 개별 다이로 자름</td><td>다이싱 소, 레이저 그루빙·스텔스 다이싱</td><td>척 테이블 진공, 프레임 클램프, 절삭수 밸브, 스핀들 에어</td><td>클램프·FRL <span class="g gB">B</span></td></tr>
+      <tr><td class="nw"><b>03 다이 본딩</b></td><td>다이를 기판·리드프레임에 부착</td><td>다이 본더</td><td>이젝터, 콜렛 진공, 매거진·레일 클램프, 본드헤드</td><td>반송 클램프 <span class="g gB">B</span> · 헤드 <span class="g gD">D</span></td></tr>
+      <tr><td class="nw"><b>04 연결·적층</b></td><td>다이와 기판을 전기로 연결, HBM은 다이를 수직 적층</td><td>와이어 본더, 플립칩 본더, TC 본더</td><td>본드헤드(열·압력), 스테이지 진공, 다이 공급 반송</td><td>주변 반송 <span class="g gB">B</span> · 헤드 <span class="g gE">E</span></td></tr>
+      <tr><td class="nw"><b>05 몰딩</b></td><td>칩을 수지로 덮어 외부 충격·습기에서 보호</td><td>트랜스퍼·컴프레션 몰딩, 경화 오븐</td><td>로더 그리퍼, 디게이트 펀치, 금형 진공, 프레스 서보</td><td>로더 실린더 <span class="g gB">B</span>–<span class="g gC">C</span></td></tr>
+      <tr><td class="nw"><b>06 마킹</b></td><td>제품명·로트 번호 각인</td><td>레이저 마커</td><td>스트립 클램프, 집진, 반송 푸셔</td><td>클램프 <span class="g gB">B</span></td></tr>
+      <tr><td class="nw"><b>07 볼 어태치</b></td><td>BGA 솔더볼 부착 후 녹여 고정</td><td>볼 마운터, 리플로 오븐</td><td>볼 흡착 툴(진공), 플럭스 도포, 컨베이어 스토퍼</td><td>스토퍼·흡착 <span class="g gB">B</span>–<span class="g gC">C</span></td></tr>
+      <tr><td class="nw"><b>08 싱귤레이션</b></td><td>스트립을 낱개 패키지로 자르고 외관 검사·분류</td><td>쏘 &amp; 비전 플레이스먼트</td><td>픽커 흡착, 트레이 반송, 척 테이블</td><td>픽커·트레이 <span class="g gB">B</span></td></tr>
+      <tr><td class="nw"><b>09 테스트</b></td><td>온도를 걸고 전기 특성 검사, 등급 분류</td><td>번인 장비, 테스터 + 핸들러</td><td>픽커 Z 실린더, 흡착 노즐, 트레이 스토퍼·리프트, 콘택 푸셔</td><td>픽커·트레이 <span class="g gB">B</span></td></tr>
+      <tr><td class="nw"><b>10 포장</b></td><td>트레이·릴 포장, 라벨, 박스</td><td>자동 포장기</td><td>트레이 스태커 실린더, 테이핑 실링, 컨베이어</td><td>일반 FA <span class="g gB">B</span></td></tr>
+    </tbody></table></div>
+  <p class="bflow-note">등급은 부위 기준 판단입니다. 같은 장비 안에서도 반송·클램프(B)와 정밀 헤드·스테이지(D–E)는 다르게 봅니다.</p>
+</section>
+
+<section id="febe">
+  <div class="sh"><div class="row"><span class="num">교육체계 09</span><span class="lv">L2–L3</span></div><h2>전공정 vs 후공정 — TPC 눈으로 보면</h2></div>
+  <div class="tw"><table class="fe-be">
+    <thead><tr><th>구분</th><th>전공정 (M3–M5)</th><th>후공정 (M6)</th><th>TPC 의미</th></tr></thead>
+    <tbody>
+      <tr><td>다루는 물건</td><td>300mm 웨이퍼 (FOUP 단위)</td><td>웨이퍼 → 다이 → 스트립 → 패키지 (매거진·트레이·릴 단위)</td><td>형태가 바뀔 때마다 클램프·푸셔·픽커가 새로 필요</td></tr>
+      <tr><td>분위기</td><td>진공 챔버·약액 비중 큼</td><td>대부분 대기압, 일부 고온(몰딩·리플로)·저온(테스트)</td><td>일반 공압·전동 부품이 들어갈 자리가 넓다</td></tr>
+      <tr><td>핵심 동작</td><td>가스·플라즈마·약액 반응</td><td>집기·놓기·누르기·자르기·반송</td><td>실린더·흡착·액추에이터 수량이 많다</td></tr>
+      <tr><td>장비 가격대</td><td>대당 수십억~수백억 원대 <span class="est">추정</span></td><td>TC 본더 대당 약 30억 원 보도(2026-01) · 핸들러·쏘는 그보다 낮은 편 <span class="est">추정</span></td><td>장비사가 부품 원가에 민감 → 대체 제안 여지</td></tr>
+      <tr><td>고객</td><td>삼성전자·SK하이닉스 Fab</td><td>메모리사 후공정 라인 + OSAT(하나마이크론·SFA반도체·두산테스나 등)</td><td>고객 수가 많고 지역이 분산 (충청권 포함)</td></tr>
+      <tr><td>국산 장비사</td><td>세메스·원익IPS·케이씨텍 등</td><td>한미반도체·한화세미텍·세메스·테크윙·이오테크닉스 등</td><td>국내 장비사 설계팀 접근이 비교적 쉽다</td></tr>
+    </tbody></table></div>
+  <div class="box sales"><h4>영업 관점 · L3</h4><p>후공정은 <b>"같은 동작을 수백만 번 반복하는 작은 부품"</b>이 많은 곳입니다. 핸들러 픽커 Z축 실린더, 트레이 스토퍼, 매거진 클램프처럼 규격이 단순하고 수량이 많은 부위가 TPC의 첫 제안 대상입니다. 반대로 TC 본더 헤드·본드 스테이지·다이싱 스핀들은 장비사의 핵심 기술이라 건드리지 않습니다.</p></div>
+</section>
+
+<section id="mkt">
+  <div class="sh"><div class="row"><span class="num">교육체계 03</span><span class="lv">L2</span></div><h2>시장 숫자 — 후공정·테스트 장비</h2>
+  <p class="muted" style="max-width:72ch">SEMI 2026-07-14 발표 전망치입니다. 전망은 발표 시점 기준이라 이후 수정될 수 있습니다.</p></div>
+  <div class="charts">
+    <div class="chart"><h3>테스트 장비 매출</h3><p class="sub">단위: 십억 달러 · 2026 +31.0%</p><div class="bars" id="mTest"></div></div>
+    <div class="chart"><h3>조립·패키징 장비 매출</h3><p class="sub">단위: 십억 달러 · 2026 +9.6%</p><div class="bars" id="mAP"></div></div>
+  </div>
+  <div class="pair">
+    <div class="box easy"><h4>쉬운 설명</h4><p>2026년 전체 장비 시장 전망 1,659억 달러 중 테스트가 153억, 조립·패키징이 67억 달러입니다. 비중은 작지만 HBM·AI 칩 때문에 테스트 장비 성장률(31%)이 전체(23.2%)보다 높습니다.</p></div>
+    <div class="box tech"><h4>기술 설명</h4><p>HBM은 다이를 여러 단 쌓기 때문에 적층 전 개별 다이 검사(KGD)와 적층 후 검사가 모두 늘어납니다. 테스트 시간·병렬도가 커지면 <b>핸들러·프로버 대수</b>가 늘고, 그만큼 픽업·반송 부품 수요도 늡니다.</p></div>
+  </div>
+</section>
+
+<section id="eq1">
+  <div class="sh"><div class="row"><span class="num">장비 1</span><span class="lv">L2–L4</span></div>
+    <div class="eqhead"><h2>다이싱 소 (Dicing Saw)</h2><span class="one">테이프·링 프레임에 붙은 웨이퍼를 척에 흡착하고, 고속 회전하는 얇은 블레이드로 가로·세로 길을 따라 잘라 다이로 나눕니다.</span></div></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 390" role="img" aria-label="다이싱 소 측면 구조도">
+        <!-- cassette -->
+        <rect x="40" y="90" width="110" height="180" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <g stroke="var(--accent)"><path d="M52,112 h86 M52,136 h86 M52,160 h86 M52,184 h86 M52,208 h86 M52,232 h86 M52,256 h86"/></g>
+        <text x="95" y="80" text-anchor="middle" class="lb" font-weight="700">링 프레임 카세트</text>
+        <rect x="80" y="270" width="30" height="80" fill="var(--sunk)" stroke="var(--ink)"/>
+        <text x="95" y="370" text-anchor="middle" class="lb t-m">엘리베이터 ↕</text>
+        <!-- transfer arm -->
+        <path d="M150,160 H300" stroke="var(--R)" stroke-width="6" stroke-linecap="round"/>
+        <rect x="290" y="164" width="40" height="8" fill="var(--V)"/>
+        <text x="225" y="150" text-anchor="middle" class="lb t-m">푸시풀 · 반송 암</text>
+        <!-- chuck table -->
+        <rect x="310" y="262" width="240" height="10" fill="var(--sunk)" stroke="var(--ink)"/>
+        <rect x="340" y="248" width="180" height="14" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <text x="430" y="259" text-anchor="middle" class="lb" style="font-size:10px">웨이퍼 · 테이프</text>
+        <rect x="380" y="272" width="100" height="22" fill="var(--surface)" stroke="var(--ink)"/>
+        <text x="430" y="288" text-anchor="middle" class="lb t-m" style="font-size:10.5px">척 테이블 θ</text>
+        <path d="M260,316 H660" stroke="var(--M)" stroke-width="3" stroke-dasharray="6 4"/>
+        <text x="460" y="336" text-anchor="middle" class="lb t-m">X축 — 절삭 이송 (앞뒤로 왕복)</text>
+        <!-- spindle + blade -->
+        <circle cx="440" cy="208" r="40" fill="none" stroke="var(--ink)" stroke-width="2"/>
+        <circle cx="440" cy="208" r="6" fill="var(--ink)"/>
+        <path d="M392,214 A48,48 0 0 1 488,214" fill="none" stroke="var(--muted)" stroke-width="6"/>
+        <text x="440" y="154" text-anchor="middle" class="lb t-m" style="font-size:10.5px">블레이드 커버</text>
+        <path d="M446,208 H640" stroke="var(--ink)" stroke-width="3"/>
+        <rect x="500" y="192" width="120" height="32" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="560" y="213" text-anchor="middle" class="lb" font-weight="700">스핀들</text>
+        <g stroke="var(--P)" stroke-width="2"><path d="M395,215 l20,25"/><path d="M485,215 l-20,25"/></g>
+        <!-- Z column + Y rail -->
+        <rect x="620" y="70" width="36" height="170" fill="var(--sunk)" stroke="var(--ink)"/>
+        <text x="668" y="150" class="lb t-m">Z축 절입</text>
+        <path d="M600,52 H800" stroke="var(--M)" stroke-width="3" stroke-dasharray="6 4"/>
+        <text x="700" y="44" text-anchor="middle" class="lb t-m">Y축 — 다음 길로 인덱스</text>
+        <!-- camera -->
+        <rect x="360" y="110" width="44" height="26" rx="3" fill="var(--surface)" stroke="var(--ink)"/>
+        <text x="382" y="104" text-anchor="middle" class="lb t-m">정렬 카메라</text>
+        <!-- spinner -->
+        <rect x="720" y="210" width="150" height="90" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <ellipse cx="795" cy="262" rx="55" ry="10" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <rect x="785" y="272" width="20" height="24" fill="var(--sunk)" stroke="var(--ink)"/>
+        <text x="795" y="200" text-anchor="middle" class="lb" font-weight="700">스피너 (세정·건조)</text>
+        <!-- markers -->
+        <g class="mk">
+          <g><circle cx="60" cy="100" r="11" fill="var(--P)"/><text x="60" y="104" text-anchor="middle">P1</text></g>
+          <g><circle cx="130" cy="330" r="11" fill="var(--M)"/><text x="130" y="334" text-anchor="middle">M1</text></g>
+          <g><circle cx="310" cy="190" r="11" fill="var(--V)"/><text x="310" y="194" text-anchor="middle">V1</text></g>
+          <g><circle cx="322" cy="248" r="11" fill="var(--P)"/><text x="322" y="252" text-anchor="middle">P2</text></g>
+          <g><circle cx="500" cy="286" r="11" fill="var(--V)"/><text x="500" y="290" text-anchor="middle">V2</text></g>
+          <g><circle cx="280" cy="316" r="11" fill="var(--M)"/><text x="280" y="320" text-anchor="middle">M2</text></g>
+          <g><circle cx="490" cy="244" r="11" fill="var(--P)"/><text x="490" y="248" text-anchor="middle">P3</text></g>
+          <g><circle cx="600" cy="238" r="11" fill="var(--P)"/><text x="600" y="242" text-anchor="middle">P4</text></g>
+          <g><circle cx="810" cy="52" r="11" fill="var(--M)"/><text x="810" y="56" text-anchor="middle">M3</text></g>
+          <g><circle cx="638" cy="252" r="11" fill="var(--M)"/><text x="638" y="256" text-anchor="middle">M4</text></g>
+          <g><circle cx="414" cy="123" r="11" fill="var(--muted)"/><text x="414" y="127" text-anchor="middle">S1</text></g>
+          <g><circle cx="494" cy="176" r="11" fill="var(--muted)"/><text x="494" y="180" text-anchor="middle">S2</text></g>
+          <g><circle cx="740" cy="262" r="11" fill="var(--V)"/><text x="740" y="266" text-anchor="middle">V3</text></g>
+          <g><circle cx="850" cy="232" r="11" fill="var(--P)"/><text x="850" y="236" text-anchor="middle">P5</text></g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>절삭 방식(풀컷·하프컷·스텝컷·베벨컷)과 듀얼 스핀들 구성 — DISCO 「Basic Processes Using Blade Dicing Saws」 · 스텔스 다이싱(내부 개질층 + 테이프 확장) — DISCO 「Stealth Dicing Process」</span></figcaption>
+  </figure>
+  <div class="legend">
+    <span><b class="call">P1</b> 카세트 클램프</span><span><b class="call">M1</b> 카세트 승강</span><span><b class="call">V1</b> 반송 암 프레임 흡착</span><span><b class="call">P2</b> 프레임 클램프</span><span><b class="call">V2</b> 척 테이블 진공</span><span><b class="call">M2</b> X축 절삭 이송</span><span><b class="call">P3</b> 절삭수 밸브·노즐</span><span><b class="call">P4</b> 스핀들 공기(에어 베어링·냉각)</span><span><b class="call">M3</b> Y축 인덱스</span><span><b class="call">M4</b> Z축 절입</span><span><b class="call">S1</b> 정렬 카메라</span><span><b class="call">S2</b> 블레이드 파손 감지</span><span><b class="call">V3</b> 스피너 척</span><span><b class="call">P5</b> 스피너 커버·세정수·에어 블로우</span>
+  </div>
+  <div class="pair">
+    <div class="box easy"><h4>블레이드 vs 레이저 — 쉬운 설명</h4><p><b>블레이드</b>는 아주 얇은 다이아몬드 톱으로 물을 뿌리며 자릅니다. <b>스텔스 다이싱</b>은 레이저를 웨이퍼 <b>안쪽</b>에 모아 금(개질층)을 만든 뒤 테이프를 늘려 쪼갭니다. 물·절삭 부스러기가 없고 길(스트리트)을 좁게 쓸 수 있습니다.</p></div>
+    <div class="box tech"><h4>왜 HBM에서 레이저가 늘까 — 기술 설명</h4><p>HBM용 웨이퍼는 60µm 수준까지 얇아져 블레이드 절단 시 칩 깨짐 위험이 커진다는 보도가 있습니다(디지털투데이 2024-04). 얇은 웨이퍼는 <b>DBG</b>(먼저 반만 자르고 뒤를 갈아 분리)나 SDBG로 처리하기도 합니다. 레이저 장비에도 반송·클램프·테이프 확장 기구는 그대로 필요합니다.</p></div>
+  </div>
+  <ol class="seq" id="seq1"></ol>
+  <div class="tw"><table class="t21"><tbody id="t1"></tbody></table></div>
+</section>
+
+<section id="eq2">
+  <div class="sh"><div class="row"><span class="num">장비 2</span><span class="lv">L2–L4</span></div>
+    <div class="eqhead"><h2>다이 본더 (Die Bonder)</h2><span class="one">잘린 웨이퍼에서 좋은 다이만 밀어 올려 집고, 정렬해서 기판(리드프레임·PCB 스트립) 위 정해진 자리에 붙입니다.</span></div></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 400" role="img" aria-label="다이 본더 평면 구조도">
+        <!-- wafer table -->
+        <circle cx="200" cy="190" r="100" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <circle cx="200" cy="190" r="86" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/>
+        <g fill="var(--accent-soft)" stroke="var(--accent)">
+          <rect x="146" y="146" width="22" height="22"/><rect x="172" y="146" width="22" height="22"/><rect x="198" y="146" width="22" height="22"/><rect x="224" y="146" width="22" height="22"/>
+          <rect x="146" y="172" width="22" height="22"/><rect x="172" y="172" width="22" height="22"/><rect x="198" y="172" width="22" height="22" fill="var(--tpc-soft)" stroke="var(--tpc)" stroke-width="2"/><rect x="224" y="172" width="22" height="22"/>
+          <rect x="146" y="198" width="22" height="22"/><rect x="172" y="198" width="22" height="22"/><rect x="198" y="198" width="22" height="22"/><rect x="224" y="198" width="22" height="22"/>
+        </g>
+        <text x="200" y="76" text-anchor="middle" class="lb" font-weight="700">웨이퍼 테이블 · 익스팬더</text>
+        <text x="200" y="315" text-anchor="middle" class="lb t-m">아래: 이젝터(니들 + 진공 돔)</text>
+        <!-- gantry -->
+        <path d="M200,40 H700" stroke="var(--M)" stroke-width="3" stroke-dasharray="6 4"/>
+        <text x="450" y="30" text-anchor="middle" class="lb t-m">본드헤드 갠트리 (X · Y · Z · θ)</text>
+        <rect x="400" y="54" width="70" height="44" rx="4" fill="var(--surface)" stroke="var(--R)" stroke-width="2"/>
+        <text x="435" y="81" text-anchor="middle" class="lb" font-weight="700">본드헤드</text>
+        <path d="M209,183 C300,120 380,110 430,100" fill="none" stroke="var(--R)" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <path d="M440,100 C520,150 590,230 612,280" fill="none" stroke="var(--R)" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <text x="300" y="160" class="lb t-m">① 픽업</text><text x="545" y="180" class="lb t-m">② 본딩</text>
+        <!-- cameras -->
+        <rect x="258" y="112" width="34" height="22" rx="3" fill="var(--surface)" stroke="var(--ink)"/>
+        <rect x="660" y="190" width="34" height="22" rx="3" fill="var(--surface)" stroke="var(--ink)"/>
+        <!-- dispenser -->
+        <rect x="500" y="228" width="30" height="36" fill="var(--sunk)" stroke="var(--ink)"/>
+        <text x="515" y="222" text-anchor="middle" class="lb t-m">디스펜서</text>
+        <!-- rail -->
+        <rect x="360" y="286" width="440" height="40" fill="var(--sunk)" stroke="var(--ink)"/>
+        <g fill="var(--surface)" stroke="var(--accent)"><rect x="420" y="294" width="120" height="24"/><rect x="560" y="294" width="120" height="24"/></g>
+        <g fill="var(--tpc-soft)" stroke="var(--tpc)"><rect x="604" y="298" width="16" height="16"/></g>
+        <text x="580" y="346" text-anchor="middle" class="lb t-m">기판 레일 · 인덱서 (스트립 →)</text>
+        <!-- magazines -->
+        <rect x="320" y="250" width="40" height="110" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <g stroke="var(--line)"><path d="M322,266 h36 M322,282 h36 M322,298 h36 M322,314 h36 M322,330 h36 M322,346 h36"/></g>
+        <text x="340" y="378" text-anchor="middle" class="lb t-m">투입 매거진</text>
+        <rect x="800" y="250" width="40" height="110" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <g stroke="var(--line)"><path d="M802,266 h36 M802,282 h36 M802,298 h36 M802,314 h36 M802,330 h36 M802,346 h36"/></g>
+        <text x="820" y="378" text-anchor="middle" class="lb t-m">배출 매거진</text>
+        <!-- markers -->
+        <g class="mk">
+          <g><circle cx="110" cy="130" r="11" fill="var(--P)"/><text x="110" y="134" text-anchor="middle">P1</text></g>
+          <g><circle cx="110" cy="250" r="11" fill="var(--M)"/><text x="110" y="254" text-anchor="middle">M1</text></g>
+          <g><circle cx="248" cy="226" r="11" fill="var(--V)"/><text x="248" y="230" text-anchor="middle">V1</text></g>
+          <g><circle cx="176" cy="226" r="11" fill="var(--M)"/><text x="176" y="230" text-anchor="middle">M2</text></g>
+          <g><circle cx="435" cy="112" r="11" fill="var(--V)"/><text x="435" y="116" text-anchor="middle">V2</text></g>
+          <g><circle cx="720" cy="40" r="11" fill="var(--M)"/><text x="720" y="44" text-anchor="middle">M3</text></g>
+          <g><circle cx="304" cy="112" r="11" fill="var(--muted)"/><text x="304" y="116" text-anchor="middle">S1</text></g>
+          <g><circle cx="706" cy="201" r="11" fill="var(--muted)"/><text x="706" y="205" text-anchor="middle">S2</text></g>
+          <g><circle cx="545" cy="246" r="11" fill="var(--P)"/><text x="545" y="250" text-anchor="middle">P2</text></g>
+          <g><circle cx="612" cy="268" r="11" fill="var(--V)"/><text x="612" y="272" text-anchor="middle">V3</text></g>
+          <g><circle cx="400" cy="306" r="11" fill="var(--P)"/><text x="400" y="310" text-anchor="middle">P3</text></g>
+          <g><circle cx="700" cy="306" r="11" fill="var(--P)"/><text x="700" y="310" text-anchor="middle">P4</text></g>
+          <g><circle cx="300" cy="305" r="11" fill="var(--P)"/><text x="300" y="309" text-anchor="middle">P5</text></g>
+          <g><circle cx="860" cy="305" r="11" fill="var(--M)"/><text x="860" y="309" text-anchor="middle">M4</text></g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>이젝터 니들로 다이를 테이프에서 밀어 올리고, 콜렛(픽업 툴)이 진공으로 집어 기판에 옮기는 구조 — Oricus Semicon 「What is the Die Attach process?」 · 접착 방식(에폭시·DAF·솔더·소결)에 따라 디스펜서·가열부 구성이 달라짐</span></figcaption>
+  </figure>
+  <div class="legend">
+    <span><b class="call">P1</b> 익스팬더 링 클램프</span><span><b class="call">M1</b> 웨이퍼 테이블 XY</span><span><b class="call">V1</b> 이젝터 돔 흡착</span><span><b class="call">M2</b> 이젝터 니들 상승</span><span><b class="call">V2</b> 콜렛 진공</span><span><b class="call">M3</b> 본드헤드 갠트리</span><span><b class="call">S1</b> 웨이퍼 카메라</span><span><b class="call">S2</b> 본딩 위치 카메라</span><span><b class="call">P2</b> 에폭시 디스펜서(공압식 모델)</span><span><b class="call">V3</b> 본드 스테이지 흡착</span><span><b class="call">P3</b> 레일 클램프·인덱서 그리퍼</span><span><b class="call">P4</b> 스토퍼</span><span><b class="call">P5</b> 매거진 푸셔</span><span><b class="call">M4</b> 매거진 엘리베이터</span>
+  </div>
+  <ol class="seq" id="seq2"></ol>
+  <div class="tw"><table class="t21"><tbody id="t2"></tbody></table></div>
+</section>
+
+<section id="eq3">
+  <div class="sh"><div class="row"><span class="num">장비 3</span><span class="lv">L3–L5</span></div>
+    <div class="eqhead"><h2>TC 본더 (Thermo-Compression Bonder, HBM)</h2><span class="one">다이 본더에 "열 + 압력"을 더한 장비. HBM에서는 D램 다이를 8·12·16단으로 한 층씩 정렬해 누르고 가열해 쌓습니다.</span></div></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 400" role="img" aria-label="TC 본더 측면 구조도">
+        <!-- die supply -->
+        <rect x="30" y="250" width="160" height="16" fill="var(--sunk)" stroke="var(--ink)"/>
+        <g fill="var(--accent-soft)" stroke="var(--accent)"><rect x="45" y="236" width="24" height="14"/><rect x="75" y="236" width="24" height="14"/><rect x="105" y="236" width="24" height="14"/><rect x="135" y="236" width="24" height="14"/></g>
+        <text x="110" y="290" text-anchor="middle" class="lb" font-weight="700">다이 공급</text>
+        <text x="110" y="306" text-anchor="middle" class="lb t-m">다이싱된 웨이퍼 · 트레이</text>
+        <rect x="60" y="310" width="100" height="40" fill="var(--surface)" stroke="var(--ink)"/>
+        <text x="110" y="335" text-anchor="middle" class="lb t-m">카세트 · 로더</text>
+        <!-- flip unit -->
+        <rect x="220" y="170" width="70" height="36" rx="4" fill="var(--surface)" stroke="var(--R)" stroke-width="2"/>
+        <text x="255" y="193" text-anchor="middle" class="lb" font-weight="700">플립 유닛</text>
+        <path d="M255,206 v28" stroke="var(--R)" stroke-dasharray="3 3"/>
+        <path d="M290,186 C340,160 380,120 420,108" fill="none" stroke="var(--R)" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <text x="335" y="190" class="lb t-m">뒤집어 전달</text>
+        <!-- bond head -->
+        <rect x="430" y="40" width="120" height="30" fill="var(--sunk)" stroke="var(--ink)"/>
+        <text x="490" y="60" text-anchor="middle" class="lb t-m">Z축 · 하중 제어</text>
+        <rect x="450" y="70" width="80" height="50" rx="4" fill="var(--surface)" stroke="var(--ink)" stroke-width="2"/>
+        <text x="490" y="99" text-anchor="middle" class="lb" font-weight="700">본드헤드</text>
+        <rect x="462" y="120" width="56" height="10" fill="var(--R)" opacity=".8"/>
+        <text x="570" y="128" class="lb t-m">펄스 히터 · 콜렛</text>
+        <!-- camera -->
+        <rect x="610" y="170" width="120" height="26" rx="4" fill="var(--surface)" stroke="var(--ink)"/>
+        <text x="670" y="188" text-anchor="middle" class="lb t-m">상·하 카메라 ⇄</text>
+        <path d="M610,183 H540" stroke="var(--muted)" stroke-dasharray="3 3"/>
+        <!-- stack -->
+        <g fill="var(--accent-soft)" stroke="var(--accent)">
+          <rect x="460" y="262" width="60" height="10"/><rect x="460" y="250" width="60" height="10"/><rect x="460" y="238" width="60" height="10"/><rect x="460" y="226" width="60" height="10"/>
+        </g>
+        <rect x="460" y="208" width="60" height="10" fill="var(--tpc-soft)" stroke="var(--tpc)" stroke-width="2"/>
+        <path d="M490,132 v70" stroke="var(--R)" stroke-width="2" marker-end="url(#ar6)"/>
+        <text x="530" y="222" class="lb t-tpc" font-weight="700">다음 층</text>
+        <text x="530" y="256" class="lb t-m">적층 중인 HBM</text>
+        <!-- stage -->
+        <rect x="360" y="272" width="260" height="16" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="490" y="284" text-anchor="middle" class="lb" style="font-size:10px">베이스 웨이퍼</text>
+        <rect x="370" y="288" width="240" height="30" fill="var(--sunk)" stroke="var(--ink)"/>
+        <text x="490" y="308" text-anchor="middle" class="lb t-m">가열 본드 스테이지</text>
+        <path d="M330,340 H650" stroke="var(--M)" stroke-width="3" stroke-dasharray="6 4"/>
+        <text x="490" y="360" text-anchor="middle" class="lb t-m">스테이지 X · Y · θ</text>
+        <!-- right: gas, utilities -->
+        <rect x="740" y="250" width="130" height="90" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/>
+        <text x="805" y="242" text-anchor="middle" class="lb" font-weight="700">유틸리티</text>
+        <text x="805" y="275" text-anchor="middle" class="lb t-m">N₂ · CDA · 냉각</text>
+        <text x="805" y="295" text-anchor="middle" class="lb t-m">진공 · 전원</text>
+        <path d="M740,300 H620" stroke="var(--P)" stroke-dasharray="3 3"/>
+        <!-- markers -->
+        <g class="mk">
+          <g><circle cx="45" cy="330" r="11" fill="var(--P)"/><text x="45" y="334" text-anchor="middle">P1</text></g>
+          <g><circle cx="175" cy="330" r="11" fill="var(--M)"/><text x="175" y="334" text-anchor="middle">M1</text></g>
+          <g><circle cx="225" cy="222" r="11" fill="var(--V)"/><text x="225" y="226" text-anchor="middle">V1</text></g>
+          <g><circle cx="300" cy="206" r="11" fill="var(--M)"/><text x="300" y="210" text-anchor="middle">M2</text></g>
+          <g><circle cx="565" cy="55" r="11" fill="var(--M)"/><text x="565" y="59" text-anchor="middle">M3</text></g>
+          <g><circle cx="440" cy="125" r="11" fill="var(--V)"/><text x="440" y="129" text-anchor="middle">V2</text></g>
+          <g><circle cx="415" cy="55" r="11" fill="var(--muted)"/><text x="415" y="59" text-anchor="middle">S1</text></g>
+          <g><circle cx="745" cy="183" r="11" fill="var(--muted)"/><text x="745" y="187" text-anchor="middle">S2</text></g>
+          <g><circle cx="350" cy="303" r="11" fill="var(--V)"/><text x="350" y="307" text-anchor="middle">V3</text></g>
+          <g><circle cx="665" cy="340" r="11" fill="var(--M)"/><text x="665" y="344" text-anchor="middle">M4</text></g>
+          <g><circle cx="700" cy="300" r="11" fill="var(--P)"/><text x="700" y="304" text-anchor="middle">P2</text></g>
+          <g><circle cx="565" cy="95" r="11" fill="var(--P)"/><text x="565" y="99" text-anchor="middle">P3</text></g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>다이 공급 → 플립 → 상·하 카메라 정렬 → 가열 헤드로 가압 적층의 일반 구조. 실제 장비는 헤드·스테이지 수, 다이 공급 방식이 제조사마다 다름 <span class="chk">확인 필요</span></span></figcaption>
+  </figure>
+  <div class="legend">
+    <span><b class="call">P1</b> 카세트·트레이 클램프</span><span><b class="call">M1</b> 로더 승강·반송</span><span><b class="call">V1</b> 플립 유닛 흡착</span><span><b class="call">M2</b> 플립 회전</span><span><b class="call">M3</b> 헤드 Z축·하중 제어</span><span><b class="call">V2</b> 콜렛 진공</span><span><b class="call">S1</b> 하중(로드셀)·온도</span><span><b class="call">S2</b> 상·하 정렬 카메라</span><span><b class="call">V3</b> 스테이지 웨이퍼 흡착</span><span><b class="call">M4</b> 스테이지 XYθ</span><span><b class="call">P2</b> N₂·CDA 공급 밸브(모델별)</span><span><b class="call">P3</b> 헤드 냉각 에어(모델별)</span>
+  </div>
+  <h3>HBM 적층 방식 3가지 — 장비가 달라지는 이유</h3>
+  <div class="hbm">
+    <div class="box"><h4>TC-NCF</h4><p>다이 사이에 비전도성 필름(NCF)을 두고 한 층씩 <b>열·압력으로 본딩</b>. 고적층에 유리하다고 소개됨. 세메스가 세대별로 장비를 공급해 왔다는 보도 (서울파이낸스 2026-02-12).</p></div>
+    <div class="box"><h4>MR-MUF</h4><p>다이를 쌓은 뒤 액상 보호재를 흘려 넣어 <b>한꺼번에 굳히는</b> 방식. SK하이닉스가 쓰는 방식으로 알려져 있으며, SK하이닉스 TC 본더 공급망에는 한미반도체·한화세미텍·ASMPT가 있다고 보도됨 (지디넷코리아 2026-06-10).</p></div>
+    <div class="box"><h4>하이브리드 본딩</h4><p>솔더 범프 없이 구리끼리 직접 접합. 두께·발열에 유리하지만 장비가 TC 본더보다 2배 이상 비싸고 상용화 목표는 2028–2030년으로 보도됨 (서울파이낸스 2026-02 · 뉴스핌 2026-04).</p></div>
+  </div>
+  <div class="tw"><table class="news">
+    <thead><tr><th>보도일</th><th>내용 (보도 기준, 실제 납품 여부는 별도 확인)</th><th>출처</th></tr></thead>
+    <tbody>
+      <tr><td>2026-01-14</td><td>SK하이닉스, 한미반도체(96억 원)·한화세미텍(비슷한 규모)에 HBM4용 TC 본더 총 약 200억 원 발주. 대당 약 30억 원, 청주, 납기 2026-04-01</td><td>디일렉</td></tr>
+      <tr><td>2026-02-12</td><td>세미콘코리아 TC 본더 4파전: 한미반도체(점유율 약 70%)·세메스·한화세미텍·ASMPT. 한미는 와이드 TC 본더 2026 하반기 출시 계획</td><td>서울파이낸스</td></tr>
+      <tr><td>2026-02-25</td><td>삼성전자, 한미반도체와 TC 본더 공급 논의 (단독 보도 · 논의 단계)</td><td>아주경제</td></tr>
+      <tr><td>2026-06-10</td><td>한미반도체, SK하이닉스와 442억 원 규모 HBM4용 TC 본더 공급계약 공시(6/8). 한화세미텍도 비슷한 규모 수주. 삼성전자는 ASMPT 장비 평가 중</td><td>지디넷코리아</td></tr>
+    </tbody></table></div>
+  <ol class="seq" id="seq3"></ol>
+  <div class="tw"><table class="t21"><tbody id="t3"></tbody></table></div>
+</section>
+
+<section id="eq4">
+  <div class="sh"><div class="row"><span class="num">장비 4</span><span class="lv">L2–L4</span></div>
+    <div class="eqhead"><h2>몰딩 장비 (Transfer · Compression Molding)</h2><span class="one">칩이 붙은 스트립을 뜨거운 금형에 넣고, 녹인 수지(EMC)로 감싸 굳힙니다. 칩을 충격·습기·빛에서 지키는 "패키지 몸체"를 만드는 공정입니다.</span></div></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 400" role="img" aria-label="트랜스퍼 몰딩 장비 측면 구조도">
+        <!-- magazine in -->
+        <rect x="30" y="180" width="50" height="120" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <g stroke="var(--line)"><path d="M32,200 h46 M32,220 h46 M32,240 h46 M32,260 h46 M32,280 h46"/></g>
+        <text x="55" y="320" text-anchor="middle" class="lb t-m">투입 매거진</text>
+        <!-- preheat -->
+        <rect x="100" y="250" width="100" height="20" fill="var(--sunk)" stroke="var(--ink)"/>
+        <text x="150" y="290" text-anchor="middle" class="lb t-m">예열 스테이지</text>
+        <!-- in-loader -->
+        <path d="M100,70 H800" stroke="var(--M)" stroke-width="3" stroke-dasharray="6 4"/>
+        <text x="450" y="60" text-anchor="middle" class="lb t-m">로더 · 언로더 주행축</text>
+        <rect x="200" y="84" width="110" height="36" rx="4" fill="var(--surface)" stroke="var(--R)" stroke-width="2"/>
+        <text x="255" y="107" text-anchor="middle" class="lb" font-weight="700">인로더</text>
+        <text x="255" y="138" text-anchor="middle" class="lb t-m">스트립 + 수지 태블릿</text>
+        <!-- press -->
+        <rect x="360" y="90" width="200" height="30" fill="var(--sunk)" stroke="var(--ink)"/>
+        <text x="460" y="110" text-anchor="middle" class="lb t-m">프레스 (형체)</text>
+        <rect x="370" y="130" width="180" height="50" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="460" y="160" text-anchor="middle" class="lb" font-weight="700">상부 금형</text>
+        <rect x="370" y="190" width="180" height="50" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="460" y="220" text-anchor="middle" class="lb" font-weight="700">하부 금형</text>
+        <g fill="var(--accent-soft)" stroke="var(--accent)"><rect x="385" y="180" width="60" height="10"/><rect x="475" y="180" width="60" height="10"/></g>
+        <rect x="450" y="240" width="20" height="60" fill="var(--sunk)" stroke="var(--ink)"/>
+        <text x="460" y="318" text-anchor="middle" class="lb t-m">포트 · 플런저 ↑</text>
+        <text x="600" y="190" class="lb t-m">캐비티 · 게이트</text>
+        <path d="M596,186 H540" stroke="var(--muted)" stroke-dasharray="3 3"/>
+        <!-- out -->
+        <rect x="590" y="84" width="110" height="36" rx="4" fill="var(--surface)" stroke="var(--R)" stroke-width="2"/>
+        <text x="645" y="107" text-anchor="middle" class="lb" font-weight="700">언로더</text>
+        <rect x="620" y="240" width="110" height="40" fill="var(--sunk)" stroke="var(--ink)"/>
+        <text x="675" y="265" text-anchor="middle" class="lb t-m">디게이트</text>
+        <rect x="820" y="180" width="50" height="120" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <g stroke="var(--line)"><path d="M822,200 h46 M822,220 h46 M822,240 h46 M822,260 h46 M822,280 h46"/></g>
+        <text x="845" y="320" text-anchor="middle" class="lb t-m">배출 매거진</text>
+        <!-- cleaner -->
+        <rect x="370" y="340" width="180" height="26" rx="4" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/>
+        <text x="460" y="358" text-anchor="middle" class="lb t-m">금형 클리너 (브러시 · 집진)</text>
+        <!-- markers -->
+        <g class="mk">
+          <g><circle cx="90" cy="170" r="11" fill="var(--P)"/><text x="90" y="174" text-anchor="middle">P1</text></g>
+          <g><circle cx="200" cy="240" r="11" fill="var(--muted)"/><text x="200" y="244" text-anchor="middle">S1</text></g>
+          <g><circle cx="320" cy="102" r="11" fill="var(--P)"/><text x="320" y="106" text-anchor="middle">P2</text></g>
+          <g><circle cx="820" cy="70" r="11" fill="var(--M)"/><text x="820" y="74" text-anchor="middle">M1</text></g>
+          <g><circle cx="575" cy="105" r="11" fill="var(--M)"/><text x="575" y="109" text-anchor="middle">M2</text></g>
+          <g><circle cx="430" cy="290" r="11" fill="var(--M)"/><text x="430" y="294" text-anchor="middle">M3</text></g>
+          <g><circle cx="360" cy="185" r="11" fill="var(--V)"/><text x="360" y="189" text-anchor="middle">V1</text></g>
+          <g><circle cx="560" cy="150" r="11" fill="var(--muted)"/><text x="560" y="154" text-anchor="middle">S2</text></g>
+          <g><circle cx="710" cy="102" r="11" fill="var(--P)"/><text x="710" y="106" text-anchor="middle">P3</text></g>
+          <g><circle cx="740" cy="260" r="11" fill="var(--P)"/><text x="740" y="264" text-anchor="middle">P4</text></g>
+          <g><circle cx="810" cy="170" r="11" fill="var(--P)"/><text x="810" y="174" text-anchor="middle">P5</text></g>
+          <g><circle cx="560" cy="353" r="11" fill="var(--V)"/><text x="560" y="357" text-anchor="middle">V2</text></g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>트랜스퍼 몰딩: 플런저가 녹은 수지를 게이트·러너로 캐비티에 밀어 넣음 · 컴프레션 몰딩: 캐비티에 수지(과립·액상)를 먼저 담고 기판을 담가 성형, 이형 필름 사용·게이트 없음 — TOWA 「Transfer Molding and Compression Molding」</span></figcaption>
+  </figure>
+  <div class="legend">
+    <span><b class="call">P1</b> 매거진 푸셔·클램프</span><span><b class="call">S1</b> 예열 온도</span><span><b class="call">P2</b> 인로더 그리퍼·태블릿 척</span><span><b class="call">M1</b> 로더 주행축</span><span><b class="call">M2</b> 프레스 형체(서보·유압)</span><span><b class="call">M3</b> 플런저 전진</span><span><b class="call">V1</b> 캐비티 감압(보이드 방지)·이형 필름 흡착</span><span><b class="call">S2</b> 금형 온도·압력</span><span><b class="call">P3</b> 언로더 그리퍼</span><span><b class="call">P4</b> 디게이트 펀치</span><span><b class="call">P5</b> 배출 푸셔</span><span><b class="call">V2</b> 클리너 집진</span>
+  </div>
+  <div class="pair">
+    <div class="box"><h4>트랜스퍼 vs 컴프레션</h4><ul><li>트랜스퍼: 태블릿 수지 → 포트 → 플런저 → 게이트 → 캐비티. 남는 수지(컬·러너)를 디게이트로 떼어냄</li><li>컴프레션: 수지 효율이 높고 수지 흐름이 거의 없어 얇은 와이어·대면적(웨이퍼·패널)에 유리 (TOWA)</li></ul></div>
+    <div class="box sales"><h4>영업 관점</h4><p>몰딩 장비는 <b>금형 주변이 고온</b>(EMC 경화 온도대, 170℃ 전후 <span class="est">추정</span>)입니다. 로더 그리퍼·디게이트 실린더를 제안할 때는 먼저 <b>주위 온도·수지 분진</b> 조건을 묻고 내열 패킹·스크레이퍼 사양을 확인해야 합니다.</p></div>
+  </div>
+  <ol class="seq" id="seq4"></ol>
+  <div class="tw"><table class="t21"><tbody id="t4"></tbody></table></div>
+</section>
+
+<section id="eq5">
+  <div class="sh"><div class="row"><span class="num">장비 5</span><span class="lv">L2–L5</span></div>
+    <div class="eqhead"><h2>테스트 핸들러 (Test Handler, 메모리 Pick &amp; Place)</h2><span class="one">패키지를 트레이에서 집어 테스트 트레이로 옮기고, 원하는 온도로 만든 뒤 테스터 소켓에 눌러 검사하고, 결과대로 등급별 트레이에 나눠 담습니다.</span></div></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 410" role="img" aria-label="메모리 테스트 핸들러 평면 구조도">
+        <!-- chamber row -->
+        <rect x="200" y="30" width="180" height="90" fill="var(--sunk)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="290" y="70" text-anchor="middle" class="lb" font-weight="700">소크 챔버</text>
+        <text x="290" y="90" text-anchor="middle" class="lb t-m">목표 온도로 예열·예냉</text>
+        <rect x="380" y="30" width="170" height="90" fill="var(--tpc-soft)" stroke="var(--tpc)" stroke-width="2"/>
+        <text x="465" y="62" text-anchor="middle" class="lb" font-weight="700">테스트 사이트</text>
+        <text x="465" y="82" text-anchor="middle" class="lb t-m">푸셔가 소켓에 누름</text>
+        <text x="465" y="100" text-anchor="middle" class="lb t-m">↕ 테스터 (뒤편)</text>
+        <rect x="550" y="30" width="180" height="90" fill="var(--sunk)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="640" y="70" text-anchor="middle" class="lb" font-weight="700">디소크 챔버</text>
+        <text x="640" y="90" text-anchor="middle" class="lb t-m">상온 복귀 · 결로 방지</text>
+        <g stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar6)"><path d="M300,112 h60"/><path d="M470,112 h60"/></g>
+        <!-- test tray position -->
+        <rect x="360" y="160" width="190" height="60" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="455" y="186" text-anchor="middle" class="lb" font-weight="700">테스트 트레이</text>
+        <text x="455" y="204" text-anchor="middle" class="lb t-m">적재 · 배출 위치</text>
+        <path d="M400,160 V122" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar6)"/>
+        <path d="M640,122 V150 H552" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#ar6)"/>
+        <!-- gantries -->
+        <path d="M30,240 H350" stroke="var(--M)" stroke-width="3" stroke-dasharray="6 4"/>
+        <path d="M560,240 H880" stroke="var(--M)" stroke-width="3" stroke-dasharray="6 4"/>
+        <rect x="220" y="226" width="90" height="28" rx="4" fill="var(--surface)" stroke="var(--R)" stroke-width="2"/>
+        <text x="265" y="245" text-anchor="middle" class="lb" font-weight="700">로딩 픽커</text>
+        <rect x="600" y="226" width="100" height="28" rx="4" fill="var(--surface)" stroke="var(--R)" stroke-width="2"/>
+        <text x="650" y="245" text-anchor="middle" class="lb" font-weight="700">언로딩 픽커</text>
+        <!-- picker detail -->
+        <g fill="var(--V)"><rect x="228" y="256" width="6" height="12"/><rect x="242" y="256" width="6" height="12"/><rect x="256" y="256" width="6" height="12"/><rect x="270" y="256" width="6" height="12"/><rect x="284" y="256" width="6" height="12"/><rect x="298" y="256" width="6" height="12"/></g>
+        <!-- stacks -->
+        <g fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5">
+          <rect x="40" y="300" width="80" height="60"/><rect x="130" y="300" width="80" height="60"/><rect x="220" y="300" width="80" height="60"/>
+          <rect x="560" y="300" width="70" height="60"/><rect x="640" y="300" width="70" height="60"/><rect x="720" y="300" width="70" height="60"/><rect x="800" y="300" width="70" height="60"/>
+        </g>
+        <text x="80" y="335" text-anchor="middle" class="lb">투입 1</text><text x="170" y="335" text-anchor="middle" class="lb">투입 2</text><text x="260" y="335" text-anchor="middle" class="lb t-m">빈 트레이</text>
+        <text x="595" y="335" text-anchor="middle" class="lb">BIN 1</text><text x="675" y="335" text-anchor="middle" class="lb">BIN 2</text><text x="755" y="335" text-anchor="middle" class="lb">BIN 3</text><text x="835" y="335" text-anchor="middle" class="lb">불량</text>
+        <text x="170" y="390" text-anchor="middle" class="lb t-m">고객 트레이(C-tray) 스택 · 로더</text>
+        <text x="715" y="390" text-anchor="middle" class="lb t-m">등급별 분류 스택 · 언로더</text>
+        <!-- markers -->
+        <g class="mk">
+          <g><circle cx="30" cy="300" r="11" fill="var(--P)"/><text x="30" y="304" text-anchor="middle">P1</text></g>
+          <g><circle cx="120" cy="286" r="11" fill="var(--P)"/><text x="120" y="290" text-anchor="middle">P2</text></g>
+          <g><circle cx="40" cy="240" r="11" fill="var(--M)"/><text x="40" y="244" text-anchor="middle">M1</text></g>
+          <g><circle cx="320" cy="262" r="11" fill="var(--P)"/><text x="320" y="266" text-anchor="middle">P3</text></g>
+          <g><circle cx="210" cy="268" r="11" fill="var(--V)"/><text x="210" y="272" text-anchor="middle">V1</text></g>
+          <g><circle cx="320" cy="226" r="11" fill="var(--P)"/><text x="320" y="230" text-anchor="middle">P4</text></g>
+          <g><circle cx="560" cy="130" r="11" fill="var(--P)"/><text x="560" y="134" text-anchor="middle">P5</text></g>
+          <g><circle cx="370" cy="130" r="11" fill="var(--M)"/><text x="370" y="134" text-anchor="middle">M2</text></g>
+          <g><circle cx="190" cy="42" r="11" fill="var(--muted)"/><text x="190" y="46" text-anchor="middle">S2</text></g>
+          <g><circle cx="740" cy="42" r="11" fill="var(--P)"/><text x="740" y="46" text-anchor="middle">P6</text></g>
+          <g><circle cx="880" cy="240" r="11" fill="var(--M)"/><text x="880" y="244" text-anchor="middle">M3</text></g>
+          <g><circle cx="560" cy="190" r="11" fill="var(--M)"/><text x="560" y="194" text-anchor="middle">M4</text></g>
+          <g><circle cx="710" cy="268" r="11" fill="var(--muted)"/><text x="710" y="272" text-anchor="middle">S1</text></g>
+          <g><circle cx="880" cy="300" r="11" fill="var(--muted)"/><text x="880" y="304" text-anchor="middle">S3</text></g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>로더 → 픽커 → 테스트 트레이 → 소크 → 테스트 사이트 → 디소크 → 언로더 분류의 일반 구조. 삼온(Tri-temp)·고병렬 사양은 Cohu 핸들러 소개 참조. 국내 테크윙은 메모리·SoC 테스트 핸들러, HBM·큐브 프로버를 제품으로 소개</span></figcaption>
+  </figure>
+  <div class="legend">
+    <span><b class="call">P1</b> 트레이 스택 스토퍼·클램프</span><span><b class="call">P2</b> 트레이 리프트·이송</span><span><b class="call">M1</b> 로딩 픽커 XY 갠트리</span><span><b class="call">P3</b> 픽커 노즐별 Z 실린더</span><span><b class="call">V1</b> 픽커 흡착 노즐</span><span><b class="call">P4</b> 피치 가변</span><span><b class="call">P5</b> 콘택 푸셔(매치 플레이트)·챔버 도어</span><span><b class="call">M2</b> 테스트 트레이 이송</span><span><b class="call">S2</b> 챔버 온도</span><span><b class="call">P6</b> 드라이 에어 퍼지(저온 결로 방지)</span><span><b class="call">M3</b> 언로딩 픽커 갠트리</span><span><b class="call">M4</b> 트레이 적재부 이송</span><span><b class="call">S1</b> 흡착 확인 진공 스위치</span><span><b class="call">S3</b> 트레이 유무·만재 감지</span>
+  </div>
+  <ol class="seq" id="seq5"></ol>
+  <div class="tw"><table class="t21"><tbody id="t5"></tbody></table></div>
+</section>
+
+<section id="cmp5">
+  <div class="sh"><div class="row"><span class="num">A</span><span class="lv">L4</span></div><h2>5개 장비 비교 — 어디에 무엇이 많은가</h2>
+  <p class="muted" style="max-width:70ch">점 개수는 장비 구조로 판단한 상대 비중입니다 <span class="est">추정</span>. 방문 시 실제 수량을 물어 채워 넣으세요.</p></div>
+  <div class="tw"><table id="cmpTable"></table></div>
+  <div class="pair">
+    <div class="box sales"><h4>영업 관점 · L4</h4><p>후공정 5대는 모두 첫 제안 부위가 <span class="g gB">B</span>입니다. 전공정(M5)에서는 로드포트만 B였던 것과 대비됩니다. 이유는 ① 대기압 ② 반복 반송·클램프 ③ 국내 장비사 비중이 크다는 세 가지입니다.</p></div>
+    <div class="box"><h4>수량이 가장 많은 곳</h4><p><b>테스트 핸들러</b>입니다. 픽커 노즐마다 Z 실린더·흡착 패드·진공 확인이 붙고, 테스트 공장에는 같은 핸들러가 수십 대씩 줄지어 있습니다 <span class="est">추정</span>. "노즐 수 × 대수"가 곧 물량입니다.</p></div>
+  </div>
+</section>
+
+<section id="mro">
+  <div class="sh"><div class="row"><span class="num">B</span><span class="lv">L4–L5</span></div><h2>고장 · PM 포인트 → MRO 영업 기회</h2>
+  <p class="muted" style="max-width:70ch">일반적인 고장 유형입니다 <span class="chk">현장 확인</span>. 엔지니어에게 "이런 일이 있나요?"로 물어 실제 이력을 받으세요.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>장비</th><th>자주 문제 되는 곳</th><th>증상</th><th>관련 부품</th><th>영업 질문</th><th>TPC</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>다이싱 소</b></td><td>척·스핀들 공기</td><td>다이 이탈, 스핀들 에어 알람</td><td>척 진공 라인, CDA 필터·레귤레이터, 압력 스위치</td><td>"스핀들 에어 압력 알람이 나면 원인이 주로 어디였나요?"</td><td><span class="g gB">B</span></td></tr>
+      <tr><td class="nw"><b>다이 본더</b></td><td>픽업</td><td>픽업 실패, 다이 떨어짐</td><td>콜렛, 진공 이젝터, 진공 스위치, 튜브</td><td>"픽업 실패 알람이 하루 몇 번 나나요?"</td><td><span class="g gC">C</span></td></tr>
+      <tr><td class="nw"><b>다이 본더</b></td><td>레일·매거진</td><td>스트립 걸림, 매거진 잼</td><td>레일 클램프·스토퍼·푸셔 실린더</td><td>"레일 실린더는 PM 때 몇 개씩 바꾸시나요?"</td><td><span class="g gB">B</span></td></tr>
+      <tr><td class="nw"><b>TC 본더</b></td><td>로더·유틸리티</td><td>카세트 인식 오류, N₂ 유량 알람</td><td>카세트 클램프, N₂·CDA 밸브, 레귤레이터</td><td>"헤드 말고 주변 모듈에서 반복 교체 부품은 어떤 게 있나요?"</td><td><span class="g gB">B</span>–<span class="g gC">C</span></td></tr>
+      <tr><td class="nw"><b>몰딩</b></td><td>그리퍼·디게이트</td><td>스트립 낙하, 컬 미제거</td><td>그리퍼 실린더, 디게이트 펀치 실린더, 스크레이퍼</td><td>"금형 주변 실린더는 고온·분진 때문에 수명이 짧지 않나요?"</td><td><span class="g gB">B</span>–<span class="g gC">C</span></td></tr>
+      <tr><td class="nw"><b>테스트 핸들러</b></td><td>픽커</td><td>흡착 실패, 패키지 낙하·잼</td><td>픽커 Z 실린더, 흡착 패드, 진공 스위치, 솔레노이드 밸브</td><td>"픽커 Z 실린더는 핸들러 한 대에 몇 개, 연간 몇 개 교체하나요?"</td><td><span class="g gB">B</span></td></tr>
+      <tr><td class="nw"><b>테스트 핸들러</b></td><td>저온 테스트</td><td>결로·성에, 동작 지연</td><td>드라이 에어 필터·레귤레이터, 저온용 패킹</td><td>"저온 테스트 때 실린더 동작이 느려지거나 결로 알람이 있나요?"</td><td><span class="g gB">B</span>–<span class="g gC">C</span></td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="w1">
+  <div class="sh"><div class="row"><span class="num">정리 1</span><span class="lv">L1–L5</span></div><h2>핵심 정리 · 암기 용어</h2></div>
+  <ol class="qlist">
+    <li>후공정은 백그라인딩 → 다이싱 → 다이 본딩 → 연결·적층 → 몰딩 → 마킹 → 볼 어태치 → 싱귤레이션 → 테스트 → 포장의 10단계로 볼 수 있다.</li>
+    <li>물건의 모양이 웨이퍼 → 다이 → 스트립 → 패키지로 바뀌고, 담는 용기도 링 프레임 카세트 → 매거진 → 트레이로 바뀐다.</li>
+    <li>다이싱 소는 척 진공 + 프레임 클램프로 고정하고, 스핀들 블레이드가 절삭수를 맞으며 X 이송·Y 인덱스·Z 절입으로 자른다.</li>
+    <li>스텔스 다이싱은 레이저로 웨이퍼 내부에 개질층을 만들고 테이프 확장으로 분리하는 건식 공정이다.</li>
+    <li>얇은 웨이퍼는 DBG(하프컷 → 보호 테이프 → 백그라인딩으로 분리)로 깨짐을 줄인다.</li>
+    <li>다이 본더는 익스팬더 → 이젝터(니들·진공 돔) → 콜렛 진공 픽업 → 비전 정렬 → 본딩 → 레일 인덱스 순서로 동작한다.</li>
+    <li>TC 본더는 다이 본더에 가열 헤드·하중 제어·상하 정렬 카메라를 더해 HBM 다이를 한 층씩 쌓는다.</li>
+    <li>HBM 적층 방식은 TC-NCF, MR-MUF, 차세대 하이브리드 본딩(2028–2030 목표 보도)으로 나뉜다.</li>
+    <li>TC 본더 공급사는 한미반도체·한화세미텍·세메스·ASMPT가 경쟁 중이며, 2026년 SK하이닉스 발주가 여러 차례 보도됐다.</li>
+    <li>몰딩은 트랜스퍼(플런저·게이트·디게이트)와 컴프레션(수지를 캐비티에 먼저, 이형 필름) 방식이 있다.</li>
+    <li>몰딩 주변 부품은 고온·수지 분진 조건을 먼저 확인해야 한다.</li>
+    <li>테스트 핸들러는 로더 → 픽커 → 테스트 트레이 → 소크 → 테스트 사이트 → 디소크 → 언로더 분류 순서로 돈다.</li>
+    <li>핸들러 픽커는 노즐마다 Z 실린더·흡착 패드·진공 확인이 붙어 수량이 가장 많은 TPC 기회다.</li>
+    <li>SEMI는 2026년 테스트 장비 153억 달러(+31.0%), 조립·패키징 장비 67억 달러(+9.6%)를 전망했다(2026-07).</li>
+    <li>후공정에서도 헤드·스테이지·스핀들·금형·온도 제어는 D–E, 반송·클램프·유틸리티가 B다.</li>
+  </ol>
+  <div class="cards" id="terms"></div>
+</section>
+
+<section id="w2">
+  <div class="sh"><div class="row"><span class="num">정리 2</span><span class="lv">L2–L4</span></div><h2>장비 이름 · 핵심 부품 · TPC 연결 포인트</h2></div>
+  <div class="pair" style="align-items:start">
+    <div class="tw"><table>
+      <thead><tr><th>장비 12</th><th>공정</th></tr></thead>
+      <tbody>
+        <tr><td class="nw"><b>테이프 라미네이터</b></td><td>01 백그라인딩 전</td></tr>
+        <tr><td class="nw"><b>백그라인더</b></td><td>01 박막화</td></tr>
+        <tr><td class="nw"><b>다이싱 소</b></td><td>02 절단</td></tr>
+        <tr><td class="nw"><b>레이저 그루빙 · 스텔스 다이싱</b></td><td>02 절단</td></tr>
+        <tr><td class="nw"><b>다이 본더</b></td><td>03 부착</td></tr>
+        <tr><td class="nw"><b>와이어 본더</b></td><td>04 연결</td></tr>
+        <tr><td class="nw"><b>플립칩 · TC 본더</b></td><td>04 연결·적층</td></tr>
+        <tr><td class="nw"><b>몰딩 장비 · 경화 오븐</b></td><td>05 보호</td></tr>
+        <tr><td class="nw"><b>레이저 마커</b></td><td>06 각인</td></tr>
+        <tr><td class="nw"><b>볼 마운터 · 리플로</b></td><td>07 솔더볼</td></tr>
+        <tr><td class="nw"><b>쏘 &amp; 비전 플레이스먼트</b></td><td>08 개별화·검사</td></tr>
+        <tr><td class="nw"><b>테스트 핸들러 · 번인 장비</b></td><td>09 테스트</td></tr>
+      </tbody></table></div>
+    <div class="tw"><table>
+      <thead><tr><th></th><th>핵심 부품 12</th><th>TPC</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag tP">P</span></td><td><b>프레임 · 카세트 클램프 실린더</b></td><td><span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>스핀들 공기용 필터 · 레귤레이터</b></td><td><span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag tV">V</span></td><td><b>척 테이블 진공 라인</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tV">V</span></td><td><b>콜렛 · 진공 이젝터 · 진공 스위치</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>레일 클램프 · 스토퍼 · 매거진 푸셔</b></td><td><span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag tM">M</span></td><td><b>인덱서 · 로더 전동 액추에이터</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tM">M</span></td><td><b>본드헤드 · 하중 제어</b></td><td><span class="g gE">E</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>N₂ · CDA 공급 밸브</b></td><td><span class="g gB">B</span>–<span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>몰딩 로더 그리퍼 · 디게이트 펀치</b></td><td><span class="g gB">B</span>–<span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>핸들러 픽커 Z 실린더</b></td><td><span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>트레이 스토퍼 · 리프트 실린더</b></td><td><span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>솔레노이드 밸브 매니폴드</b></td><td><span class="g gB">B</span></td></tr>
+      </tbody></table></div>
+  </div>
+  <h3>TPC 연결 포인트</h3>
+  <ol class="qlist">
+    <li><div><b>테스트 핸들러 픽커 Z 실린더 · 트레이 스토퍼</b><small>노즐 수 × 핸들러 대수 = 최대 물량 · 신규(장비사)와 MRO(테스트 공장) 모두 가능 <span class="g gB">B</span></small></div></li>
+    <li><div><b>다이 본더 · 몰딩 레일 · 매거진 실린더</b><small>규격 단순, 반복 동작, 국내 장비사 설계 비중 큼 <span class="g gB">B</span></small></div></li>
+    <li><div><b>다이싱 소 · TC 본더 CDA · N₂ 유틸리티</b><small>필터·레귤레이터·밸브 — 청정도·유량 사양 확인 <span class="g gB">B</span>–<span class="g gC">C</span></small></div></li>
+    <li><div><b>픽업 진공 계통</b><small>진공 이젝터·진공 스위치 — 응답 시간·흡착 확인 방식이 사양 핵심 <span class="g gC">C</span> <span class="chk">카탈로그 확인 필요</span></small></div></li>
+    <li><div><b>로더 · 인덱서 · 갠트리 전동 액추에이터</b><small>위치 반복 정밀도·속도 조건 비교 후 제안 <span class="g gC">C</span></small></div></li>
+    <li><div><b>TC 본더 발주 뉴스 → 주변 모듈 BOM</b><small>헤드는 E, 로더·반송·유틸리티로 장비사 접근 <span class="g gB">B</span>–<span class="g gC">C</span></small></div></li>
+  </ol>
+</section>
+
+<section id="w3">
+  <div class="sh"><div class="row"><span class="num">정리 3</span><span class="lv">L3–L5</span></div><h2>현장 질문 · 기술영업 질문 · 예상 고객 질문</h2></div>
+  <div class="pair" style="align-items:start">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h3>현장 질문 — 장비 앞에서 스스로 확인</h3>
+      <ol class="qlist">
+        <li>다이싱 소 척 테이블 옆 프레임 클램프는 몇 개이고 공압인가?</li>
+        <li>스핀들로 들어가는 공기 라인에 필터·레귤레이터가 따로 있는가?</li>
+        <li>다이 본더 레일 위 클램프·스토퍼 실린더는 몇 개인가?</li>
+        <li>콜렛 진공은 이젝터 방식인가, 중앙 진공 라인인가?</li>
+        <li>TC 본더 뒤편에 N₂·CDA 밸브가 어떻게 모여 있는가?</li>
+        <li>몰딩 금형 바로 옆 실린더에 수지 가루가 쌓여 있는가?</li>
+        <li>디게이트 펀치는 공압인가, 서보인가?</li>
+        <li>핸들러 픽커 한 개에 노즐이 몇 개인가?</li>
+        <li>노즐마다 Z 실린더가 따로 붙어 있는가?</li>
+        <li>트레이 스택마다 스토퍼·리프트 실린더가 몇 개인가?</li>
+      </ol>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h3>기술영업 질문 — 고객에게</h3>
+      <ol class="qlist">
+        <li>이 라인에 같은 핸들러가 몇 대 있나요?</li>
+        <li>픽커 Z 실린더 연간 교체 수량은 어느 정도인가요?</li>
+        <li>저온 테스트 온도 범위와 드라이 에어 이슬점 기준은요?</li>
+        <li>다이 본더 픽업 실패의 주원인은 콜렛, 진공, 니들 중 어디인가요?</li>
+        <li>레일·매거진 실린더는 장비사 지정 품번만 쓰시나요?</li>
+        <li>스핀들 공기 청정도 기준(필터 등급)은요?</li>
+        <li>TC 본더 주변 모듈의 공압 부품 BOM을 볼 수 있을까요?</li>
+        <li>몰딩 금형 주변 온도는 몇 도 정도인가요?</li>
+        <li>신규 장비 발주와 MRO 중 어느 쪽 물량이 크나요?</li>
+        <li>대체 부품 평가는 누가 승인하나요 (장비사·설비팀·품질)?</li>
+      </ol>
+    </div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>예상 고객 질문</th><th>답변 요점</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">1</td><td>픽커 Z 실린더 같은 사이즈 있어요?</td><td>현 품번·보어·스트로크·장착 치수 받아 비교표</td></tr>
+      <tr><td class="mono">2</td><td>수명이 기존보다 길어요?</td><td>카탈로그 수명 조건 + 실제 사이클 수 비교, 단정 금지</td></tr>
+      <tr><td class="mono">3</td><td>저온(영하)에서도 동작해요?</td><td>사용 온도 범위·패킹 재질 확인 후 회신 <span class="chk">확인 필요</span></td></tr>
+      <tr><td class="mono">4</td><td>진공 이젝터 응답 시간은요?</td><td>카탈로그 값 + 튜브 길이 조건 설명 <span class="chk">카탈로그 확인 필요</span></td></tr>
+      <tr><td class="mono">5</td><td>고온 금형 옆에서 써도 돼요?</td><td>주위 온도 받아 내열 사양 검토, 불가면 불가라고 답변</td></tr>
+      <tr><td class="mono">6</td><td>밸브 매니폴드 배선 그대로 쓸 수 있어요?</td><td>커넥터·통신 방식 비교</td></tr>
+      <tr><td class="mono">7</td><td>샘플 몇 개로 평가해요?</td><td>핸들러 1대분 또는 픽커 1개분 등 범위 합의</td></tr>
+      <tr><td class="mono">8</td><td>장비사 승인 없이 바꿔도 돼요?</td><td>고객 변경 통제 절차 따름, 평가 자료 공동 준비</td></tr>
+      <tr><td class="mono">9</td><td>납기 얼마나 걸려요?</td><td>재고·표준품 여부 확인 후 답변</td></tr>
+      <tr><td class="mono">10</td><td>가격은 얼마나 차이 나요?</td><td>수량·기간 조건 받은 뒤 견적, 구두 단정 금지</td></tr>
+    </tbody></table></div>
+  <h3>면담 Role Play — OSAT 테스트 공장 설비 담당 (MRO)</h3>
+  <div class="rp">
+    <div class="say"><span class="who">고객</span><p>핸들러 픽커에서 패키지를 떨어뜨리는 알람이 늘어서 골치예요.</p></div>
+    <div class="say tpc"><span class="who">TPC 영업</span><p>흡착 패드 마모인지, 진공 확인 신호가 늦는 건지, 아니면 Z 실린더가 끝까지 안 내려가는 건지부터 나눠 보셨나요? 저온 테스트 때 더 심한지도 궁금합니다.</p><span class="note">↳ 패드·진공·실린더·온도로 원인 후보를 구조적으로 좁힘</span></div>
+    <div class="say"><span class="who">고객</span><p>패드는 자주 바꾸는데, 저온 때 Z 실린더가 느려지는 것 같아요.</p></div>
+    <div class="say tpc"><span class="who">TPC 영업</span><p>저온에서는 패킹이 굳거나 결로가 생길 수 있어서, 드라이 에어 이슬점과 실린더 사용 온도 범위를 같이 봐야 합니다. 지금 쓰시는 실린더 품번과 테스트 온도 범위를 주시면 저희 제품이 조건에 맞는지 먼저 확인해 드리겠습니다.</p><span class="note">↳ "바꾸면 해결"이 아니라 조건 확인 후 제안</span></div>
+    <div class="say"><span class="who">고객</span><p>핸들러가 40대라 바꾸면 양이 꽤 될 텐데요.</p></div>
+    <div class="say tpc"><span class="who">TPC 영업</span><p>그래서 한 대의 픽커 한 개로 먼저 평가하시는 걸 권합니다. 결과를 장비사와 품질팀에 같이 보여드릴 자료로 정리하겠습니다.</p><span class="note">↳ 작은 범위 평가 → 레퍼런스 → 확산</span></div>
+  </div>
+</section>
+
+<section id="quiz">
+  <div class="sh"><div class="row"><span class="num">퀴즈</span><span class="lv">초급 5 · 중급 5 · 고급 5</span></div><h2>퀴즈 15문항</h2></div>
+  <div class="quiz" id="qz"></div>
+  <div class="qbar"><span class="score" id="qscore">0 / 15 선택</span><span style="display:flex;gap:8px"><button class="btn ghost" type="button" id="qreset">다시 풀기</button><button class="btn" type="button" id="qgrade">채점하기</button></span></div>
+</section>
+
+<section id="test">
+  <div class="sh"><div class="row"><span class="num">현장 테스트</span><span class="lv">L5 · 60점</span></div><h2>현장 테스트 — 장비를 봤다고 가정</h2>
+  <p class="muted" style="max-width:70ch">답을 쓰고 <b>답안 모으기</b>로 복사해 대화창에 붙여 넣으면 채점합니다. 앞 모듈 테스트 답안도 함께 보내셔도 됩니다.</p></div>
+  <div class="test" id="tests"></div>
+  <div class="qbar"><span class="muted" style="font-size:13px">답안은 이 창에만 머물고 저장되지 않습니다.</span><button class="btn" type="button" id="collect">답안 모으기</button></div>
+  <pre class="copyout" id="out" hidden></pre>
+</section>
+
+<div class="next">
+  <div style="display:flex;flex-direction:column;gap:4px"><span class="eyebrow" style="color:inherit;opacity:.7">다음 학습</span><code>M7</code></div>
+  <p>M7 자동화 구성·부품 적용부 — M5·M6에서 본 장비 10대를 공압·진공·전동·로봇·센서 관점으로 다시 모아, 부품별 사양 체크리스트와 대당 수량 추정법을 만듭니다.</p>
+</div>
+
+<section id="refs">
+  <div class="sh"><h2>출처</h2><p class="muted">[출처] 기관 / 문서명 / URL · 확인일 2026-09-29</p></div>
+  <ol class="sources">
+    <li>SEMI / Global Semiconductor Equipment Sales Forecast to Reach a Record $229 Billion in 2028 (2026-07-14) / <a href="https://www.semi.org/en/semi-press-release/global-semiconductor-equipment-sales-forecast-to-reach-a-record-229-billion-dollars-in-2028-semi-reports" target="_blank" rel="noopener">semi.org</a></li>
+    <li>DISCO / Basic Processes Using Blade Dicing Saws / <a href="https://www.disco.co.jp/eg/solution/library/dicing/basic.html" target="_blank" rel="noopener">disco.co.jp</a></li>
+    <li>DISCO / Stealth Dicing Process / <a href="https://www.disco.co.jp/eg/solution/library/laser/stealth.html" target="_blank" rel="noopener">disco.co.jp</a></li>
+    <li>DISCO / DBG·SDBG 솔루션 / <a href="https://www.disco.co.jp/kr/solution/library/dbg_process.html" target="_blank" rel="noopener">disco.co.jp</a></li>
+    <li>Oricus Semicon / What is the Die Attach process? / <a href="https://oricus-semicon.com/what-is-the-die-attach-process/" target="_blank" rel="noopener">oricus-semicon.com</a></li>
+    <li>TOWA / Transfer Molding and Compression Molding / <a href="https://www.towajapan.co.jp/en/technology/molding/" target="_blank" rel="noopener">towajapan.co.jp</a></li>
+    <li>Cohu / Pick and Place Test Handlers / <a href="https://www.cohu.com/pick-and-place" target="_blank" rel="noopener">cohu.com</a></li>
+    <li>테크윙 / 회사 홈페이지 (제품군) / <a href="https://www.techwing.co.kr" target="_blank" rel="noopener">techwing.co.kr</a></li>
+    <li>디일렉 / SK하이닉스, 한미반도체·한화세미텍에 HBM용 TC 본더 추가 발주 (2026-01-14) / <a href="https://www.thelec.kr/news/articleView.html?idxno=50886" target="_blank" rel="noopener">thelec.kr</a></li>
+    <li>서울파이낸스 / 세미콘코리아 달군 TC 본더 4파전 (2026-02-12) / <a href="https://www.seoulfn.com/news/articleView.html?idxno=621235" target="_blank" rel="noopener">seoulfn.com</a></li>
+    <li>아주경제 / 삼성전자, 한미반도체와 TC본더 공급 논의 (2026-02-25) / <a href="https://www.ajunews.com/view/20260225152942727" target="_blank" rel="noopener">ajunews.com</a></li>
+    <li>지디넷코리아 / 한화세미텍도 SK하이닉스에 HBM4용 TC 본더 공급 (2026-06-10) / <a href="https://zdnet.co.kr/view/?no=20260610151635" target="_blank" rel="noopener">zdnet.co.kr</a></li>
+    <li>뉴스핌 / 한미반도체, AI 훈풍에 장비 수요 확산…풀라인업 구축 (2026-04-10) / <a href="https://www.newspim.com/news/view/20260410000781" target="_blank" rel="noopener">newspim.com</a></li>
+    <li>디지털투데이 / 이오테크닉스, 레이저 다이싱 장비로 HBM 패키징 정조준 (2024-04-26) / <a href="https://www.digitaltoday.co.kr/news/articleView.html?idxno=515377" target="_blank" rel="noopener">digitaltoday.co.kr</a></li>
+    <li>아시아경제 / 비메모리 OSAT 기업, 변한 것은 주가 뿐 (2026-08) / <a href="https://view.asiae.co.kr/article/2026073114384166948" target="_blank" rel="noopener">asiae.co.kr</a></li>
+  </ol>
+</section>
+</main>
+</div>
+
+<script>
+(function(){
+function bars(id,rows,max,unit){document.getElementById(id).innerHTML=rows.map(r=>`<div class="bar-row"><span class="nm">${r[0]}</span><span class="track"><span class="fill" style="display:block;width:${Math.min(r[1]/max*100,100)}%;${r[2]?"opacity:.55":""}"></span></span><span class="val">${r[1]}${unit}</span></div>`).join("");}
+bars("mTest",[["2026 전망",15.3],["2028 전망",20.8,1]],22,"");
+bars("mAP",[["2026 전망",6.7],["2028 전망",8.6,1]],22,"");
+
+const L=["장비의 목적","사용 공정","투입물","출력물","전체 구조","주요 구성품","동작 순서","정밀도가 중요한 곳","속도가 중요한 곳","힘이 필요한 곳","공압 적용 위치","진공 적용 위치","전동 적용 위치","로봇 적용 위치","센서 적용 위치","소모품","고장 발생 포인트","유지보수 포인트","주요 제조사","TPC 적용 가능 위치","영업 접근 포인트"];
+const G=[[0,"기본"],[4,"구조"],[7,"요구 조건"],[10,"구동 위치"],[15,"운영"],[18,"영업"]];
+const gr=s=>s.replace(/\[([A-E])\]/g,'<span class="g g$1">$1</span>').replace(/\[확인 필요\]/g,'<span class="chk">확인 필요</span>').replace(/\[현장 확인\]/g,'<span class="chk">현장 확인</span>').replace(/\[추정\]/g,'<span class="est">추정</span>');
+const c=x=>`<b class='call'>${x}</b>`;
+const EQ=[
+ {seq:[`카세트 높이 맞춤 ${c("M1")}, 카세트 고정 ${c("P1")}`,`반송 암이 링 프레임을 흡착해 척으로 ${c("V1")}`,`척 진공 흡착 ${c("V2")} + 프레임 클램프 ${c("P2")}`,`카메라로 절단 길(스트리트) 정렬, θ 보정 ${c("S1")}`,`절삭수 ON ${c("P3")}, 스핀들 회전 — 공기 압력 확인 ${c("P4")}`,`Z축 절입 ${c("M4")} → X축 이송하며 한 줄 절단 ${c("M2")}`,`Y축 인덱스 ${c("M3")} → 다음 줄, 90° 회전 후 반대 방향 반복`,`블레이드 파손·마모 감시 ${c("S2")}`,`스피너로 옮겨 세정·건조 ${c("V3")} ${c("P5")}`,`카세트로 복귀`],
+  r:["웨이퍼를 스트리트(절단 길)를 따라 개별 다이로 절단 (패키지 스트립 절단도 유사 구조)","후공정 02 다이싱 — 백그라인딩 후, 다이 본딩 전 · DBG에서는 하프컷으로 먼저 사용","다이싱 테이프·링 프레임에 붙은 웨이퍼 (카세트)","테이프 위에서 개별 다이로 나뉜 웨이퍼 (프레임 유지)","카세트 엘리베이터 + 반송 암 + 척 테이블(X·θ) + 스핀들 1–2축(Y·Z) + 정렬 카메라 + 스피너 + 절삭수·CDA 유틸리티","블레이드, 스핀들, 블레이드 커버·노즐, 척 테이블(다공질 흡착), 프레임 클램프, 카메라, 스피너, 절삭수 필터·밸브","아래 순서도 참조","스트리트 정렬, Y 인덱스 피치, Z 절입 깊이(하프컷), 블레이드 높이 셋업","X 이송 속도(처리량) — 빠를수록 치핑 위험과 맞바꿈","작음 — 절삭 부하, 프레임 클램프 고정력","카세트·프레임 클램프, 절삭수·세정수 밸브, 스핀들 공기(모델별 에어 베어링·냉각), 스피너 커버, 에어 블로우","척 테이블, 반송 암 프레임 흡착, 스피너 척","X·Y·Z·θ 축, 카세트 엘리베이터, 스핀들 모터","전용 반송 암 (범용 로봇 적음)","정렬 카메라, 블레이드 파손·마모 감지, 절삭수 유량, 척 진공 압력, 스핀들 공기 압력","블레이드, 다이싱 테이프, 절삭수 필터, 척 테이블","블레이드 파손·치핑 증가, 척 진공 누설로 다이 이탈, 스핀들 공기 압력 알람, 노즐 막힘 [현장 확인]","블레이드 교체·드레싱, 척 테이블 세정·교체, 노즐 청소, 필터 교체, 셋업 교정","DISCO(블레이드·레이저·그라인더), ACCRETECH(도쿄정밀) · 국내 이오테크닉스(레이저 그루빙·스텔스 다이싱) · 패키지 절단은 한미반도체 MSVP","카세트·프레임 클램프 실린더 [B], 스핀들 공기 필터·레귤레이터 [B](청정도 사양 확인), 스피너 커버 실린더 [B]~[C](물 분위기), 절삭수 밸브 [C], 반송 흡착 패드·진공 스위치 [C], 축·스핀들 [E]","\"스핀들 공기 압력 알람\"과 \"물 분위기 클램프 실린더 수명\"으로 대화. 스핀들·블레이드는 건드리지 않음"]},
+ {seq:[`매거진에서 스트립 인출 ${c("M4")} ${c("P5")} → 레일 이송·클램프 ${c("P3")}`,`웨이퍼 링 로딩 → 익스팬더로 테이프 확장·클램프 ${c("P1")}`,`카메라로 다이 위치·불량 마크 확인 ${c("S1")}, 테이블 이동 ${c("M1")}`,`이젝터 돔 흡착 ${c("V1")} → 니들 상승 ${c("M2")}`,`콜렛 하강·진공 ON ${c("V2")} → 픽업, 흡착 확인`,`에폭시 도포 ${c("P2")} (DAF 방식이면 생략)`,`본딩 위치 정렬 ${c("S2")}, 스테이지 흡착·가열 ${c("V3")}`,`헤드 하강·가압 ${c("M3")} → 진공 해제·블로우 → 부착`,`스트립 한 칸 이동, 스토퍼 ${c("P4")}`,`배출 매거진 수납 → (에폭시면) 경화 오븐`],
+  r:["좋은 다이를 테이프에서 떼어 기판의 정해진 위치에 정확히 부착","후공정 03 다이 본딩(다이 어태치) — 다이싱 후, 와이어 본딩·몰딩 전","다이싱된 웨이퍼(링 프레임) + 기판 스트립(리드프레임·PCB) + 접착제(에폭시·DAF)","다이가 부착된 스트립 (매거진)","웨이퍼 공급부(카세트·익스팬더·XY 테이블·이젝터) + 본드헤드 갠트리 + 비전 + 기판 반송부(매거진·레일·인덱서) + 디스펜서 + 본드 스테이지","이젝터 니들·돔, 콜렛, 본드헤드, 카메라, 디스펜서, 본드 스테이지(가열), 레일 클램프, 매거진 엘리베이터","아래 순서도 참조","본딩 위치·각도, 본딩 높이·하중, 에폭시 도포량","픽업·본딩 사이클(UPH), 헤드 가감속","본딩 하중(작고 정밀하게), 니들 밀어올림 — 얇은 다이는 깨짐 주의","익스팬더 클램프, 레일 클램프·인덱서 그리퍼, 스토퍼, 매거진 푸셔·클램프, 공압식 디스펜서, 블로우","이젝터 돔, 콜렛 픽업, 본드 스테이지 기판 흡착","본드헤드 XYZθ(리니어 모터·서보), 웨이퍼 테이블 XY, 이젝터 Z, 인덱서, 매거진 엘리베이터","전용 갠트리 헤드 (범용 로봇 적음)","비전 카메라, 진공 스위치(픽업 확인), 하중 센서, 스트립·매거진 감지, 온도","콜렛, 이젝터 니들, 디스펜서 노즐·시린지, 접착제","픽업 실패(진공 누설·콜렛 마모), 다이 크랙(니들 과상승), 도포량 편차, 레일 걸림 [현장 확인]","콜렛·니들 교체, 진공 라인 점검, 디스펜서 세정, 비전 교정","해외 ASMPT·Besi · 국내 한미반도체(BOC·COB 본더 등), 한화세미텍·세메스 [확인 필요]","매거진 푸셔·클램프, 레일 클램프·스토퍼 실린더 [B], 익스팬더 클램프 [B], 진공 이젝터·진공 스위치 [C], 인덱서 전동 액추에이터 [C], 본드헤드·웨이퍼 테이블 [D]","\"픽업 실패 알람\"과 \"레일·매거진 실린더 수량\"으로 시작. 국내 장비사 기구설계팀 접근이 비교적 쉬움"]},
+ {seq:[`다이 웨이퍼·베이스 웨이퍼 로딩 ${c("P1")} ${c("M1")}`,`베이스 웨이퍼를 가열 스테이지에 흡착 ${c("V3")}`,`플립 유닛이 다이를 집어 ${c("V1")} 뒤집음 ${c("M2")}`,`본드헤드 콜렛이 다이를 받음 ${c("V2")}`,`상·하 카메라로 다이와 적층 위치 동시 확인 ${c("S2")} → 스테이지 보정 ${c("M4")}`,`헤드 하강 ${c("M3")}, 설정 하중 도달 ${c("S1")}`,`가열 → 접합 → 유지 (N₂ 분위기 모델 ${c("P2")})`,`냉각 ${c("P3")} → 진공 해제 → 헤드 상승`,`다음 층 반복 (8·12·16단)`,`완료 웨이퍼 배출 → (MR-MUF는 이후 일괄 몰드) → 검사`],
+  r:["HBM 등에서 다이를 한 층씩 정렬해 열·압력으로 접합·적층","후공정 04 적층(첨단 패키징) — TSV·범프 형성, 다이싱 뒤, 몰드·테스트 앞","TSV·범프가 있는 D램 다이(다이싱된 웨이퍼) + 베이스 다이 웨이퍼 + NCF(방식별)","다이가 적층된 웨이퍼","다이 공급부 + 플립 유닛 + 본드헤드(가열·하중 제어) + 가열 본드 스테이지(XYθ) + 상·하 정렬 카메라 + N₂·CDA·냉각 유틸리티","본드헤드, 펄스 히터, 콜렛, 로드셀, 본드 스테이지, 정렬 카메라, 플립 유닛, 카세트 로더","아래 순서도 참조","적층 정렬 정밀도 [확인 필요], 하중·온도 프로파일, 평탄도","층당 본딩 시간(가열·냉각)이 생산성 결정 — 헤드 수로 병렬화","본딩 하중 — 정밀 제어가 핵심 (과하면 범프·다이 손상)","카세트·트레이 클램프, N₂·CDA 공급 밸브, 헤드 냉각 에어(모델별), 도어","콜렛, 플립 유닛, 본드 스테이지 웨이퍼 흡착","헤드 Z·하중 제어 방식 [확인 필요], 스테이지 XYθ, 플립 회전, 로더","전용 반송 중심, 웨이퍼 반송 로봇(모델별)","로드셀, 헤드·스테이지 온도, 정렬 카메라, 진공 스위치, N₂ 유량","콜렛(본드 툴), NCF, 히터 [현장 확인]","정렬 편차, 하중·온도 편차, 콜렛 오염·마모, 흡착 불량 [현장 확인]","콜렛·본드 툴 교체, 평탄도·하중 교정, 카메라 교정","한미반도체(점유율 약 70% 보도), 한화세미텍, 세메스, ASMPT — 서울파이낸스 2026-02","헤드·스테이지·정렬 [E], 플립 유닛 흡착 [C], 카세트·트레이 클램프 [B], N₂·CDA 밸브·필터·레귤레이터 [B]~[C], 로더 전동 [C]","헤드 이야기는 하지 않는다. 장비사 주변 모듈(로더·반송·유틸리티) 설계팀에 \"대당 공압 부품 BOM\"으로 접근. 발주 뉴스 → 대수 → 부품 수 추정"]},
+ {seq:[`매거진에서 스트립 인출 ${c("P1")}, 예열 ${c("S1")}`,`수지 태블릿 공급·정렬`,`인로더가 스트립·태블릿을 집어 금형으로 ${c("P2")} ${c("M1")}`,`금형 안착 → 프레스 형체 ${c("M2")}`,`캐비티 감압 ${c("V1")}`,`플런저가 녹은 수지를 밀어 넣음 ${c("M3")}, 온도·압력 유지 ${c("S2")}`,`경화 대기 → 형 열림`,`언로더가 성형 스트립을 꺼냄 ${c("P3")}`,`디게이트: 컬·러너 제거 ${c("P4")} → 배출 ${c("P5")}`,`금형 클리닝·집진 ${c("V2")} → 다음 사이클 · 이후 후경화 오븐`],
+  r:["칩·와이어를 수지(EMC)로 감싸 굳혀 외부 환경에서 보호하는 패키지 몸체 형성","후공정 05 몰딩 — 본딩 후, 마킹·볼 어태치 전","칩이 본딩된 스트립(또는 웨이퍼·패널) + EMC(태블릿·과립·액상)","수지로 덮인 스트립","로더(매거진·예열·인로더) + 프레스·금형 + 언로더·디게이트 + 클리너 + 배출","금형(상·하), 프레스, 플런저·포트, 히터, 인로더·언로더 그리퍼, 디게이트, 이형 필름(컴프레션), 클리너","아래 순서도 참조","금형 온도, 수지 주입 압력·속도, 형체 평행도","사이클 타임(경화 시간이 지배), 로더 반송","형체력(큼), 플런저 압력, 디게이트 펀치","매거진 푸셔, 인로더·언로더 그리퍼, 태블릿 척, 디게이트 펀치, 클리너 에어 블로우","캐비티 감압(보이드 방지), 이형 필름 흡착, 기판 흡착, 집진","프레스 형체·플런저(서보·유압 — 모델별 [확인 필요]), 로더 주행축","전용 로더·언로더 (범용 로봇 적음)","금형 온도, 압력, 스트립 유무·위치, 수지 공급량","EMC, 이형 필름, 클리닝 재료","미충전·보이드, 금형 오염(이형 불량), 그리퍼 파손, 디게이트 불량 [현장 확인]","금형 세정, 이형 필름 교체, 온도 교정, 그리퍼 점검","TOWA(트랜스퍼·컴프레션), ASMPT 등 · 국내 제조사 [확인 필요]","매거진·배출 푸셔 [B], 인로더·언로더 그리퍼 실린더 [B]~[C](고온 조건 확인), 디게이트 펀치 실린더 [C], 진공 라인 필터·이젝터 [C](수지 분진), 프레스·금형 [E]","\"금형 주변 온도와 수지 분진 속 실린더 수명\"으로 질문. 내열 사양 확인 없이 제안하지 않음"]},
+ {seq:[`투입 스택에서 고객 트레이 분리·이송 ${c("P1")} ${c("P2")}`,`로딩 픽커가 여러 개를 동시에 흡착 ${c("V1")} — 노즐별 Z 하강 ${c("P3")}, 흡착 확인 ${c("S1")}`,`피치 변환 ${c("P4")} → 테스트 트레이에 삽입 ${c("M1")}`,`테스트 트레이를 소크 챔버로 ${c("M2")}, 목표 온도 도달 ${c("S2")}`,`테스트 사이트: 푸셔가 패키지를 소켓에 누름 ${c("P5")}`,`테스터가 전기 검사 (병렬)`,`디소크: 상온 복귀, 저온이면 드라이 에어로 결로 방지 ${c("P6")}`,`테스트 트레이를 배출 위치로 ${c("M4")}`,`언로딩 픽커가 결과대로 BIN별 분류 ${c("M3")}`,`트레이 만재 감지 ${c("S3")} → 스택 교체·배출`],
+  r:["패키지를 원하는 온도에서 테스터에 자동 접속시키고 결과대로 분류","후공정 09 테스트 — 파이널 테스트, 번인 후 테스트 등","패키지가 담긴 고객 트레이(C-tray)","등급(BIN)별로 분류된 트레이","로더 스택 + 로딩 픽커 + 테스트 트레이 순환(소크·테스트·디소크) + 언로딩 픽커 + 분류 스택 + 테스터 도킹부","픽커(다수 노즐), 테스트 트레이·인서트, 소크·디소크 챔버, 매치 플레이트·푸셔, 트레이 스태커, 온도 제어 장치 [확인 필요], 드라이 에어","아래 순서도 참조","소켓 접촉 위치, 온도 정확도, 픽커 피치","픽커 반송 UPH, 인덱스 타임(테스트 교체 시간)","콘택 하중 — 병렬 수가 클수록 전체 하중이 커짐","픽커 Z 실린더(노즐마다), 피치 가변, 트레이 스토퍼·클램프·리프트, 챔버 도어, 콘택 푸셔(모델별), 드라이 에어","픽커 흡착 노즐 전부, 테스트 트레이 흡착(모델별)","픽커 XY 갠트리, 트레이 이송, 매치 플레이트 승강(모델별)","갠트리형 픽커 (직교 로봇 구조)","노즐별 흡착 확인 진공 스위치, 온도, 트레이 감지, 결로·습도, 도어 인터록","흡착 패드(노즐), 소켓·인서트, 푸셔 팁","흡착 실패·패키지 낙하, 픽커 Z 실린더 동작 불량, 트레이 잼, 저온 결로 [현장 확인]","노즐 패드 교체, 픽커 실린더 교체, 소켓 교체·세정, 트레이 가이드 조정","국내 테크윙(메모리·SoC 핸들러, HBM·큐브 프로버) · 해외 Advantest, Cohu, Chroma 등 · 국내 기타 [확인 필요]","픽커 Z 소형 실린더 [B], 트레이 스토퍼·클램프·리프트 실린더 [B], 솔레노이드 밸브 매니폴드 [B], 드라이 에어 필터·레귤레이터 [B], 진공 이젝터·진공 스위치 [C], 갠트리 전동 액추에이터 [C], 콘택 푸셔 [C]~[D], 온도 제어 [E]","\"노즐 수 × 핸들러 대수\"로 물량 파악. 테스트 공장 설비팀(교체 이력) → MRO, 장비사 설계팀 → 신규"]},
+];
+EQ.forEach((e,i)=>{
+  document.getElementById("seq"+(i+1)).innerHTML=e.seq.map(s=>`<li>${s}</li>`).join("");
+  let h="";
+  e.r.forEach((v,j)=>{
+    const g=G.find(x=>x[0]===j); if(g) h+=`<tr class="grp"><td colspan="3">${g[1]}</td></tr>`;
+    h+=`<tr class="${j>=19?"tpc":""}"><td>${j+1}</td><td>${L[j]}</td><td>${gr(v)}</td></tr>`;
+  });
+  document.getElementById("t"+(i+1)).innerHTML=h;
+});
+const dots=n=>'<span style="letter-spacing:2px">'+'●'.repeat(n)+'<span style="color:var(--line)">'+'●'.repeat(3-n)+'</span></span>';
+const C=[["다이싱 소",2,3,3,1,2,"프레임·카세트 클램프","B"],["다이 본더",3,3,3,1,3,"레일·매거진 실린더","B"],["TC 본더",2,3,3,1,3,"로더 클램프·유틸리티","B"],["몰딩",3,2,3,1,2,"매거진 푸셔·그리퍼","B"],["테스트 핸들러",3,3,3,2,3,"픽커 Z 실린더","B"]];
+document.getElementById("cmpTable").innerHTML=`<thead><tr><th>장비</th><th>공압</th><th>진공</th><th>전동</th><th>로봇</th><th>센서</th><th>TPC 첫 제안</th></tr></thead><tbody>`+C.map(c=>`<tr><td class="nw"><b>${c[0]}</b></td>${[1,2,3,4,5].map(k=>`<td>${dots(c[k])}</td>`).join("")}<td>${c[6]} <span class="g g${c[7]}">${c[7]}</span></td></tr>`).join("")+`</tbody>`;
+
+const terms=[
+ ["백그라인딩","Back Grinding","웨이퍼 뒷면을 갈아 얇게"],
+ ["다이싱","Dicing","웨이퍼를 개별 다이로 절단"],
+ ["스트리트","Street / Scribe Line","다이 사이 절단 길"],
+ ["커프","Kerf","블레이드가 깎아낸 폭"],
+ ["치핑","Chipping","절단면 가장자리 깨짐"],
+ ["스텔스 다이싱","Stealth Dicing","레이저로 내부 개질층 → 테이프 확장 분리"],
+ ["DBG","Dicing Before Grinding","먼저 하프컷, 뒤를 갈아 분리"],
+ ["링 프레임","Ring Frame","테이프 붙은 웨이퍼를 잡는 링"],
+ ["익스팬더","Expander","테이프를 늘려 다이 간격 확보"],
+ ["이젝터","Ejector","니들로 다이를 테이프에서 밀어 올림"],
+ ["콜렛","Collet / Pick-up Tool","다이를 진공으로 집는 끝단"],
+ ["DAF","Die Attach Film","다이 뒷면 접착 필름"],
+ ["리드프레임","Lead Frame","칩을 올리는 금속 틀"],
+ ["매거진","Magazine","스트립을 층층이 담는 통"],
+ ["TC 본딩","Thermo-Compression","열과 압력으로 접합"],
+ ["TSV","Through Silicon Via","실리콘을 관통하는 전극"],
+ ["NCF","Non-Conductive Film","다이 사이 비전도성 필름"],
+ ["MR-MUF","Mass Reflow Molded Underfill","적층 후 보호재를 흘려 일괄 경화"],
+ ["하이브리드 본딩","Hybrid Bonding","범프 없이 구리끼리 직접 접합"],
+ ["EMC","Epoxy Molding Compound","몰딩용 에폭시 수지"],
+ ["디게이트","Degate","몰딩 후 컬·러너 제거"],
+ ["C-tray","Customer Tray","패키지를 담는 표준 트레이"],
+ ["소크","Soak","테스트 전 목표 온도로 맞추기"],
+ ["BIN","Bin Sort","테스트 결과 등급별 분류"],
+ ["OSAT","Outsourced Assembly & Test","후공정 외주 전문 회사"],
+];
+document.getElementById("terms").innerHTML=terms.map(t=>`<div class="term"><b>${t[0]}</b>${t[1]?`<span class="en">${t[1]}</span><br>`:""}${t[2]}</div>`).join("");
+
+const Q=[
+ ["초급","웨이퍼를 개별 칩으로 자르는 공정은?",["몰딩","다이싱","마킹","소크"],1,"다이싱 소나 레이저로 절단합니다."],
+ ["초급","다이 본더에서 다이를 진공으로 집는 끝단 부품은?",["블레이드","콜렛","플런저","매거진"],1,"콜렛(픽업 툴)이 진공으로 집습니다."],
+ ["초급","칩을 수지로 덮어 보호하는 공정은?",["몰딩","다이싱","백그라인딩","볼 어태치"],0,"EMC 수지로 패키지 몸체를 만듭니다."],
+ ["초급","테스트 핸들러가 하는 일로 맞는 것은?",["웨이퍼 절단","패키지를 테스터에 접속시키고 결과대로 분류","수지 경화","레이저 각인"],1,"집기·온도·접속·분류가 핸들러의 일입니다."],
+ ["초급","스트립을 층층이 담는 통의 이름은?",["FOUP","매거진","카세트 테이프","C-tray"],1,"다이 본더·몰딩 투입·배출에 씁니다."],
+ ["중급","다이싱 소에서 다음 절단 줄로 옮기는 축은?",["X축","Y축 인덱스","θ","스핀들"],1,"X는 절삭 이송, Y는 인덱스, Z는 절입입니다."],
+ ["중급","스텔스 다이싱의 특징은?",["물을 많이 쓴다","레이저로 내부 개질층을 만들고 테이프를 늘려 분리","블레이드를 두 개 쓴다","수지로 덮는다"],1,"건식이며 커프를 좁게 쓸 수 있습니다(DISCO)."],
+ ["중급","다이 본더 이젝터의 역할은?",["다이를 자른다","다이를 테이프에서 밀어 올려 픽업을 돕는다","에폭시를 굳힌다","트레이를 쌓는다"],1,"니들 + 진공 돔으로 떼어냅니다."],
+ ["중급","트랜스퍼 몰딩에만 있는 후처리는?",["디게이트(컬·러너 제거)","스텔스 다이싱","소크","익스팬딩"],0,"컴프레션은 게이트·러너가 없습니다."],
+ ["중급","핸들러에서 저온 테스트 후 결로를 막는 데 쓰는 것은?",["절삭수","드라이 에어","EMC","NCF"],1,"디소크·드라이 에어로 결로를 막습니다."],
+ ["고급","TC 본더에서 TPC가 제안하지 않아야 할 부위는?",["카세트 클램프","N₂·CDA 유틸리티","본드헤드 하중 제어·가열부","로더 전동"],2,"헤드·스테이지·정렬은 E입니다."],
+ ["고급","2026년 보도 기준 TC 본더 공급 경쟁 4사로 맞는 조합은?",["DISCO·TOWA·Cohu·Besi","한미반도체·세메스·한화세미텍·ASMPT","테크윙·케이씨텍·원익IPS·TEL","Lam·AMAT·KLA·ASML"],1,"서울파이낸스 2026-02-12 보도."],
+ ["고급","핸들러 물량을 추정하는 가장 좋은 식은?",["회사 매출 ÷ 직원 수","대당 노즐·스택 실린더 수 × 핸들러 대수","웨이퍼 크기 × 층수","테스터 가격 ÷ 핸들러 가격"],1,"부품 수 × 대수로 먼저 규모를 잡습니다."],
+ ["고급","몰딩 로더 그리퍼를 제안하기 전 반드시 확인할 조건은?",["색상","주위 온도·수지 분진","진공 챔버 압력","약액 종류"],1,"금형이 고온이고 분진이 있습니다."],
+ ["고급","SEMI 2026-07 전망에서 2026년 성장률이 더 높은 쪽은?",["조립·패키징 장비","테스트 장비","둘이 같다","발표 없음"],1,"테스트 +31.0%, 조립·패키징 +9.6%."],
+];
+const qz=document.getElementById("qz");
+qz.innerHTML=Q.map((q,i)=>`<div class="qz" data-i="${i}"><p class="q"><i>Q${String(i+1).padStart(2,"0")} · ${q[0]}</i>${q[1]}</p><div class="opts">${q[2].map((o,j)=>`<label for="q${i}o${j}"><input type="radio" name="q${i}" id="q${i}o${j}" value="${j}">${"ABCD"[j]}. ${o}</label>`).join("")}</div><p class="exp" hidden>정답 ${"ABCD"[q[3]]} — ${q[4]}</p></div>`).join("");
+const sc=document.getElementById("qscore");
+qz.addEventListener("change",()=>{sc.textContent=`${Q.filter((_,i)=>qz.querySelector(`input[name=q${i}]:checked`)).length} / 15 선택`;});
+document.getElementById("qgrade").addEventListener("click",()=>{
+  let ok=0,lv={초급:0,중급:0,고급:0};
+  Q.forEach((q,i)=>{const b=qz.querySelector(`[data-i="${i}"]`),s=b.querySelector("input:checked");
+    b.querySelectorAll("label").forEach((l,j)=>{l.classList.remove("right","wrong");if(j===q[3])l.classList.add("right");});
+    if(s){if(+s.value===q[3]){ok++;lv[q[0]]++;}else s.parentElement.classList.add("wrong");}
+    b.querySelector(".exp").hidden=false;});
+  sc.textContent=`${ok} / 15 정답 · 초급 ${lv.초급}/5 · 중급 ${lv.중급}/5 · 고급 ${lv.고급}/5`;
+});
+document.getElementById("qreset").addEventListener("click",()=>{qz.querySelectorAll("input").forEach(x=>x.checked=false);qz.querySelectorAll("label").forEach(l=>l.classList.remove("right","wrong"));qz.querySelectorAll(".exp").forEach(e=>e.hidden=true);sc.textContent="0 / 15 선택";});
+
+const T=[
+ ["T1","핸들러 번호 맞히기",20,"장비 5 그림을 보고 P1·P3·V1·P4·P5·P6·S1이 각각 무엇인지 쓰고, TPC가 가장 먼저 제안할 두 곳과 이유를 쓰세요.",["7개 명칭 정확 (트레이 스토퍼·클램프, 픽커 Z 실린더, 흡착 노즐, 피치 가변, 콘택 푸셔·도어, 드라이 에어, 진공 스위치) (10점)","첫 제안 2곳: 픽커 Z 실린더 + 트레이 스토퍼·리프트 (B) (5점)","이유: 반복 동작·수량·교체 이력(MRO) (5점)"]],
+ ["T2","핸들러 물량 추정",20,"OSAT 테스트 공장에 핸들러 40대가 있습니다. 한 대에 로딩·언로딩 픽커가 각 16노즐(노즐마다 Z 실린더), 트레이 스택 7개(스택마다 스토퍼 2개 + 리프트 1개)라고 들었습니다. 대당·공장 전체 실린더 수를 추정하고, 연간 MRO 물량을 알려면 무엇을 더 물어야 하는지 쓰세요.",["대당 32 + 21 = 53개, 전체 53 × 40 = 2,120개 수준 + 추정임을 명시 (8점)","추가 질문: 연간 교체 수량 또는 교체 주기·사이클 수, 가동 시간, 저온·고온 조건 (7점)","신규(장비사)와 MRO(설비팀) 경로 구분 (5점)"]],
+ ["T3","TC 본더 뉴스 → 영업 계획",20,"\"SK하이닉스가 HBM4용 TC 본더를 추가 발주했다\"는 뉴스를 봤습니다. TPC 기술영업으로서 누구를, 어떤 순서로, 어떤 부위로 접근할지 쓰세요.",["접근 대상: 수주 장비사(한미반도체·한화세미텍 등)의 주변 모듈 기구·구매팀 (6점)","부위: 로더·카세트 클램프, N₂·CDA 유틸리티, 로더 전동 (B–C) — 헤드·스테이지(E) 제외 (8점)","뉴스는 보도 기준 → 대수·일정 확인, 대당 BOM으로 물량 추정 (6점)"]],
+];
+document.getElementById("tests").innerHTML=T.map(t=>`<div class="tq"><div class="hd"><b>${t[0]} · ${t[1]}</b><span class="pt">${t[2]}점</span></div><p class="scene">${t[3]}</p><label class="muted" for="ans-${t[0]}" style="font-size:12.5px">나의 답</label><textarea id="ans-${t[0]}" placeholder="여기에 답을 쓰세요"></textarea><details><summary>채점 기준 보기</summary><div class="inner"><ul>${t[4].map(r=>`<li>${r}</li>`).join("")}</ul></div></details></div>`).join("");
+document.getElementById("collect").addEventListener("click",async()=>{
+  const txt="채점 요청: 반도체 M6 현장 테스트\n\n"+T.map(t=>`${t[0]} ${t[1]} (${t[2]}점)\n${(document.getElementById("ans-"+t[0]).value||"(미작성)").trim()}`).join("\n\n");
+  const out=document.getElementById("out");out.hidden=false;out.textContent=txt;
+  try{await navigator.clipboard.writeText(txt);out.textContent="✓ 클립보드에 복사했습니다. 대화창에 붙여 넣으세요.\n\n"+txt;}catch(e){out.textContent="아래 내용을 선택해 복사한 뒤 대화창에 붙여 넣으세요.\n\n"+txt;}
+});
+})();
+</script>
+
+<!--tpc-theme--><style id="tpc-theme">:root{--code:"M6";--ind-name:"반도체";--ind-l:#3A45A8;--ind-ls:#E7E9F8;--ind-lk:#2E3890;--ind-d:#A3ADF4;--ind-ds:#1E2246;--i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='M12 16v-4' /%3E %3Cpath d='M12 8h.01' /%3E %3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m16 9-5.5 5.5L8 12' /%3E %3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m15 9-6 6' /%3E %3Cpath d='m9 9 6 6' /%3E %3C/svg%3E");--i-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Cpath d='M5 12h14' /%3E %3Cpath d='m12 5 7 7-7 7' /%3E %3C/svg%3E")}
+/* ===== TPC 아카데미 테마 v3 — 카탈로그·조립도면 문법 =====
+   토큰 한 벌, 글꼴 한 계열(Pretendard), 도면 표제란 머리말.
+   페이지별 스타일 위에 덮어쓰는 마지막 층. */
+:root:root{
+  --ground:#EEF1F3; --surface:#FFFFFF; --sunk:#E5E9EC; --ink:#1D242B; --muted:#56616C; --line:#CDD4DA; --line-soft:#E1E6EA;
+  --tpc:#A35200; --tpc-soft:#FCEEE1; --tpc-line:#E9B98C;
+  --ind:var(--ind-l); --ind-soft:var(--ind-ls); --ind-ink:var(--ind-lk);
+  --accent:var(--ind); --accent-soft:var(--ind-soft);
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#9A6400; --gD:#9A4B2C; --gE:#6F7470;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans); --mono:var(--sans);
+  --r-s:4px; --r-m:8px; --r-l:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
+  --t-xs:12px; --t-s:13.5px; --t-b:16px; --t-l:18px; --t-h3:20px; --t-h2:clamp(23px,2.3vw,27px); --t-h1:clamp(34px,4.4vw,48px);
+  --measure:68ch;
+  --shadow:0 1px 2px rgba(29,36,43,.06),0 2px 8px rgba(29,36,43,.04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--ind) 35%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#12161A; --surface:#1A1F24; --sunk:#232A30; --ink:#E6EAED; --muted:#9BA6B0; --line:#313A42; --line-soft:#262E35;
+    --tpc:#F2A35A; --tpc-soft:#33230F; --tpc-line:#6B4A26;
+    --ind:var(--ind-d); --ind-soft:var(--ind-ds); --ind-ink:var(--ind-d);
+    --accent:var(--ind); --accent-soft:var(--ind-soft);
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --shadow:none;
+  }
+}
+
+/* ---------- base ---------- */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:1.75;
+  padding-left:clamp(22px,4vw,48px);font-kerning:normal;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:5px;background:var(--ind);z-index:50}
+::selection{background:color-mix(in srgb,var(--ind) 22%,transparent)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-s)}
+a{color:var(--ind-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+b,strong{font-weight:650}
+table,.kv,.score,.calcout,.calc input,.tblock,.num,.g,td.mono,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--sans);font-weight:600;letter-spacing:0}
+code{font-family:var(--sans);font-weight:600}
+
+/* type scale (1.25) — 한 계열, 굵기로 위계 */
+h1,h2,h3,h4,h5{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+h1{font-size:var(--t-h1);font-weight:750;line-height:1.18;letter-spacing:-.028em}
+h2{font-size:var(--t-h2);font-weight:700;line-height:1.32;letter-spacing:-.02em}
+h3{font-size:var(--t-h3);font-weight:680;line-height:1.4;letter-spacing:-.012em}
+h4{font-size:15px;font-weight:680;letter-spacing:-.005em}
+p,li{text-wrap:pretty}
+.eyebrow{font-family:var(--sans);font-size:var(--t-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.lede{font-size:var(--t-l);line-height:1.72;color:var(--ink);max-width:var(--measure);font-weight:420}
+.prose,.why{max-width:var(--measure)}
+p.prose{display:block}
+.muted{color:var(--muted)}
+.src{font-size:var(--t-xs);color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{max-width:1200px;gap:56px}
+main{gap:var(--sp-8)}
+section{gap:var(--sp-5)}
+main>section+section{border-top:1px solid var(--line);padding-top:var(--sp-6)}
+
+/* ---------- index tab (TOC) ---------- */
+nav.toc{padding-top:4px;font-size:13.5px}
+nav.toc::before{content:var(--code);display:block;font:750 clamp(44px,4.6vw,60px)/.9 var(--sans);letter-spacing:-.045em;color:var(--ind);margin:0 0 6px}
+nav.toc::after{content:var(--ind-name);order:-1;display:block;font-size:13px;font-weight:650;color:var(--ink);margin:0 0 12px;padding-bottom:12px;border-bottom:2px solid var(--ind)}
+@media (min-width:901px){nav.toc{display:flex;flex-direction:column}}
+nav.toc::before{order:-2}
+nav.toc .grp{font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);margin:18px 0 4px}
+nav.toc a{display:flex;gap:8px;border-radius:0;border-left:2px solid var(--line-soft);padding:5px 10px;margin-left:0;color:var(--muted);text-decoration:none;line-height:1.45;transition:color .15s,border-color .15s}
+nav.toc a span{flex:none;min-width:1.6em;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+nav.toc a span:empty{display:none}
+nav.toc a:hover{background:transparent;color:var(--ink);border-left-color:var(--muted)}
+nav.toc a.on{color:var(--ink);border-left-color:var(--ind);font-weight:650}
+nav.toc a.on span{color:var(--ind-ink)}
+
+/* ---------- header + 표제란 ---------- */
+header.top{gap:var(--sp-4);padding-bottom:var(--sp-2)}
+header.top h1{max-width:22ch}
+.tblock{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);width:fit-content;max-width:100%}
+.tblock div{flex:0 1 auto;min-width:88px;padding:9px 28px 10px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.tblock div:first-child{border-left:0;padding-left:0;flex:0 0 auto}
+.tblock dt{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.tblock dd{margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.tblock .code dd{font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--ind);line-height:1.1}
+.tblock .code dd small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .tblock{animation:tb-rule .7s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div{animation:tb-cell .5s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div:nth-child(2){animation-delay:.06s}.tblock div:nth-child(3){animation-delay:.12s}
+  .tblock div:nth-child(4){animation-delay:.18s}.tblock div:nth-child(5){animation-delay:.24s}.tblock div:nth-child(n+6){animation-delay:.3s}
+}
+@keyframes tb-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tb-cell{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 난이도 단계 (L1–L5 는 실제 순서) */
+.ladder{gap:0;margin-top:2px;display:flex;flex-wrap:wrap;counter-reset:none}
+.ladder div{position:relative;background:transparent;border:0;border-radius:0!important;margin:0;padding:12px 18px 2px 0;font-size:13px;color:var(--ink);line-height:1.4;min-width:96px;flex:0 1 auto}
+.ladder div::before{content:"";position:absolute;left:0;right:6px;top:0;height:3px;border-radius:2px;background:var(--ind)}
+.ladder b{display:block;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ind-ink);margin-bottom:1px}
+
+/* 학습 목표 */
+.goals{display:flex;flex-direction:column;gap:6px;max-width:var(--measure)}
+.goals p{margin:0;font-size:13px;font-weight:650;color:var(--muted)}
+.goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{position:relative;padding-left:28px;font-size:15px;line-height:1.6}
+.goals li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;background:var(--ind);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+
+/* 읽기 주의 — 정보 아이콘, 테두리 없음 */
+.notice{position:relative;font-size:13.5px;line-height:1.7;color:var(--muted);background:transparent;border:0;padding:0 0 0 26px;max-width:var(--measure)}
+.notice::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:var(--muted);-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+header>.note{font-size:13.5px;color:var(--muted)}
+
+/* 모듈 안 바로가기 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:5px 14px 5px 10px;font-size:13.5px;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.chips a:hover{border-color:var(--ind);background:var(--ind-soft)}
+.chips a b{font-weight:700;color:var(--ind-ink);margin-right:6px}
+
+/* 원 번호(그림·계산기 순서 참조) */
+.ring{display:inline-grid;place-items:center;width:17px;height:17px;border:1.4px solid currentColor;border-radius:50%;font-size:10.5px;font-weight:750;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;vertical-align:1px}
+nav.toc a span .ring{width:16px;height:16px;font-size:10px}
+.callout i.ring{width:20px;height:20px;font-size:11.5px;flex:none}
+
+/* ---------- section head ---------- */
+.sh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-4);row-gap:4px}
+.sh>h2,.sh>.eqhead{order:1;flex:1 1 420px;min-width:0;margin:0}
+.sh>.row{order:2;flex:0 0 auto;gap:8px}
+.sh>*:not(h2):not(.row):not(.eqhead){order:3;flex:1 1 100%}
+.sh .num,.num{font-family:var(--sans);font-size:12px;font-weight:650;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;letter-spacing:0;display:inline-block}
+.sh .num:empty{display:none}
+.lv{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);border:1px solid var(--line);color:var(--muted);padding:0 7px;background:var(--surface)}
+.sh p.muted{font-size:15px;max-width:var(--measure)}
+.eqhead .one{color:var(--muted);font-size:15px}
+h2+p,h3+p{margin-top:0}
+
+/* ---------- explanatory blocks ---------- */
+.why{background:color-mix(in srgb,var(--ind) 5%,var(--surface));border:0;border-left:3px solid var(--ind);border-radius:0 var(--r-m) var(--r-m) 0;padding:14px 20px;font-size:15px;gap:8px}
+.why b{color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;box-shadow:var(--shadow)}
+.box h4{font-family:var(--sans);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:6px}
+.box.tech h4,.box.easy h4{color:var(--ind-ink)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc-line);box-shadow:none}
+.box.sales h4{color:var(--tpc)}
+.analogy{border-radius:var(--r-m)}
+.pair{gap:var(--sp-4)}
+
+/* ---------- figures ---------- */
+.fig{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);padding:20px;box-shadow:var(--shadow)}
+.fig svg text{font-family:var(--sans)}
+figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+figcaption .kind{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);background:var(--sunk);border:0;padding:1px 7px;color:var(--muted);text-transform:none;letter-spacing:0}
+.legend,.legend2{font-size:12.5px;color:var(--muted);gap:16px;flex-wrap:wrap}
+
+/* ---------- tables ---------- */
+.tw{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);overflow:auto;
+  background-image:linear-gradient(to right,var(--surface) 30%,transparent),linear-gradient(to left,var(--surface) 30%,transparent),
+  radial-gradient(farthest-side at 0 50%,rgba(29,36,43,.14),transparent),radial-gradient(farthest-side at 100% 50%,rgba(29,36,43,.14),transparent);
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:40px 100%,40px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+table{font-size:14.5px;border-collapse:collapse}
+thead th{background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--ink);white-space:nowrap;text-align:left}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ind) 4%,transparent)}
+td.nw{white-space:nowrap}
+td.mono{color:var(--muted)}
+
+/* ---------- badges: 판정·확인·추정 ---------- */
+.g{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:11.5px;font-weight:750;line-height:19px;min-width:20px;padding:0 6px;border-radius:var(--r-s);text-align:center;color:#fff;letter-spacing:0;vertical-align:1px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g:not([class*="2"]){color:#12161A}}
+.gA2,.gB2,.gC2,.gD2,.gE2{background:transparent!important;border:1.5px solid currentColor;line-height:16px;padding:0 6px}
+.gA2{color:var(--gA)}.gB2{color:var(--gB)}.gC2{color:var(--gC)}.gD2{color:var(--gD)}.gE2{color:var(--gE)}
+.chk,.est{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;line-height:17px;border-radius:var(--r-s);padding:0 6px;background:transparent;color:var(--muted);vertical-align:1px;letter-spacing:0}
+.chk{border:1px dashed var(--muted)}
+.est{border:0;background:var(--sunk);line-height:18px}
+.tag{border-radius:var(--r-s);font-family:var(--sans);font-weight:700}
+.env{font-family:var(--sans);border-radius:var(--r-s);font-weight:600}
+
+/* ---------- cards, terms, questions ---------- */
+.cards{gap:var(--sp-3)}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px}
+.term b{font-size:15.5px;font-weight:700}
+.term .en{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}
+.kv div{border-radius:var(--r-m);border-color:var(--line);background:var(--surface)}
+.kv b{font-family:var(--sans);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.qlist{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.qlist li{padding:12px 18px;font-size:15px;border-bottom-color:var(--line-soft)}
+.qlist li::before{font-family:var(--sans);font-weight:700;color:var(--ind-ink);font-variant-numeric:tabular-nums}
+
+/* 면담 롤플레이 — 대화록 */
+.rp{gap:10px}
+.say{font-size:15px}
+.say .who{font-family:var(--sans);font-size:12.5px;font-weight:650;color:var(--muted)}
+.say p{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m) var(--r-m) var(--r-m) 2px;padding:10px 14px;margin:0}
+.say.tpc p{background:var(--tpc-soft);border-color:var(--tpc-line);border-radius:var(--r-m) var(--r-m) 2px var(--r-m)}
+.say.tpc .who{color:var(--tpc)}
+.say .note{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- 21항목 ---------- */
+.eqc{border-radius:var(--r-l);border:1px solid var(--line);border-top:3px solid var(--ind);background:var(--surface);box-shadow:var(--shadow);padding:22px 24px}
+.eqc>.hd h3{font-size:var(--t-h3)}
+.eqc>.hd h3 .num{color:var(--ind-ink);font-weight:750;margin-right:6px}
+.t21{border-radius:var(--r-m)}
+div.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border:0;border-radius:0;overflow:visible}
+div.t21>div{border-right:0!important;border-bottom:1px solid var(--line-soft);grid-template-columns:34px 100px 1fr}
+div.t21>div b{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--muted);padding-left:0}
+div.t21>div.hl{background:transparent}
+div.t21>div.hl b,div.t21>div.hl span{color:var(--tpc)}
+div.t21>div.hl p{box-shadow:inset 3px 0 0 var(--tpc);padding-left:12px}
+div.t21>h5.band{grid-column:1/-1;margin:18px 0 2px;font-size:12.5px;font-weight:700;color:var(--ind-ink);display:flex;align-items:center;gap:10px}
+div.t21>h5.band:first-child{margin-top:4px}
+div.t21>h5.band::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:760px){div.t21{grid-template-columns:1fr}div.t21>div{grid-template-columns:30px 84px 1fr}}
+.callout div{border-radius:var(--r-m);background:var(--sunk)}
+.callout i{font-style:normal;color:var(--ind-ink);font-weight:700}
+details{border-radius:var(--r-m);border-color:var(--line)}
+details summary{color:var(--ind-ink);font-weight:650;cursor:pointer}
+
+/* ---------- calculators ---------- */
+.calc{gap:var(--sp-3)}
+.calc label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.calc input,.calc select{font-family:var(--sans);font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.calc input:hover{border-color:var(--muted)}
+.calc input:focus{outline:none;border-color:var(--ind);box-shadow:var(--focus)}
+.calcout{font-family:var(--sans);font-size:14.5px;background:var(--sunk);border:0;border-left:3px solid var(--ink);border-radius:0 var(--r-m) var(--r-m) 0;padding:12px 16px}
+.calcout b{color:var(--ink);font-size:17px;font-weight:750}
+
+/* ---------- quiz ---------- */
+.quiz{gap:var(--sp-3)}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
+.qz .q{font-size:15.5px;font-weight:600;line-height:1.6}
+.qz .q i{font-style:normal;font-family:var(--sans);font-weight:700;color:var(--ind-ink);margin-right:10px;font-variant-numeric:tabular-nums}
+.opts{gap:4px}
+.opts label{border-radius:var(--r-m);border:1px solid transparent;padding:8px 12px;transition:background .12s,border-color .12s;cursor:pointer}
+.opts label:hover{background:var(--sunk)}
+.opts label:has(input:checked){border-color:var(--ind);background:var(--ind-soft)}
+.opts input{accent-color:var(--ind)}
+.opts label.right,.opts label.right:has(input:checked){border-color:var(--gA);background:color-mix(in srgb,var(--gA) 10%,var(--surface))}
+.opts label.wrong,.opts label.wrong:has(input:checked){border-color:var(--gD);background:color-mix(in srgb,var(--gD) 9%,var(--surface))}
+.opts label.right::after,.opts label.wrong::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;align-self:center}
+.opts label.right::after{background:var(--gA);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+.opts label.wrong::after{background:var(--gD);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+.exp{font-size:14px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:6px}
+.qbar{border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:0 -4px 16px rgba(29,36,43,.06)}
+.score{font-weight:650}
+button.btn{font-family:var(--sans);font-weight:650;border-radius:var(--r-m);background:var(--ink);color:var(--surface);border:1px solid var(--ink);padding:8px 16px;transition:background .15s,transform .1s;cursor:pointer}
+button.btn:hover{background:color-mix(in srgb,var(--ink) 85%,var(--ind))}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- next & sources ---------- */
+.next{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--ind);border-radius:var(--r-l);padding:22px 26px;box-shadow:var(--shadow)}
+.next .eyebrow{color:var(--muted)!important;opacity:1}
+.next p{opacity:1;color:var(--muted)}
+.next code{font-family:var(--sans);font-size:22px;font-weight:780;letter-spacing:-.03em;background:transparent;color:var(--ind);padding:0;border-radius:0}
+.next a{color:var(--ind-ink)}
+.sources{font-size:13px;line-height:1.65;color:var(--muted)}
+.sources li{padding:3px 0}
+.sources a{color:var(--muted)}
+.sources a:hover{color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body{padding-left:18px;padding-right:16px;font-size:15.5px}
+  nav.toc{display:none!important}
+  header.top::before{content:var(--ind-name);order:-1;font-size:13px;font-weight:650;color:var(--ind-ink)}
+  header.top{display:flex;flex-direction:column}
+  main{gap:56px}
+  main>section+section{padding-top:var(--sp-5)}
+  .tblock div{min-width:0;flex:1 1 40%;padding:8px 12px 9px 0;border-left:0}
+  .tblock div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .tblock .code{flex-basis:100%!important}
+  .pair{grid-template-columns:1fr}
+  .eqc{padding:18px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* ---------- print: A4 handout ---------- */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body::before,nav.toc,.qbar,.next,.chips,button,#quizBox,#check,.copyout{display:none!important}
+  body{background:#fff;color:#111;padding:0;font-size:10.5pt;line-height:1.6}
+  .layout{display:block;max-width:none}
+  main{gap:20pt}
+  main>section+section{border-top:.5pt solid #999;padding-top:12pt}
+  header.top::before{content:var(--code);font:780 36pt/.9 var(--sans);color:var(--ind)}
+  .tblock{animation:none}.tblock div{animation:none}
+  .fig,table,.why,.box,.eqc,.term,figure,.say,.qz{break-inside:avoid}
+  h2,h3,h5{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .tw,.fig,.box,.eqc,.qlist,.next{box-shadow:none!important;border-color:#bbb;background-image:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><script>(function(){
+  var toc=document.querySelector('nav.toc');
+  if(toc&&'IntersectionObserver' in window){
+    var links=[].slice.call(toc.querySelectorAll('a[href^="#"]')),map={};
+    links.forEach(function(a){var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&document.getElementById(id);if(el)map[id]=a;});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&map[e.target.id]){links.forEach(function(l){l.classList.remove('on')});map[e.target.id].classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){io.observe(document.getElementById(id));});
+  }
+  window.addEventListener('beforeprint',function(){[].forEach.call(document.querySelectorAll('details:not([open])'),function(d){d.setAttribute('open','');d.dataset.po='1';});});
+  window.addEventListener('afterprint',function(){[].forEach.call(document.querySelectorAll('details[data-po]'),function(d){d.removeAttribute('open');delete d.dataset.po;});});
+})();
+</script><!--/tpc-theme--><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body></html>

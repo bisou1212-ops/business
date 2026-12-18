@@ -1,0 +1,1207 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><!--tpc-font--><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><!--/tpc-font--></head><body>
+<title>반도체 장비 해부</title>
+
+
+<style>
+:root{
+  --ground:#EDF0EE; --surface:#F9FAF9; --sunk:#E2E7E4; --ink:#16201D; --muted:#5C6A65; --line:#CAD3CF;
+  --accent:#0B6770; --accent-soft:#D5E7E8; --tpc:#9A6200; --tpc-soft:#F5E9D2;
+  --P:#2F6FA8; --V:#7A4FA0; --M:#0B6770; --R:#A5502E;
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#A36A00; --gD:#9A4B2C; --gE:#7B7F7D;
+  --ok:#1F7A45; --bad:#B03A2E;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+    --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+    --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --ok:#5CC08A; --bad:#EE7B6E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+  --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+  --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+  --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+  --ok:#5CC08A; --bad:#EE7B6E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;margin:0;padding-inline:clamp(16px,3.5vw,40px);padding-block:28px 80px}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-0.02em}
+h2{font-size:24px;font-weight:700;letter-spacing:-0.01em}
+h3{font-size:17px;font-weight:600}
+h4{font-size:14px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:3px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b,strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+
+/* toc */
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+nav.toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+nav.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:24px 1fr;padding:3px 6px;border-radius:3px;line-height:1.45}
+nav.toc a span{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:1px}
+nav.toc a:hover{background:var(--sunk)}
+main{display:flex;flex-direction:column;gap:64px;min-width:0}
+
+/* header */
+header.top{display:flex;flex-direction:column;gap:14px}
+.lede{max-width:66ch;color:var(--muted)}
+.ladder{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.ladder div{padding:6px 12px;border:1px solid var(--line);margin-left:-1px;background:var(--surface);font-size:12.5px;display:flex;flex-direction:column;line-height:1.35}
+.ladder div:first-child{margin-left:0;border-radius:3px 0 0 3px}
+.ladder div:last-child{border-radius:0 3px 3px 0}
+.ladder b{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.goal div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:14px}
+.goal div b{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.notice{font-size:13px;color:var(--muted);border-left:2px solid var(--tpc);padding:2px 0 2px 12px;max-width:80ch}
+
+/* section */
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:20px}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.lv{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--muted)}
+.prose{max-width:70ch;display:flex;flex-direction:column;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.box h4{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.box.easy h4{color:var(--gA)}
+.box.tech h4{color:var(--accent)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc)}
+.box.sales h4{color:var(--tpc)}
+.box p,.box li{font-size:14.5px}
+.analogy{font-size:14.5px;padding:10px 14px;background:var(--sunk);border-radius:4px}
+.analogy b{color:var(--accent)}
+
+/* figure */
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+figcaption{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+figcaption .kind{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t-m{fill:var(--muted)}
+svg .t-a{fill:var(--accent)}
+svg .t-tpc{fill:var(--tpc)}
+svg .mono{font-family:var(--mono)}
+
+/* photo links */
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.photo{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:4px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:13.5px}
+.photo:hover{border-style:solid;border-color:var(--accent)}
+.photo .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.photo .s{font-size:12px;color:var(--muted)}
+
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:500;color:var(--muted);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nw{white-space:nowrap}
+.g{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:var(--surface);line-height:18px;min-width:18px;text-align:center}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+.chk{font-family:var(--mono);font-size:11px;color:var(--gC);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.est{font-family:var(--mono);font-size:11px;color:var(--V);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.src{font-size:12px;color:var(--muted)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;color:var(--surface);vertical-align:1px}
+.tP{background:var(--P)}.tV{background:var(--V)}.tM{background:var(--M)}.tR{background:var(--R)}
+
+/* flow chart */
+.flow{display:grid;grid-template-columns:repeat(6,minmax(140px,1fr));gap:0;min-width:880px}
+.stage{display:flex;flex-direction:column;border-right:1px dashed var(--line);padding:0 8px}
+.stage:last-child{border-right:0}
+.stage .hd{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;border-radius:3px;background:var(--sunk);margin-bottom:10px;position:relative}
+.stage .hd::after{content:"";position:absolute;right:-17px;top:50%;width:0;height:0;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%);z-index:1}
+.stage:last-child .hd::after{display:none}
+.stage .hd b{font-size:15px}
+.stage .hd span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage.fab .hd{background:var(--accent);color:var(--surface)}
+.stage.fab .hd span{color:var(--accent-soft)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.steps li{margin:0;padding:4px 8px;border-left:2px solid var(--line)}
+.stage.fab .steps li{border-left-color:var(--accent)}
+.loop{font-family:var(--mono);font-size:11px;color:var(--accent);padding:4px 8px}
+.meta{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+.meta div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.meta .tp{color:var(--tpc)}
+
+/* lists at end */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:13.5px}
+.term b{display:block;font-size:14.5px}
+.term .en{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.deep{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:grid;grid-template-columns:130px 1fr;gap:6px 16px;font-size:14px}
+.deep .t{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.deep .t b{font-size:17px}
+.deep dt{color:var(--muted);font-size:12.5px;padding-top:2px}
+.deep dd{margin:0}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.qlist li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;margin:0}
+.qlist li:last-child{border-bottom:0}
+.qlist li::before{content:counter(q,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.qlist li small{display:block;color:var(--muted);font-size:12.5px}
+
+/* role play */
+.rp{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.say{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:14.5px}
+.say .who{font-size:12px;font-family:var(--mono);color:var(--muted);padding-top:3px}
+.say.tpc .who{color:var(--tpc)}
+.say .note{grid-column:2;font-size:12.5px;color:var(--accent);margin-top:-4px}
+
+/* quiz */
+.quiz{display:flex;flex-direction:column;gap:12px}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.qz .q{font-weight:600;font-size:14.5px}
+.qz .q i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:3px}
+.opts input{margin-top:5px;accent-color:var(--accent)}
+.opts label.right{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts label.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.exp{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.qbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:4px;padding:10px 14px}
+button.btn{font:inherit;font-size:14px;font-weight:600;background:var(--ink);color:var(--ground);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.score{font-family:var(--mono);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .inner{font-size:14px;display:flex;flex-direction:column;gap:6px}
+
+/* test */
+.test{display:flex;flex-direction:column;gap:14px}
+.tq{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tq .hd b{font-size:15px}
+.tq .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tq .scene{font-size:14px;background:var(--sunk);border-radius:3px;padding:10px 12px}
+.tq textarea{font:inherit;font-size:14px;width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);resize:vertical}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
+.grade div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--surface)}
+.grade b{font-family:var(--mono);display:block}
+.copyout{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border-radius:4px;padding:12px;max-height:260px;overflow:auto}
+
+.next{background:var(--ink);color:var(--ground);border-radius:4px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.next code{font-family:var(--mono);font-size:18px;font-weight:600}
+.next p{font-size:14px;opacity:.85;max-width:58ch}
+.sources{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.sources li{word-break:break-all}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;max-height:none;display:none}
+  .goal,.pair,.grade{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .deep{grid-template-columns:1fr}
+  .say{grid-template-columns:1fr;gap:0}
+  .say .note{grid-column:1}
+}
+</style>
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips a{font-size:13.5px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 14px}
+.chips a:hover{border-color:var(--accent)}
+.chips a b{font-family:var(--mono);font-size:11px;color:var(--accent);margin-right:6px}
+.eqhead{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:baseline}
+.eqhead .one{font-size:15px;color:var(--muted);max-width:70ch}
+.seq{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.seq li{counter-increment:s;margin:0;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:9px 12px 9px 40px;position:relative;font-size:13.5px}
+.seq li::before{content:counter(s);position:absolute;left:10px;top:9px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--ground);font-family:var(--mono);font-size:11px;display:flex;align-items:center;justify-content:center}
+.seq li .tg{margin-left:4px}
+.t21 td:first-child{white-space:nowrap;font-family:var(--mono);font-size:12px;color:var(--muted);width:34px}
+.t21 td:nth-child(2){white-space:nowrap;font-weight:600;width:130px}
+.t21 tr.grp td{background:var(--sunk);font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);padding-block:5px}
+.t21 tr.tpc td{background:var(--tpc-soft)}
+.t21 tr.tpc td:nth-child(2){color:var(--tpc)}
+.call{font-family:var(--mono);font-size:10.5px;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted);align-items:center}
+svg .mk text{font-family:var(--mono);font-size:10px;font-weight:700;fill:var(--surface)}
+svg .lb{font-size:11.5px}
+.opener{font-size:14px;border-left:3px solid var(--tpc);padding:8px 12px;background:var(--tpc-soft);border-radius:0 4px 4px 0}
+.opener b{color:var(--tpc)}
+</style>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="grp">START</div>
+  <a href="#recap"><span></span>M4 → M5 연결</a>
+  <a href="#howto"><span></span>21항목 양식 읽는 법</a>
+  <div class="grp">11–13 · 장비 해부</div>
+  <a href="#eq1"><span>1</span>로드포트 · EFEM</a>
+  <a href="#eq2"><span>2</span>진공 공정 챔버</a>
+  <a href="#eq3"><span>3</span>트랙 (코터·디벨로퍼)</a>
+  <a href="#eq4"><span>4</span>매엽 세정기</a>
+  <a href="#eq5"><span>5</span>CMP</a>
+  <div class="grp">영업 연결</div>
+  <a href="#cmp5"><span>A</span>5개 장비 비교</a>
+  <a href="#mro"><span>B</span>고장 · PM → MRO 기회</a>
+  <div class="grp">정리</div>
+  <a href="#w1"><span></span>핵심 정리 · 용어</a>
+  <a href="#w2"><span></span>장비 · 부품 · TPC</a>
+  <a href="#w3"><span></span>질문 · Role Play</a>
+  <a href="#quiz"><span></span>퀴즈 15문항</a>
+  <a href="#test"><span></span>현장 테스트</a>
+  <a href="#refs"><span></span>출처</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>반도체 장비 해부</h1>
+  <p class="lede">전공정 장비 5대를 21항목 양식으로 한 대씩 뜯어봅니다. 그림 위 번호는 공압(P)·진공(V)·모션(M)·로봇(R)·센서(S) 위치이고, 동작 순서를 따라가면 각 부품이 언제 움직이는지 보입니다.</p>
+  <dl class="tblock" aria-label="모듈 정보"><div class="code"><dt>모듈</dt><dd>M5<small>6 / 12</small></dd></div><div><dt>과정</dt><dd>STEP 1 · 반도체</dd></div><div><dt>교육체계</dt><dd>11–13</dd></div><div><dt>난이도</dt><dd>L2–L5</dd></div></dl>
+  <div class="ladder" aria-label="이번 모듈 난이도">
+    <div><b>L2</b>구조도 읽기</div><div><b>L3</b>동작 순서</div><div><b>L4</b>21항목 분석</div><div><b>L4</b>고장·PM</div><div><b>L5</b>현장 테스트</div>
+  </div>
+  <div class="goals"><p>이 모듈을 마치면</p><ul><li>로드포트에서 FOUP 도어가 열리기까지 부품이 움직이는 순서를 말할 수 있다</li><li>진공 챔버·트랙·세정기·CMP에서 공압·진공·모션 위치를 그림으로 짚을 수 있다</li><li>장비별 고장·PM 포인트를 TPC MRO 영업 질문으로 바꿀 수 있다</li></ul></div>
+  <p class="notice">구조도는 모두 <b>자체 제작 개념도</b>로, 특정 제조사 장비를 그린 것이 아닙니다. 구조·동작은 제조사 공개 자료와 일반 장비 지식을 바탕으로 했고, 고장·유지보수 항목은 일반적인 유형이므로 <span class="chk">현장 확인</span>이 필요합니다. 구동 방식(공압/전동)은 장비마다 다릅니다.</p>
+  <div class="chips">
+    <a href="#eq1"><b>1</b>로드포트 · EFEM</a><a href="#eq2"><b>2</b>진공 공정 챔버</a><a href="#eq3"><b>3</b>트랙</a><a href="#eq4"><b>4</b>매엽 세정기</a><a href="#eq5"><b>5</b>CMP</a>
+  </div>
+</header>
+
+<section id="recap">
+  <div class="sh"><div class="row"><span class="num">RECAP</span><span class="lv">L1</span></div><h2>M4에서 M5로</h2></div>
+  <div class="pair">
+    <div class="box"><h4>M4에서 배운 것</h4><ul><li>장비 = 로드포트 · EFEM · 로드락 · 트랜스퍼 · 공정 모듈 · 유틸리티</li><li>반송 모듈사가 TPC 1순위(B), 대기압·약액 장비사가 다음(C)</li><li>WPH·가동률·MTBF·PM으로 부품을 평가한다</li></ul></div>
+    <div class="box tech"><h4>M5에서 붙일 것</h4><ul><li>각 모듈 <b>안에서</b> 부품이 어디 있고 <b>언제</b> 움직이나</li><li>정밀·속도·힘이 필요한 곳의 구분</li><li>고장·소모품 → <b>MRO 영업 질문</b></li></ul></div>
+  </div>
+</section>
+
+<section id="howto">
+  <div class="sh"><div class="row"><span class="num">HOW</span><span class="lv">L2</span></div><h2>21항목 양식 읽는 법</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>묶음</th><th>항목</th><th>이 묶음에서 얻을 것</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>기본</b></td><td>1 목적 · 2 공정 · 3 투입물 · 4 출력물</td><td>장비를 한 문장으로 설명하는 힘</td></tr>
+      <tr><td class="nw"><b>구조</b></td><td>5 전체 구조 · 6 주요 구성품 · 7 동작 순서</td><td>그림 위에서 부품을 짚는 힘</td></tr>
+      <tr><td class="nw"><b>요구 조건</b></td><td>8 정밀도 · 9 속도 · 10 힘</td><td>어느 부위에 어떤 등급 부품이 필요한지</td></tr>
+      <tr><td class="nw"><b>구동 위치</b></td><td>11 공압 · 12 진공 · 13 전동 · 14 로봇 · 15 센서</td><td>TPC 제품군과의 직접 연결</td></tr>
+      <tr><td class="nw"><b>운영</b></td><td>16 소모품 · 17 고장 · 18 유지보수</td><td>MRO 대체 영업의 출발점</td></tr>
+      <tr><td class="nw"><b>영업</b></td><td>19 제조사 · 20 TPC 적용 위치 · 21 접근 포인트</td><td>누구를 만나 무엇을 말할지</td></tr>
+    </tbody></table></div>
+  <div class="legend">
+    <span><span class="tag tP">P</span> 공압</span><span><span class="tag tV">V</span> 진공(흡착·공정)</span><span><span class="tag tM">M</span> 전동·모션</span><span><span class="tag tR">R</span> 로봇</span><span><span class="tag" style="background:var(--muted)">S</span> 센서</span>
+  </div>
+</section>
+
+<section id="eq1">
+  <div class="sh"><div class="row"><span class="num">장비 1</span><span class="lv">L2–L4</span></div>
+    <div class="eqhead"><h2>로드포트 · EFEM</h2><span class="one">거의 모든 300mm 장비의 입구. FOUP을 받아 열고, 웨이퍼를 꺼내 정렬해 공정부로 넘깁니다.</span></div></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 400" role="img" aria-label="로드포트와 EFEM 측면 구조도">
+        <!-- FFU -->
+        <rect x="420" y="20" width="440" height="22" fill="var(--sunk)" stroke="var(--line)"/><text x="640" y="36" text-anchor="middle" class="lb t-m">FFU — 청정 하향 기류 · 미니인바이런먼트 양압</text>
+        <!-- EFEM box -->
+        <rect x="420" y="42" width="440" height="300" fill="none" stroke="var(--tpc)" stroke-width="1.5"/>
+        <text x="850" y="332" text-anchor="end" class="lb t-tpc" font-weight="700">EFEM (대기압)</text>
+        <!-- wall/port opening -->
+        <rect x="408" y="120" width="12" height="140" fill="var(--ink)"/>
+        <rect x="408" y="150" width="12" height="80" fill="var(--surface)"/>
+        <!-- load port stage -->
+        <rect x="120" y="262" width="300" height="16" fill="var(--sunk)" stroke="var(--ink)"/>
+        <rect x="200" y="278" width="40" height="80" fill="var(--sunk)" stroke="var(--ink)"/>
+        <text x="120" y="300" class="lb t-m">로드포트 스테이지</text>
+        <!-- FOUP -->
+        <rect x="200" y="150" width="190" height="112" rx="10" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <g stroke="var(--accent)"><path d="M215,172 h160 M215,188 h160 M215,204 h160 M215,220 h160 M215,236 h160"/></g>
+        <text x="295" y="140" text-anchor="middle" class="lb" font-weight="700">FOUP (웨이퍼 25매)</text>
+        <rect x="385" y="152" width="10" height="108" fill="var(--muted)"/>
+        <!-- door opener behind wall -->
+        <rect x="424" y="150" width="16" height="80" fill="var(--P)" opacity=".35" stroke="var(--P)"/>
+        <path d="M432,232 v70" stroke="var(--M)" stroke-width="3"/>
+        <text x="448" y="296" class="lb t-m">도어 오프너 후퇴 · 하강</text>
+        <!-- robot -->
+        <rect x="600" y="250" width="60" height="80" fill="var(--sunk)" stroke="var(--ink)"/>
+        <path d="M630,250 L600,200 L520,190" fill="none" stroke="var(--R)" stroke-width="7" stroke-linecap="round"/>
+        <rect x="470" y="186" width="54" height="8" fill="var(--V)"/>
+        <text x="560" y="392" class="lb t-m">ATM 로봇 · 주행축 ↓</text>
+        <path d="M560,370 h180" stroke="var(--M)" stroke-width="3" stroke-dasharray="6 4"/>
+        <!-- aligner -->
+        <rect x="760" y="210" width="70" height="40" rx="4" fill="var(--surface)" stroke="var(--ink)"/><ellipse cx="795" cy="205" rx="30" ry="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <text x="795" y="270" text-anchor="middle" class="lb t-m">얼라이너</text>
+        <!-- OHT above -->
+        <rect x="230" y="40" width="130" height="30" rx="4" fill="var(--R)" opacity=".85"/><text x="295" y="60" text-anchor="middle" class="lb" style="fill:var(--surface)" font-weight="700">OHT</text>
+        <path d="M295,70 v60" stroke="var(--R)" stroke-dasharray="3 3"/>
+        <!-- markers -->
+        <g class="mk">
+          <g><circle cx="160" cy="130" r="11" fill="var(--muted)"/><text x="160" y="134" text-anchor="middle">S1</text></g>
+          <g><circle cx="255" cy="285" r="11" fill="var(--P)"/><text x="255" y="289" text-anchor="middle">P1</text></g>
+          <g><circle cx="360" cy="290" r="11" fill="var(--M)"/><text x="360" y="294" text-anchor="middle">M1</text></g>
+          <g><circle cx="455" cy="170" r="11" fill="var(--V)"/><text x="455" y="174" text-anchor="middle">V1</text></g>
+          <g><circle cx="455" cy="140" r="11" fill="var(--P)"/><text x="455" y="144" text-anchor="middle">P2</text></g>
+          <g><circle cx="432" cy="320" r="11" fill="var(--M)"/><text x="432" y="324" text-anchor="middle">M2</text></g>
+          <g><circle cx="480" cy="250" r="11" fill="var(--muted)"/><text x="480" y="254" text-anchor="middle">S2</text></g>
+          <g><circle cx="175" cy="235" r="11" fill="var(--P)"/><text x="175" y="239" text-anchor="middle">P3</text></g>
+          <g><circle cx="540" cy="215" r="11" fill="var(--V)"/><text x="540" y="219" text-anchor="middle">V2</text></g>
+          <g><circle cx="690" cy="235" r="11" fill="var(--R)"/><text x="690" y="239" text-anchor="middle">R1</text></g>
+          <g><circle cx="760" cy="370" r="11" fill="var(--M)"/><text x="760" y="374" text-anchor="middle">M3</text></g>
+          <g><circle cx="845" cy="205" r="11" fill="var(--V)"/><text x="845" y="209" text-anchor="middle">V3</text></g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>구성요소: 도킹 플레이트·도어 오프너(흡착·인터록)·ID 리더·매퍼·센서 모듈 — Fortrend 기술 블로그 · 표준: SEMI E15(로드포트)·E84(반송 인터페이스)·E87(캐리어 관리)</span></figcaption>
+  </figure>
+  <div class="legend">
+    <span><b class="call">S1</b> 안착·존재 감지, E84 신호</span><span><b class="call">P1</b> FOUP 클램프</span><span><b class="call">M1</b> 도킹 전진·후진</span><span><b class="call">V1</b> 도어 흡착</span><span><b class="call">P2</b> 래치키 회전</span><span><b class="call">M2</b> 도어 승강</span><span><b class="call">S2</b> 웨이퍼 매핑</span><span><b class="call">P3</b> N₂ 퍼지 밸브</span><span><b class="call">V2</b> 엔드이펙터 흡착</span><span><b class="call">R1</b> ATM 로봇</span><span><b class="call">M3</b> 로봇 주행축</span><span><b class="call">V3</b> 얼라이너 척</span>
+  </div>
+  <ol class="seq" id="seq1"></ol>
+  <div class="tw"><table class="t21"><tbody id="t1"></tbody></table></div>
+</section>
+
+<section id="eq2">
+  <div class="sh"><div class="row"><span class="num">장비 2</span><span class="lv">L3–L4</span></div>
+    <div class="eqhead"><h2>진공 공정 챔버 (로드락 → 식각 챔버 예시)</h2><span class="one">식각·증착 장비의 심장. 웨이퍼를 진공 속으로 넣고, 척에 고정한 뒤 플라즈마나 가스로 처리합니다.</span></div></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 400" role="img" aria-label="진공 공정 챔버 단면 구조도">
+        <!-- loadlock -->
+        <rect x="30" y="160" width="130" height="110" rx="4" fill="var(--surface)" stroke="var(--ink)"/>
+        <text x="95" y="150" text-anchor="middle" class="lb" font-weight="700">로드락</text>
+        <rect x="55" y="210" width="80" height="6" fill="var(--tpc)"/>
+        <!-- TM -->
+        <rect x="190" y="160" width="160" height="110" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <text x="270" y="150" text-anchor="middle" class="lb" font-weight="700">트랜스퍼 챔버</text>
+        <path d="M270,240 L300,215 L360,215" fill="none" stroke="var(--R)" stroke-width="6" stroke-linecap="round"/>
+        <!-- slit valves -->
+        <rect x="163" y="185" width="22" height="60" fill="var(--P)"/>
+        <rect x="353" y="185" width="22" height="60" fill="var(--P)"/>
+        <!-- PM -->
+        <rect x="380" y="90" width="330" height="240" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="545" y="62" text-anchor="middle" class="lb" font-weight="700">공정 챔버 (PM)</text>
+        <rect x="380" y="70" width="330" height="20" fill="var(--sunk)" stroke="var(--ink)"/><text x="545" y="84" text-anchor="middle" class="lb t-m">리드 (PM 때 들어 올림)</text>
+        <rect x="450" y="100" width="190" height="12" fill="var(--muted)"/><text x="545" y="128" text-anchor="middle" class="lb t-m">샤워헤드 · 상부 전극</text>
+        <g fill="var(--V)" opacity=".5"><circle cx="480" cy="160" r="5"/><circle cx="520" cy="150" r="4"/><circle cx="560" cy="165" r="5"/><circle cx="600" cy="152" r="4"/></g>
+        <rect x="460" y="208" width="170" height="6" fill="var(--tpc)"/>
+        <rect x="450" y="214" width="190" height="30" fill="var(--surface)" stroke="var(--ink)"/><text x="545" y="234" text-anchor="middle" class="lb">정전척(ESC) · 하부 전극</text>
+        <g fill="var(--P)"><rect x="490" y="244" width="6" height="40"/><rect x="542" y="244" width="6" height="40"/><rect x="594" y="244" width="6" height="40"/></g>
+        <rect x="480" y="284" width="130" height="10" fill="var(--P)" opacity=".5"/>
+        <text x="545" y="310" text-anchor="middle" class="lb" style="fill:var(--P)">리프트핀 구동</text>
+        <!-- pumping -->
+        <path d="M680,330 v30 h60" stroke="var(--V)" stroke-width="5" fill="none"/>
+        <rect x="740" y="340" width="70" height="40" rx="4" fill="var(--surface)" stroke="var(--V)"/><text x="775" y="365" text-anchor="middle" class="lb">펌프</text>
+        <circle cx="680" cy="318" r="12" fill="none" stroke="var(--M)" stroke-width="2"/><text x="718" y="314" class="lb t-m">스로틀 밸브</text>
+        <!-- gas box -->
+        <rect x="740" y="60" width="140" height="120" rx="4" fill="var(--sunk)" stroke="var(--ink)" stroke-dasharray="4 3"/>
+        <text x="810" y="78" text-anchor="middle" class="lb" font-weight="700">가스박스</text>
+        <g fill="var(--P)"><rect x="755" y="90" width="18" height="18"/><rect x="785" y="90" width="18" height="18"/><rect x="815" y="90" width="18" height="18"/><rect x="845" y="90" width="18" height="18"/></g>
+        <g fill="var(--surface)" stroke="var(--ink)"><rect x="755" y="120" width="30" height="16"/><rect x="795" y="120" width="30" height="16"/><rect x="835" y="120" width="30" height="16"/></g>
+        <text x="810" y="160" text-anchor="middle" class="lb t-m">밸브 + MFC</text>
+        <path d="M740,110 H660 V100" stroke="var(--muted)" stroke-width="2" fill="none"/>
+        <!-- He backside, chiller -->
+        <path d="M450,260 h-40 v60" stroke="var(--muted)" stroke-width="2" fill="none"/><text x="340" y="340" class="lb t-m">He 후면 냉각 · 칠러 라인</text>
+        <!-- markers -->
+        <g class="mk">
+          <g><circle cx="70" cy="190" r="11" fill="var(--P)"/><text x="70" y="194" text-anchor="middle">P1</text></g>
+          <g><circle cx="120" cy="250" r="11" fill="var(--V)"/><text x="120" y="254" text-anchor="middle">V1</text></g>
+          <g><circle cx="174" cy="170" r="11" fill="var(--P)"/><text x="174" y="174" text-anchor="middle">P2</text></g>
+          <g><circle cx="250" cy="200" r="11" fill="var(--R)"/><text x="250" y="204" text-anchor="middle">R1</text></g>
+          <g><circle cx="660" cy="228" r="11" fill="var(--V)"/><text x="660" y="232" text-anchor="middle">V2</text></g>
+          <g><circle cx="620" cy="290" r="11" fill="var(--P)"/><text x="620" y="294" text-anchor="middle">P3</text></g>
+          <g><circle cx="680" cy="290" r="11" fill="var(--M)"/><text x="680" y="294" text-anchor="middle">M1</text></g>
+          <g><circle cx="870" cy="99" r="11" fill="var(--P)"/><text x="870" y="103" text-anchor="middle">P4</text></g>
+          <g><circle cx="410" cy="300" r="11" fill="var(--P)"/><text x="410" y="304" text-anchor="middle">P5</text></g>
+          <g><circle cx="720" cy="70" r="11" fill="var(--M)"/><text x="720" y="74" text-anchor="middle">M2</text></g>
+          <g><circle cx="440" cy="150" r="11" fill="var(--muted)"/><text x="440" y="154" text-anchor="middle">S1</text></g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>트랜스퍼(슬릿) 밸브의 구동 방식은 수동·공압·전동 중 선택 — VAT 제품 소개 · 챔버 구성은 일반 장비 지식</span></figcaption>
+  </figure>
+  <div class="legend">
+    <span><b class="call">P1</b> 로드락 벤트(N₂) 밸브</span><span><b class="call">V1</b> 로드락 배기</span><span><b class="call">P2</b> 슬릿·게이트 밸브 구동</span><span><b class="call">R1</b> 진공 로봇</span><span><b class="call">V2</b> 공정 진공·ESC 척킹</span><span><b class="call">P3</b> 리프트핀 구동</span><span><b class="call">M1</b> 스로틀 밸브(압력 제어)</span><span><b class="call">P4</b> 가스박스 밸브 파일럿</span><span><b class="call">P5</b> He·칠러 라인 밸브</span><span><b class="call">M2</b> 리드 호이스트</span><span><b class="call">S1</b> 압력 게이지·웨이퍼 감지</span>
+  </div>
+  <ol class="seq" id="seq2"></ol>
+  <div class="tw"><table class="t21"><tbody id="t2"></tbody></table></div>
+</section>
+
+<section id="eq3">
+  <div class="sh"><div class="row"><span class="num">장비 3</span><span class="lv">L3–L4</span></div>
+    <div class="eqhead"><h2>트랙 (코터 · 디벨로퍼)</h2><span class="one">노광기와 한 줄로 붙어 감광액을 바르고, 굽고, 식히고, 현상합니다. 유닛이 층층이 쌓인 대기압 장비입니다.</span></div></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 380" role="img" aria-label="코터 컵 단면과 베이크 플레이트 구조도">
+        <g transform="translate(20,20)">
+          <text x="200" y="0" text-anchor="middle" class="lb" font-weight="700" font-size="13">코터 유닛 단면</text>
+          <path d="M60,90 V250 H340 V90" fill="none" stroke="var(--ink)" stroke-width="2"/>
+          <path d="M60,90 L110,120 M340,90 L290,120" stroke="var(--ink)" stroke-width="2"/>
+          <text x="200" y="275" text-anchor="middle" class="lb t-m">컵 (비산 방지 · 배기)</text>
+          <rect x="120" y="150" width="160" height="6" fill="var(--tpc)"/>
+          <rect x="185" y="156" width="30" height="50" fill="var(--sunk)" stroke="var(--ink)"/>
+          <rect x="175" y="206" width="50" height="34" fill="var(--M)" opacity=".35" stroke="var(--M)"/><text x="200" y="228" text-anchor="middle" class="lb">모터</text>
+          <path d="M200,40 v95" stroke="var(--tpc)" stroke-width="3"/>
+          <path d="M200,40 h170" stroke="var(--ink)" stroke-width="5"/>
+          <text x="330" y="32" class="lb t-m">노즐 암</text>
+          <path d="M280,134 l12,-14" stroke="var(--V)" stroke-width="3"/><text x="300" y="116" class="lb t-m">EBR 노즐</text>
+          <path d="M340,250 v40 h40" stroke="var(--muted)" stroke-width="3" fill="none"/><text x="385" y="296" class="lb t-m">배기 · 드레인</text>
+          <g class="mk">
+            <g><circle cx="240" cy="178" r="11" fill="var(--V)"/><text x="240" y="182" text-anchor="middle">V1</text></g>
+            <g><circle cx="150" cy="222" r="11" fill="var(--M)"/><text x="150" y="226" text-anchor="middle">M1</text></g>
+            <g><circle cx="40" cy="170" r="11" fill="var(--P)"/><text x="40" y="174" text-anchor="middle">P1</text></g>
+            <g><circle cx="380" cy="60" r="11" fill="var(--M)"/><text x="380" y="64" text-anchor="middle">M2</text></g>
+            <g><circle cx="170" cy="70" r="11" fill="var(--P)"/><text x="170" y="74" text-anchor="middle">P2</text></g>
+            <g><circle cx="320" cy="140" r="11" fill="var(--P)"/><text x="320" y="144" text-anchor="middle">P3</text></g>
+          </g>
+          <path d="M40,158 v-30" stroke="var(--P)" stroke-width="2"/><path d="M34,134 l6,-8 l6,8" fill="none" stroke="var(--P)" stroke-width="2"/>
+        </g>
+        <g transform="translate(470,20)">
+          <text x="200" y="0" text-anchor="middle" class="lb" font-weight="700" font-size="13">베이크(핫) 플레이트 · 칠 플레이트</text>
+          <rect x="40" y="170" width="280" height="40" fill="var(--tpc-soft)" stroke="var(--tpc)"/><text x="180" y="195" text-anchor="middle" class="lb">히터 플레이트 (다영역 온도 제어)</text>
+          <rect x="70" y="120" width="220" height="6" fill="var(--tpc)"/>
+          <g fill="var(--P)"><rect x="100" y="126" width="6" height="44"/><rect x="177" y="126" width="6" height="44"/><rect x="254" y="126" width="6" height="44"/></g>
+          <rect x="90" y="210" width="180" height="12" fill="var(--P)" opacity=".5"/>
+          <path d="M20,90 h320 v-40 h-320 z" fill="var(--sunk)" stroke="var(--ink)"/><text x="180" y="75" text-anchor="middle" class="lb t-m">커버 (배기 · 온도 유지)</text>
+          <rect x="40" y="280" width="280" height="30" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="180" y="300" text-anchor="middle" class="lb">칠 플레이트 (냉각)</text>
+          <g class="mk">
+            <g><circle cx="330" cy="140" r="11" fill="var(--P)"/><text x="330" y="144" text-anchor="middle">P4</text></g>
+            <g><circle cx="350" cy="70" r="11" fill="var(--P)"/><text x="350" y="74" text-anchor="middle">P5</text></g>
+            <g><circle cx="350" cy="190" r="11" fill="var(--muted)"/><text x="350" y="194" text-anchor="middle">S1</text></g>
+          </g>
+          <text x="180" y="345" text-anchor="middle" class="lb t-m">유닛 사이 이동은 트랙 반송 로봇 <tspan class="call" style="fill:var(--R)">R1</tspan> · 노광기 연결부는 버퍼</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>모듈 구성(HMDS 밀착 처리, 다영역 핫플레이트, 칠 플레이트, 노광기 인터페이스 버퍼): EPFL CMI의 TEL Clean Track ACT-8 설비 소개 · 컵·노즐 구조는 일반 장비 지식</span></figcaption>
+  </figure>
+  <div class="legend">
+    <span><b class="call">V1</b> 스핀척 진공 흡착</span><span><b class="call">M1</b> 스핀 모터</span><span><b class="call">P1</b> 컵 승강</span><span><b class="call">M2</b> 노즐 암 이동</span><span><b class="call">P2</b> PR 디스펜스·석백 밸브</span><span><b class="call">P3</b> EBR·린스 밸브</span><span><b class="call">P4</b> 핫플레이트 리프트핀</span><span><b class="call">P5</b> 커버 개폐</span><span><b class="call">S1</b> 온도 센서</span><span><b class="call">R1</b> 반송 로봇</span>
+  </div>
+  <ol class="seq" id="seq3"></ol>
+  <div class="tw"><table class="t21"><tbody id="t3"></tbody></table></div>
+</section>
+
+<section id="eq4">
+  <div class="sh"><div class="row"><span class="num">장비 4</span><span class="lv">L3–L4</span></div>
+    <div class="eqhead"><h2>매엽 세정기</h2><span class="one">가운데 반송 로봇 양옆에 스핀 챔버 8–12개. 챔버마다 약액을 뿌리고, 헹구고, 말립니다. 공압으로 여닫는 약액 밸브가 가장 많은 장비 중 하나입니다.</span></div></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 380" role="img" aria-label="매엽 세정 챔버 단면과 약액 공급 계통">
+        <g transform="translate(20,20)">
+          <text x="210" y="0" text-anchor="middle" class="lb" font-weight="700" font-size="13">스핀 챔버 단면</text>
+          <rect x="30" y="20" width="360" height="300" rx="6" fill="none" stroke="var(--ink)"/>
+          <path d="M80,110 V270 H340 V110 M100,140 V250 H320 V140" fill="none" stroke="var(--tpc)" stroke-width="2"/>
+          <text x="210" y="290" text-anchor="middle" class="lb t-tpc">다단 컵 — 높이를 바꿔 약액별로 회수·분리</text>
+          <rect x="130" y="170" width="160" height="6" fill="var(--accent)"/>
+          <g fill="var(--P)"><rect x="128" y="160" width="8" height="12"/><rect x="284" y="160" width="8" height="12"/></g>
+          <rect x="195" y="176" width="30" height="40" fill="var(--sunk)" stroke="var(--ink)"/>
+          <rect x="185" y="216" width="50" height="28" fill="var(--M)" opacity=".35" stroke="var(--M)"/>
+          <path d="M150,60 v90" stroke="var(--tpc)" stroke-width="3"/><path d="M150,60 h-80" stroke="var(--ink)" stroke-width="5"/>
+          <path d="M270,60 v90" stroke="var(--accent)" stroke-width="3"/><path d="M270,60 h80" stroke="var(--ink)" stroke-width="5"/>
+          <text x="60" y="52" class="lb t-m">약액 노즐 암</text><text x="300" y="52" class="lb t-m">린스·N₂ 암</text>
+          <path d="M210,244 v30" stroke="var(--accent)" stroke-width="2"/><text x="220" y="262" class="lb t-m">후면 린스</text>
+          <g class="mk">
+            <g><circle cx="110" cy="158" r="11" fill="var(--P)"/><text x="110" y="162" text-anchor="middle">P1</text></g>
+            <g><circle cx="260" cy="230" r="11" fill="var(--M)"/><text x="260" y="234" text-anchor="middle">M1</text></g>
+            <g><circle cx="60" cy="200" r="11" fill="var(--P)"/><text x="60" y="204" text-anchor="middle">P2</text></g>
+            <g><circle cx="40" cy="80" r="11" fill="var(--M)"/><text x="40" y="84" text-anchor="middle">M2</text></g>
+            <g><circle cx="370" cy="280" r="11" fill="var(--P)"/><text x="370" y="284" text-anchor="middle">P3</text></g>
+          </g>
+        </g>
+        <g transform="translate(470,20)">
+          <text x="200" y="0" text-anchor="middle" class="lb" font-weight="700" font-size="13">약액 공급 계통 (챔버 1개분)</text>
+          <g font-size="11.5">
+            <rect x="10" y="40" width="90" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)"/><text x="55" y="68" text-anchor="middle" class="lb">약액 탱크</text>
+            <rect x="130" y="40" width="70" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)"/><text x="165" y="68" text-anchor="middle" class="lb">펌프·필터</text>
+            <rect x="230" y="30" width="150" height="66" rx="4" fill="var(--tpc-soft)" stroke="var(--tpc)"/><text x="305" y="52" text-anchor="middle" class="lb" font-weight="700">약액 밸브 (공압 구동)</text>
+            <g fill="var(--surface)" stroke="var(--tpc)"><rect x="245" y="62" width="22" height="22"/><rect x="275" y="62" width="22" height="22"/><rect x="305" y="62" width="22" height="22"/><rect x="335" y="62" width="22" height="22"/></g>
+            <path d="M100,63 h30 M200,63 h30" stroke="var(--tpc)" stroke-width="3"/>
+            <rect x="230" y="150" width="150" height="70" rx="4" fill="var(--sunk)" stroke="var(--P)" stroke-width="1.5"/>
+            <text x="305" y="172" text-anchor="middle" class="lb" font-weight="700" style="fill:var(--P)">파일럿 솔레노이드</text>
+            <text x="305" y="190" text-anchor="middle" class="lb" style="fill:var(--P)">매니폴드</text>
+            <text x="305" y="208" text-anchor="middle" class="lb t-m">(약액 구역 밖 박스)</text>
+            <g stroke="var(--P)" stroke-width="1.5"><path d="M256,150 v-66 M286,150 v-66 M316,150 v-66 M346,150 v-66"/></g>
+            <rect x="60" y="260" width="120" height="40" rx="4" fill="var(--surface)" stroke="var(--line)"/><text x="120" y="285" text-anchor="middle" class="lb">CDA 인입 · FRL</text>
+            <path d="M180,280 H305 V220" stroke="var(--P)" stroke-width="2" fill="none"/>
+            <text x="200" y="340" text-anchor="middle" class="lb t-m">밸브 본체는 약액 접촉(불소수지), 구동 공기는 파일럿에서</text>
+          </g>
+          <g class="mk">
+            <g><circle cx="220" cy="120" r="11" fill="var(--P)"/><text x="220" y="124" text-anchor="middle">P4</text></g>
+            <g><circle cx="395" cy="185" r="11" fill="var(--P)"/><text x="395" y="189" text-anchor="middle">P5</text></g>
+            <g><circle cx="45" cy="280" r="11" fill="var(--P)"/><text x="45" y="284" text-anchor="middle">P6</text></g>
+            <g><circle cx="395" cy="40" r="11" fill="var(--muted)"/><text x="395" y="44" text-anchor="middle">S1</text></g>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>척 방식(능동 그립·수동), 서보 제어 분사 노즐, 유량·압력 제어, 후면 린스: JST 매엽 습식 장비 소개 · 챔버 8·12개 구성: 케이씨텍 K-3000 소개 · 다단 컵·약액 계통은 일반 장비 지식</span></figcaption>
+  </figure>
+  <div class="legend">
+    <span><b class="call">P1</b> 척 그립 핀</span><span><b class="call">M1</b> 스핀 모터</span><span><b class="call">P2</b> 다단 컵 승강</span><span><b class="call">M2</b> 노즐 암 스윙</span><span><b class="call">P3</b> 배기 댐퍼</span><span><b class="call">P4</b> 약액 밸브(본체 D)</span><span><b class="call">P5</b> 파일럿 매니폴드</span><span><b class="call">P6</b> CDA·FRL</span><span><b class="call">S1</b> 유량·압력·누액 센서</span>
+  </div>
+  <ol class="seq" id="seq4"></ol>
+  <div class="tw"><table class="t21"><tbody id="t4"></tbody></table></div>
+</section>
+
+<section id="eq5">
+  <div class="sh"><div class="row"><span class="num">장비 5</span><span class="lv">L3–L4</span></div>
+    <div class="eqhead"><h2>CMP</h2><span class="one">연마부(플래튼 여러 개)와 후세정부가 한 장비에 있습니다. 헤드 안쪽 멤브레인을 여러 영역의 공기압으로 눌러 웨이퍼를 고르게 갈아냅니다.</span></div></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 380" role="img" aria-label="CMP 평면 배치와 연마 헤드 단면">
+        <g transform="translate(20,20)">
+          <text x="200" y="0" text-anchor="middle" class="lb" font-weight="700" font-size="13">평면 배치</text>
+          <circle cx="90" cy="110" r="60" fill="var(--sunk)" stroke="var(--ink)"/><circle cx="230" cy="110" r="60" fill="var(--sunk)" stroke="var(--ink)"/><circle cx="160" cy="230" r="60" fill="var(--sunk)" stroke="var(--ink)"/>
+          <text x="90" y="114" text-anchor="middle" class="lb">플래튼 1</text><text x="230" y="114" text-anchor="middle" class="lb">플래튼 2</text><text x="160" y="234" text-anchor="middle" class="lb">플래튼 3</text>
+          <circle cx="320" cy="230" r="26" fill="var(--surface)" stroke="var(--P)" stroke-width="2"/><text x="320" y="272" text-anchor="middle" class="lb t-m">로드컵</text>
+          <rect x="360" y="40" width="40" height="260" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+          <text x="380" y="170" text-anchor="middle" class="lb" transform="rotate(-90 380 170)">후세정: 브러시 · 메가소닉 · 건조</text>
+          <path d="M40,50 L70,90" stroke="var(--tpc)" stroke-width="4"/><text x="10" y="40" class="lb t-tpc">슬러리 암</text>
+          <path d="M280,60 L250,90" stroke="var(--ink)" stroke-width="4"/><circle cx="248" cy="92" r="7" fill="var(--muted)"/><text x="270" y="50" class="lb t-m">컨디셔너</text>
+          <g class="mk">
+            <g><circle cx="320" cy="200" r="11" fill="var(--P)"/><text x="320" y="204" text-anchor="middle">P3</text></g>
+            <g><circle cx="275" cy="80" r="11" fill="var(--P)"/><text x="275" y="84" text-anchor="middle">P4</text></g>
+            <g><circle cx="25" cy="70" r="11" fill="var(--P)"/><text x="25" y="74" text-anchor="middle">P5</text></g>
+            <g><circle cx="410" cy="300" r="11" fill="var(--P)"/><text x="410" y="304" text-anchor="middle">P6</text></g>
+            <g><circle cx="160" cy="320" r="11" fill="var(--R)"/><text x="160" y="324" text-anchor="middle">R1</text></g>
+          </g>
+        </g>
+        <g transform="translate(480,20)">
+          <text x="200" y="0" text-anchor="middle" class="lb" font-weight="700" font-size="13">연마 헤드 단면</text>
+          <rect x="185" y="20" width="30" height="60" fill="var(--muted)"/>
+          <rect x="60" y="80" width="280" height="80" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+          <g fill="var(--P)" opacity=".75"><rect x="90" y="105" width="44" height="30" rx="4"/><rect x="142" y="105" width="44" height="30" rx="4"/><rect x="194" y="105" width="44" height="30" rx="4"/><rect x="246" y="105" width="44" height="30" rx="4"/></g>
+          <text x="200" y="98" text-anchor="middle" class="lb" style="fill:var(--P)" font-weight="700">영역별 압력실 (가장자리 ↔ 중앙)</text>
+          <rect x="80" y="160" width="240" height="8" fill="var(--tpc)"/><text x="200" y="186" text-anchor="middle" class="lb">웨이퍼 (멤브레인 아래)</text>
+          <rect x="52" y="140" width="22" height="34" fill="var(--ink)"/><rect x="326" y="140" width="22" height="34" fill="var(--ink)"/>
+          <text x="40" y="210" class="lb t-m">리테이닝 링</text>
+          <rect x="0" y="220" width="400" height="20" fill="var(--sunk)" stroke="var(--ink)"/><text x="200" y="235" text-anchor="middle" class="lb">연마 패드 · 플래튼</text>
+          <g font-size="11.5">
+            <rect x="70" y="270" width="260" height="44" rx="4" fill="var(--surface)" stroke="var(--P)"/>
+            <text x="200" y="290" text-anchor="middle" class="lb" style="fill:var(--P)" font-weight="700">영역별 압력 제어기 (전공 레귤레이터 계열)</text>
+            <text x="200" y="306" text-anchor="middle" class="lb t-m">레시피대로 영역마다 다른 압력</text>
+            <g stroke="var(--P)" stroke-width="1.5"><path d="M112,270 V135 M164,270 V135 M216,270 V135 M268,270 V135" stroke-dasharray="3 3"/></g>
+          </g>
+          <g class="mk">
+            <g><circle cx="360" cy="120" r="11" fill="var(--P)"/><text x="360" y="124" text-anchor="middle">P1</text></g>
+            <g><circle cx="360" cy="160" r="11" fill="var(--P)"/><text x="360" y="164" text-anchor="middle">P2</text></g>
+            <g><circle cx="240" cy="40" r="11" fill="var(--M)"/><text x="240" y="44" text-anchor="middle">M1</text></g>
+            <g><circle cx="30" cy="120" r="11" fill="var(--V)"/><text x="30" y="124" text-anchor="middle">V1</text></g>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>멤브레인 다영역(첨단 장비 3–7영역) 가압, 리테이닝 링, 다이아몬드 컨디셔너, 종점 검출, 후세정(PVA 브러시·메가소닉·건조): JEEZ CMP 공정 해설 · 다영역 가압 헤드 특허(TSMC·Ebara 등) · 영역 압력 제어기 구성은 일반 구조 <span class="chk">확인 필요</span></span></figcaption>
+  </figure>
+  <div class="legend">
+    <span><b class="call">P1</b> 멤브레인 영역 가압</span><span><b class="call">P2</b> 리테이닝 링 가압</span><span><b class="call">M1</b> 헤드 회전·스윕·승강</span><span><b class="call">V1</b> 헤드 웨이퍼 흡착·이탈</span><span><b class="call">P3</b> 로드컵 승강</span><span><b class="call">P4</b> 컨디셔너 다운포스</span><span><b class="call">P5</b> 슬러리·DIW 밸브</span><span><b class="call">P6</b> 브러시 박스 롤러 개폐</span><span><b class="call">R1</b> 웨이퍼 반송 로봇</span>
+  </div>
+  <ol class="seq" id="seq5"></ol>
+  <div class="tw"><table class="t21"><tbody id="t5"></tbody></table></div>
+</section>
+
+<section id="cmp5">
+  <div class="sh"><div class="row"><span class="num">A</span><span class="lv">L4</span></div><h2>5개 장비 비교 — 어디에 무엇이 많은가</h2>
+  <p class="muted" style="max-width:70ch">점 개수는 장비 구조로 판단한 상대 비중입니다 <span class="est">추정</span>. 방문 시 실제 수량을 물어 채워 넣으세요.</p></div>
+  <div class="tw"><table id="cmpTable"></table></div>
+  <div class="box sales"><h4>영업 관점 · L4</h4><p>공압이 가장 촘촘한 곳은 <b>매엽 세정기·CMP·트랙</b>(대기압·약액 장비), 가장 표준화된 곳은 <b>로드포트</b>입니다. 진공 챔버는 부품 수는 많지만 공정 부품 비중이 커서, TPC는 <b>파일럿·유틸리티·리프트 구동</b>처럼 범위를 좁혀 들어가야 합니다.</p></div>
+</section>
+
+<section id="mro">
+  <div class="sh"><div class="row"><span class="num">B</span><span class="lv">L4–L5</span></div><h2>고장 · PM 포인트 → MRO 영업 기회</h2>
+  <p class="muted" style="max-width:70ch">일반적인 고장 유형입니다 <span class="chk">현장 확인</span>. 엔지니어에게 "이런 일이 있나요?"로 물어 실제 이력을 받으세요.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>장비</th><th>자주 문제 되는 곳</th><th>증상</th><th>관련 부품</th><th>영업 질문</th><th>TPC</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>로드포트</b></td><td>도어 개폐·클램프</td><td>도어 열림 실패, 에러 정지</td><td>클램프 실린더, 흡착 패드, 도어 액추에이터, 센서</td><td>"도어 관련 알람이 한 달에 몇 번 나나요?"</td><td><span class="g gB">B</span>–<span class="g gC">C</span></td></tr>
+      <tr><td class="nw"><b>EFEM</b></td><td>로봇·엔드이펙터</td><td>웨이퍼 흡착 실패, 위치 틀어짐</td><td>진공 패드, 진공 스위치, 이젝터</td><td>"흡착 확인 신호가 늦거나 끊기는 경우가 있나요?"</td><td><span class="g gC">C</span></td></tr>
+      <tr><td class="nw"><b>진공 챔버</b></td><td>슬릿밸브·리프트핀</td><td>리크, 동작 지연, 파티클</td><td>밸브 구동 솔레노이드, 리프트 구동부, 스피드 컨트롤러</td><td>"PM 때 리프트 구동부도 교체하나요?"</td><td><span class="g gC">C</span></td></tr>
+      <tr><td class="nw"><b>트랙</b></td><td>디스펜스·컵·리프트핀</td><td>감광액 드립, 파티클, 온도 편차</td><td>석백 밸브, 컵 실린더, 리프트핀 실린더</td><td>"컵 승강에서 발진 문제가 있었나요?"</td><td><span class="g gC">C</span></td></tr>
+      <tr><td class="nw"><b>매엽 세정기</b></td><td>약액 밸브·척 핀</td><td>누액, 개폐 불량, 척 미스</td><td>파일럿 솔레노이드, 튜브·피팅, 그립 실린더</td><td>"약액 밸브 파일럿은 몇 년 주기로 바꾸나요?"</td><td><span class="g gC">C</span></td></tr>
+      <tr><td class="nw"><b>CMP</b></td><td>헤드 가압·컨디셔너</td><td>연마 불균일, 압력 헌팅</td><td>영역 압력 제어기, 컨디셔너 실린더, 로드컵 실린더</td><td>"헤드 영역 압력 제어기의 교체 주기와 반복 정밀도 요구는요?"</td><td><span class="g gC">C</span>–<span class="g gB">B</span></td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="w1">
+  <div class="sh"><div class="row"><span class="num">정리 1</span><span class="lv">L1–L5</span></div><h2>핵심 정리 · 암기 용어</h2></div>
+  <ol class="qlist">
+    <li>로드포트는 FOUP을 고정(클램프) → 도킹 → 래치 해제·도어 흡착 → 도어 후퇴·하강 → 매핑 순서로 연다.</li>
+    <li>로드포트 관련 표준은 SEMI E15(로드포트)·E84(반송 인터페이스)·E87(캐리어 관리)이다.</li>
+    <li>EFEM은 FFU로 양압을 유지하는 미니인바이런먼트 안에서 ATM 로봇과 얼라이너가 일한다.</li>
+    <li>진공 챔버로 가는 길은 로드락 벤트 → 투입 → 배기 → 슬릿밸브 열림 → 진공 로봇 → 리프트핀 → ESC 척킹 순서다.</li>
+    <li>트랜스퍼(슬릿) 밸브는 수동·공압·전동 구동이 있고, 밸브 본체는 진공 전문 부품이다.</li>
+    <li>공정 챔버 압력은 스로틀 밸브(전동)로, 공정 가스는 가스박스의 밸브·MFC로 제어한다.</li>
+    <li>트랙은 밀착 처리 → 도포 → 소프트베이크 → 노광 → 노광후베이크 → 현상 → 하드베이크를 유닛 사이 로봇 반송으로 수행한다.</li>
+    <li>코터 유닛은 스핀척(진공)·스핀 모터·컵 승강·노즐 암·석백 밸브·EBR 노즐로 구성된다.</li>
+    <li>매엽 세정기는 척 그립·다단 컵 승강·노즐 암·배기 댐퍼와 공압 구동 약액 밸브로 구성된다.</li>
+    <li>약액 밸브 본체(D)와 그것을 구동하는 파일럿 매니폴드(C)는 구분해서 제안한다.</li>
+    <li>CMP 헤드는 멤브레인 다영역(첨단 3–7영역)을 공기압으로 눌러 균일도를 맞춘다.</li>
+    <li>CMP 소모품은 슬러리·패드·컨디셔너 디스크·리테이닝 링이며, 교체 주기가 MRO 대화의 입구다.</li>
+    <li>공압이 가장 촘촘한 장비는 매엽 세정기·CMP·트랙, 가장 표준화된 모듈은 로드포트다.</li>
+    <li>고장 이력은 "알람 빈도·교체 주기·반복 정밀도"로 물어야 부품 대화로 이어진다.</li>
+    <li>헤드 Z축·진공 로봇·ESC 같은 핵심 정밀부는 D–E, 주변 구동·유틸리티부터 제안한다.</li>
+  </ol>
+  <div class="cards" id="terms"></div>
+</section>
+
+<section id="w2">
+  <div class="sh"><div class="row"><span class="num">정리 2</span><span class="lv">L2–L4</span></div><h2>장비 이름 · 핵심 부품 · TPC 연결 포인트</h2></div>
+  <div class="pair" style="align-items:start">
+    <div class="tw"><table>
+      <thead><tr><th>장비·모듈 12</th><th>소속</th></tr></thead>
+      <tbody>
+        <tr><td class="nw"><b>로드포트(LPM)</b></td><td>장비 입구</td></tr>
+        <tr><td class="nw"><b>EFEM · FFU</b></td><td>대기 반송부</td></tr>
+        <tr><td class="nw"><b>얼라이너</b></td><td>EFEM</td></tr>
+        <tr><td class="nw"><b>로드락</b></td><td>진공 장비</td></tr>
+        <tr><td class="nw"><b>트랜스퍼 챔버</b></td><td>진공 장비</td></tr>
+        <tr><td class="nw"><b>정전척(ESC)</b></td><td>공정 챔버</td></tr>
+        <tr><td class="nw"><b>가스박스</b></td><td>진공 장비 유틸리티</td></tr>
+        <tr><td class="nw"><b>코터 유닛</b></td><td>트랙</td></tr>
+        <tr><td class="nw"><b>핫·칠 플레이트</b></td><td>트랙</td></tr>
+        <tr><td class="nw"><b>스핀 챔버</b></td><td>매엽 세정기</td></tr>
+        <tr><td class="nw"><b>연마 헤드 · 플래튼</b></td><td>CMP</td></tr>
+        <tr><td class="nw"><b>브러시 박스</b></td><td>CMP 후세정</td></tr>
+      </tbody></table></div>
+    <div class="tw"><table>
+      <thead><tr><th></th><th>핵심 부품 12</th><th>TPC</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag tP">P</span></td><td><b>로드포트 클램프 실린더</b></td><td><span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag tV">V</span></td><td><b>도어 흡착 패드 · 이젝터</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>N₂ 퍼지 밸브</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>슬릿밸브 구동 솔레노이드</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>리프트핀 구동 실린더</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>가스박스 파일럿 매니폴드</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>컵 승강 실린더</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>석백 · 디스펜스 밸브</b></td><td><span class="g gD">D</span>–<span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>약액 밸브 파일럿 매니폴드</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>배기 댐퍼 실린더</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>CMP 영역 압력 제어기</b></td><td><span class="g gC">C</span>–<span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>컨디셔너 · 로드컵 실린더</b></td><td><span class="g gC">C</span></td></tr>
+      </tbody></table></div>
+  </div>
+  <h3>TPC 연결 포인트</h3>
+  <ol class="qlist">
+    <li><div><b>로드포트 클램프·도킹 구동</b><small>표준화된 모듈, 반송 모듈사 통해 확산 <span class="g gB">B</span></small></div></li>
+    <li><div><b>세정기 약액 밸브 파일럿 매니폴드</b><small>챔버 수 × 밸브 수 = 대당 수량 큼 <span class="g gC">C</span></small></div></li>
+    <li><div><b>CMP 헤드 영역 압력 제어</b><small>반복 정밀도·응답성이 핵심 사양 <span class="g gC">C</span>–<span class="g gB">B</span></small></div></li>
+    <li><div><b>트랙 컵 승강·리프트핀</b><small>저발진·부드러운 동작 요구 <span class="g gC">C</span></small></div></li>
+    <li><div><b>진공 장비 슬릿밸브·가스박스 파일럿</b><small>밸브 본체는 D, 파일럿은 C <span class="g gC">C</span></small></div></li>
+    <li><div><b>장비별 PM 교체 공압 부품</b><small>알람 빈도·교체 주기로 MRO 진입 <span class="g gC">C</span></small></div></li>
+  </ol>
+</section>
+
+<section id="w3">
+  <div class="sh"><div class="row"><span class="num">정리 3</span><span class="lv">L3–L5</span></div><h2>현장 질문 · 기술영업 질문 · 예상 고객 질문</h2></div>
+  <div class="pair" style="align-items:start">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h3>현장 질문 — 장비 앞에서 스스로 확인</h3>
+      <ol class="qlist">
+        <li>로드포트 옆면에 공압 튜브가 들어가는가? 몇 가닥인가?</li>
+        <li>로드포트 도어는 모터로 내려가는가, 실린더로 내려가는가?</li>
+        <li>로드락 위에 벤트·배기 밸브가 보이는가?</li>
+        <li>챔버 아래 리프트핀 구동부는 실린더인가, 모터인가?</li>
+        <li>가스박스 문 안에 밸브가 몇 줄 있는가?</li>
+        <li>코터 컵 아래에 승강 실린더가 있는가?</li>
+        <li>세정기 뒤편 파일럿 박스에 솔레노이드가 몇 개인가?</li>
+        <li>약액 구역과 파일럿 박스 사이 튜브 재질은 무엇인가?</li>
+        <li>CMP 헤드로 가는 압력 라인은 몇 개인가?</li>
+        <li>후세정 브러시 박스는 무엇으로 열고 닫는가?</li>
+      </ol>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h3>기술영업 질문 — 고객에게</h3>
+      <ol class="qlist">
+        <li>로드포트 도어 관련 알람은 월 몇 회 정도인가요?</li>
+        <li>엔드이펙터 흡착 확인은 진공 스위치로 하시나요?</li>
+        <li>슬릿밸브 구동 솔레노이드는 밸브 업체 일체형인가요?</li>
+        <li>리프트핀 구동부는 PM 때 교체 대상인가요?</li>
+        <li>트랙 컵 승강에서 파티클 문제가 있었나요?</li>
+        <li>세정기 챔버 하나에 약액 밸브가 몇 개인가요?</li>
+        <li>파일럿 매니폴드는 약액 구역 밖에 있나요?</li>
+        <li>CMP 헤드 영역 압력 제어기의 반복 정밀도 요구는요?</li>
+        <li>컨디셔너 다운포스는 어떻게 제어하나요?</li>
+        <li>장비별 공압 부품 연간 교체 수량은 어느 정도인가요?</li>
+      </ol>
+    </div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>예상 고객 질문</th><th>답변 요점</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">1</td><td>로드포트 클램프에 맞는 사이즈 있어요?</td><td>현 품번·스트로크·장착 치수 받아 비교표</td></tr>
+      <tr><td class="mono">2</td><td>흡착 패드 재질 선택 가능해요?</td><td>재질·형상 라인업 확인 후 회신 <span class="chk">확인 필요</span></td></tr>
+      <tr><td class="mono">3</td><td>리프트핀 실린더 속도 조절 쉬워요?</td><td>스피드 컨트롤러 조합·쿠션 사양 제시</td></tr>
+      <tr><td class="mono">4</td><td>파일럿 매니폴드 스테이션 수 맞출 수 있어요?</td><td>스테이션 구성·배선 방식 확인</td></tr>
+      <tr><td class="mono">5</td><td>배기 분위기에서도 괜찮아요?</td><td>증기 종류·농도 조건 받아 재질 검토</td></tr>
+      <tr><td class="mono">6</td><td>CMP 압력 제어 응답 시간은요?</td><td>카탈로그 응답 시간·반복 정밀도로 답변</td></tr>
+      <tr><td class="mono">7</td><td>교체 시 배관·배선 바꿔야 해요?</td><td>포트·커넥터 호환성 비교표</td></tr>
+      <tr><td class="mono">8</td><td>수명 몇 회 보장돼요?</td><td>카탈로그 수명 조건 + 사용 조건 비교</td></tr>
+      <tr><td class="mono">9</td><td>샘플 1개로 평가 가능해요?</td><td>평가 기준·수량·기간 합의</td></tr>
+      <tr><td class="mono">10</td><td>급할 때 당일 출고 돼요?</td><td>재고·물류 확인 후 답변</td></tr>
+    </tbody></table></div>
+  <h3>면담 Role Play — CMP 장비 설비 엔지니어 (MRO)</h3>
+  <div class="rp">
+    <div class="say"><span class="who">고객</span><p>요즘 연마 균일도가 가끔 튀어서 헤드 쪽을 보고 있어요.</p></div>
+    <div class="say tpc"><span class="who">TPC 영업</span><p>헤드 멤브레인 영역별 압력이 흔들리는 경우인지, 멤브레인이나 리테이닝 링 마모 쪽인지부터 구분하셨나요?</p><span class="note">↳ 구조 지식으로 원인 후보를 좁힘</span></div>
+    <div class="say"><span class="who">고객</span><p>멤브레인은 바꿨는데도 그래서 압력 제어 쪽을 의심하고 있어요.</p></div>
+    <div class="say tpc"><span class="who">TPC 영업</span><p>그러면 영역 압력 제어기의 설정 대비 실제 압력 기록을 한번 보시면 좋겠습니다. 지금 쓰시는 제어기 사양과 요구 반복 정밀도·응답 시간을 알려주시면, 저희 정밀 레귤레이터 계열이 조건을 만족하는지 먼저 확인해서 말씀드리겠습니다.</p><span class="note">↳ 확인 전 "우리 걸로 바꾸면 해결"이라고 말하지 않음</span></div>
+    <div class="say"><span class="who">고객</span><p>장비사 승인 없이 바꾸긴 어려워요.</p></div>
+    <div class="say tpc"><span class="who">TPC 영업</span><p>맞습니다. 평가 자료를 장비사와 함께 볼 수 있게 준비하겠습니다. 우선 컨디셔너나 로드컵처럼 영향이 작은 부위부터 샘플 평가를 해 보시는 건 어떨까요?</p><span class="note">↳ 변경 통제 인정 + 위험 낮은 부위부터 레퍼런스</span></div>
+  </div>
+</section>
+
+<section id="quiz">
+  <div class="sh"><div class="row"><span class="num">퀴즈</span><span class="lv">초급 5 · 중급 5 · 고급 5</span></div><h2>퀴즈 15문항</h2></div>
+  <div class="quiz" id="qz"></div>
+  <div class="qbar"><span class="score" id="qscore">0 / 15 선택</span><span style="display:flex;gap:8px"><button class="btn ghost" type="button" id="qreset">다시 풀기</button><button class="btn" type="button" id="qgrade">채점하기</button></span></div>
+</section>
+
+<section id="test">
+  <div class="sh"><div class="row"><span class="num">현장 테스트</span><span class="lv">L5 · 60점</span></div><h2>현장 테스트 — 장비를 봤다고 가정</h2>
+  <p class="muted" style="max-width:70ch">답을 쓰고 <b>답안 모으기</b>로 복사해 대화창에 붙여 넣으면 채점합니다. 앞 모듈 테스트 답안도 함께 보내셔도 됩니다.</p></div>
+  <div class="test" id="tests"></div>
+  <div class="qbar"><span class="muted" style="font-size:13px">답안은 이 창에만 머물고 저장되지 않습니다.</span><button class="btn" type="button" id="collect">답안 모으기</button></div>
+  <pre class="copyout" id="out" hidden></pre>
+</section>
+
+<div class="next">
+  <div style="display:flex;flex-direction:column;gap:4px"><span class="eyebrow" style="color:inherit;opacity:.7">다음 학습</span><code>M6</code></div>
+  <p>M6 후공정·테스트 장비 — 다이싱·다이본더·TC 본더·몰딩·테스트 핸들러를 같은 21항목 양식으로 해부합니다. TPC의 A–B 등급 영역이 가장 많은 모듈입니다.</p>
+</div>
+
+<section id="refs">
+  <div class="sh"><h2>출처</h2><p class="muted">[출처] 기관 / 문서명 / URL · 확인일 2026-09-28</p></div>
+  <ol class="sources">
+    <li>Fortrend / Main Components of a Load Port · Understanding SEMI Standards for Load Ports / <a href="https://www.fortrend.com/technical-blog/main-components-of-a-load-port-and-the-difference-between-manual-and-automatic-systems.html" target="_blank" rel="noopener">fortrend.com</a></li>
+    <li>SEMI / E15.1 Specification for 300 mm Tool Load Port / <a href="https://store-us.semi.org/products/e01501-semi-e15-1-specification-for-300-mm-tool-load-port" target="_blank" rel="noopener">semi.org</a></li>
+    <li>VAT Group / Vacuum Transfer Valves / <a href="https://www.vatgroup.com/vacuum-valves/vacuum-transfer-valves" target="_blank" rel="noopener">vatgroup.com</a></li>
+    <li>EPFL CMI / TEL Clean Track ACT-8 / <a href="https://www.epfl.ch/research/facilities/cmi/equipment/photolithography/tel-cleantrack-act-8/" target="_blank" rel="noopener">epfl.ch</a></li>
+    <li>JST Manufacturing / Ospray Single-Wafer Wet Process Systems / <a href="https://jstmfg.com/product/single-wafer-wet-process-system/" target="_blank" rel="noopener">jstmfg.com</a></li>
+    <li>케이씨텍 / 반도체 장비 (K-3000 8·12챔버) / <a href="https://www.kctech.com/page/product1_2.php" target="_blank" rel="noopener">kctech.com</a></li>
+    <li>JEEZ / CMP Process Steps / <a href="https://jeez-semicon.com/blog/cmp-process-steps-how-chemical-mechanical-planarization-works/" target="_blank" rel="noopener">jeez-semicon.com</a></li>
+    <li>TSMC 특허 / CMP apparatus polishing head with concentric pressure zones / <a href="https://www.freepatentsonline.com/6998013.html" target="_blank" rel="noopener">freepatentsonline.com</a></li>
+    <li>싸이맥스 / 회사개요 / <a href="https://cymechs.com/company/company-overview/" target="_blank" rel="noopener">cymechs.com</a></li>
+  </ol>
+</section>
+</main>
+</div>
+
+<script>
+(function(){
+const L=["장비의 목적","사용 공정","투입물","출력물","전체 구조","주요 구성품","동작 순서","정밀도가 중요한 곳","속도가 중요한 곳","힘이 필요한 곳","공압 적용 위치","진공 적용 위치","전동 적용 위치","로봇 적용 위치","센서 적용 위치","소모품","고장 발생 포인트","유지보수 포인트","주요 제조사","TPC 적용 가능 위치","영업 접근 포인트"];
+const G=[[0,"기본"],[4,"구조"],[7,"요구 조건"],[10,"구동 위치"],[15,"운영"],[18,"영업"]];
+const gr=s=>s.replace(/\[([A-E])\]/g,'<span class="g g$1">$1</span>').replace(/\[확인 필요\]/g,'<span class="chk">확인 필요</span>').replace(/\[현장 확인\]/g,'<span class="chk">현장 확인</span>');
+const EQ=[
+ {seq:["OHT가 FOUP을 내림 — E84 신호 교환 <b class='call'>S1</b>","안착 감지 후 FOUP 클램프 <b class='call'>P1</b>","스테이지가 전진해 도킹 <b class='call'>M1</b>","래치키 회전으로 잠금 해제 <b class='call'>P2</b>, 도어 흡착 <b class='call'>V1</b>","도어를 뒤로 뺀 뒤 아래로 내림 <b class='call'>M2</b>","매핑 센서로 슬롯별 웨이퍼 확인 <b class='call'>S2</b>","필요 시 N₂ 퍼지 <b class='call'>P3</b>","ATM 로봇이 흡착해 꺼냄 <b class='call'>R1 V2</b>","얼라이너에서 노치 정렬 <b class='call'>V3</b>","공정부로 전달, 끝나면 역순으로 복귀·도어 닫힘"],
+  r:["FOUP을 열고 웨이퍼를 청정 상태로 꺼내 정렬해 공정부에 전달","모든 300mm 전공정·계측 장비의 앞단","OHT가 내려놓은 FOUP(웨이퍼 25매)","정렬된 웨이퍼 1장씩 공정부로 / 처리된 웨이퍼를 FOUP으로","로드포트 3–4개 + FFU를 얹은 EFEM 상자 + ATM 로봇 + 얼라이너","도킹 플레이트, 클램프, 도어 오프너(래치키·흡착), 매퍼, ID 리더, 센서, FFU, 로봇, 얼라이너","아래 순서도 참조","도킹 위치, 로봇 티칭 위치, 얼라이너 노치 정렬","로봇 반송 속도 — 장비 전체 WPH를 좌우","FOUP 클램프 고정력, 도어 당김","FOUP 클램프, 래치키 회전, N₂ 퍼지 밸브, (모델에 따라) 도킹·도어 구동","도어 흡착 패드, 로봇 엔드이펙터, 얼라이너 척","도어 승강, 도킹 스테이지, 로봇 주행축","ATM 로봇(수평다관절형이 흔함)","FOUP 존재·안착, 도어 위치, 웨이퍼 매핑, E84 광통신, 압력(FFU 차압)","흡착 패드, 도어 패킹, FFU 필터, 로봇 패드","도어 개폐 실패, 매핑 오류, 흡착 실패, 티칭 틀어짐 [현장 확인]","흡착 패드·필터 교체, 로봇 재티칭, 센서 점검","국내 싸이맥스(EFEM·LPM·로봇), 라온테크(EFEM·진공 로봇) · 해외 Brooks 등 · 장비사 자체 제작도 있음","FOUP 클램프 실린더 [B], 도킹·도어 전동 액추에이터 [C], 흡착 패드·이젝터·진공 스위치 [C], N₂ 퍼지 밸브 [C], 센서 [C], ATM 로봇 [D]","반송 모듈사 기구설계팀에 \"클램프·도어 구동 방식과 알람 이력\"으로 접근. 한 번 채택되면 여러 장비로 확산"]},
+ {seq:["로드락 N₂ 벤트로 대기압 전환 <b class='call'>P1</b>","대기 로봇이 웨이퍼를 로드락에 투입","로드락 배기로 진공 전환 <b class='call'>V1</b>","슬릿밸브 열림 <b class='call'>P2</b> → 진공 로봇이 꺼냄 <b class='call'>R1</b>","공정 챔버 슬릿밸브 열림, 리프트핀 상승해 받음 <b class='call'>P3</b>","리프트핀 하강 → ESC 척킹, 후면 He 냉각 <b class='call'>V2 P5</b>","가스 주입 <b class='call'>P4</b>·압력 안정 <b class='call'>M1</b>","RF 인가 → 플라즈마 공정","가스 차단·디척 → 리프트핀 상승","진공 로봇이 반출, 역순으로 로드락 → EFEM"],
+  r:["진공 속에서 웨이퍼를 고정하고 플라즈마·가스로 식각 또는 증착","식각, CVD·ALD 증착, 스트립·건식 세정 등","로드락을 거쳐 들어온 웨이퍼","막이 깎이거나 올라간 웨이퍼","로드락 2 + 트랜스퍼 챔버 + 공정 챔버 여러 개 + 가스박스·펌프·RF·칠러","슬릿밸브, 진공 로봇, 리드, 샤워헤드, ESC, 리프트핀, 스로틀 밸브, 펌프, 가스박스(밸브·MFC), RF 전원","아래 순서도 참조","ESC 온도, 가스 유량, 챔버 압력, 로봇 위치","로드락 펌핑·벤트 시간, 로봇 반송","리드 개폐(호이스트), 슬릿밸브 밀폐력","로드락 벤트·배기 밸브, 슬릿·게이트 밸브 구동, 리프트핀, 가스박스 밸브 파일럿, He·칠러 라인 밸브","로드락 배기, 공정 진공(드라이·터보 펌프), ESC 척킹","스로틀 밸브, 리드 호이스트, (모델에 따라) 리프트핀·슬릿밸브 전동","진공 로봇(트랜스퍼 챔버), 대기 로봇(EFEM)","압력 게이지, 웨이퍼 감지, 밸브 개폐 위치, 온도, 리크 감지","O-링, 샤워헤드·포커스 링 등 챔버 부품, 펌프 오일/부품","슬릿밸브 리크·지연, 리프트핀 걸림·파티클, 펌프 고장, ESC 흡착 불량 [현장 확인]","챔버 세정(PM), O-링 교체, 리크 체크, 부품 교체 후 시즈닝","식각 Lam·TEL·AMAT, 증착 AMAT·Lam·TEL·ASM · 국내 원익IPS·주성엔지니어링·유진테크·테스(증착), 피에스케이(스트립) · 밸브 부품 VAT 등","챔버 내부·ESC·RF [E], 슬릿밸브 본체 [D], 밸브 구동 솔레노이드·가스박스 파일럿 [C], 리프트 구동 [C], CDA 유틸리티 FRL·압력 스위치 [B]","\"PM 때 바꾸는 외곽 부품\"과 \"가스박스 파일럿 수량\"으로 대화. 챔버 안 이야기는 하지 않는다"]},
+ {seq:["인덱서에서 로봇이 웨이퍼를 꺼냄 <b class='call'>R1</b>","밀착 처리(HMDS) 플레이트","코터: 척 흡착 <b class='call'>V1</b> → 컵 상승 <b class='call'>P1</b> → 노즐 이동 <b class='call'>M2</b>","감광액 토출·석백 <b class='call'>P2</b> → 고속 회전 <b class='call'>M1</b>","가장자리 감광액 제거 EBR <b class='call'>P3</b>","소프트베이크: 리프트핀 하강 <b class='call'>P4</b>·커버 닫힘 <b class='call'>P5</b>","칠 플레이트 냉각 → 노광기로 전달(버퍼)","노광 후 노광후베이크(PEB)","현상 유닛: 현상액 도포·린스·스핀 건조","하드베이크 → 칠 → 인덱서로 복귀"],
+  r:["감광액을 균일하게 바르고 굽고, 노광 후 현상해 패턴을 드러냄","포토(노광 전후)","막이 올라간 웨이퍼","현상된 감광액 패턴이 있는 웨이퍼","인덱서 + 처리 블록(코터·디벨로퍼·핫/칠 플레이트 적층) + 노광기 인터페이스(버퍼) + 약액 캐비닛","스핀척, 스핀 모터, 컵, 노즐 암, 디스펜스 펌프·석백 밸브, EBR 노즐, 핫·칠 플레이트, 리프트핀, 커버, 반송 로봇","아래 순서도 참조","감광액 두께 균일도, 베이크 온도(다영역 제어), 노즐 위치","스핀 가·감속, 유닛 간 반송 — 노광기 속도와 동기","작음 — 부드럽고 충격 없는 동작이 더 중요","컵 승강, 디스펜스·석백·EBR·린스 밸브, 핫플레이트 리프트핀, 커버 개폐","스핀척 흡착, 플레이트 흡착(모델별)","스핀 모터, 노즐 암, (모델별) 컵·리프트 전동","트랙 반송 로봇, 인덱서 로봇","온도, 토출 확인, 웨이퍼 감지, 컵 위치, 배기 압력","감광액·현상액·용제, 노즐, 필터","감광액 드립·버블, 노즐 막힘, 컵 오염·파티클, 온도 편차 [현장 확인]","컵 세정, 노즐·필터 교체, 온도 교정","TEL · 국내 세메스(ArF-i 트랙 국산화 보도)","컵 승강·리프트핀·커버 실린더 [C], 약액 밸브 파일럿 [C], 감광액 접촉 밸브 [D], 유틸리티 FRL [B], 반송 로봇 [D]","\"컵 승강·리프트핀에서 발진·충격 이슈\"로 시작. 저발진·스피드 제어 조합 제안"]},
+ {seq:["반송 로봇이 챔버에 웨이퍼 투입 <b class='call'>R1</b>","척 그립 핀 닫힘 <b class='call'>P1</b>","다단 컵을 약액 A 높이로 <b class='call'>P2</b>","노즐 암 이동 <b class='call'>M2</b> → 약액 밸브 열림 <b class='call'>P4 P5</b>","회전하며 약액 분사 <b class='call'>M1</b>","컵 높이 변경 → 초순수 린스, 후면 린스","필요 시 약액 B·C 반복","N₂·IPA 건조, 고속 회전","배기 댐퍼 조절 <b class='call'>P3</b>, 그립 해제","반출 → 다음 챔버·FOUP으로"],
+  r:["웨이퍼를 한 장씩 돌리며 약액·초순수로 오염을 씻고 말림","공정 사이 세정, 식각 후 세정, HBM TSV 공정 세정 등","오염물이 남은 웨이퍼","파티클·금속·유기물이 제거되고 건조된 웨이퍼","EFEM + 중앙 반송 로봇 + 스핀 챔버 8–12개 + 약액 공급 캐비닛 + 파일럿 박스 + 배기","척(능동 그립/수동), 스핀 모터, 다단 컵, 노즐 암, 약액 밸브, 파일럿 매니폴드, 펌프·필터, 배기 댐퍼, 센서","아래 순서도 참조","약액 유량·온도·농도, 노즐 위치, 회전 속도","챔버 병렬 운영으로 처리량 확보, 밸브 개폐 응답","척 그립력(고속 회전 중 유지)","척 그립, 컵 승강, 약액 밸브 구동(파일럿), 배기 댐퍼, N₂ 라인","스핀척(흡착형 모델), 드레인 흡입","스핀 모터, 노즐 암(서보), 로봇 주행","중앙 반송 로봇, EFEM 로봇","유량·압력·온도·누액·배기 압력, 웨이퍼 감지","약액, 필터, 척 핀, 노즐, 밸브 다이어프램","약액 누설, 밸브 개폐 불량, 척 핀 마모, 배기 이상 [현장 확인]","밸브·필터 교체, 척 핀 교체, 누액 점검, 배기 점검","SCREEN·TEL·Lam · 국내 케이씨텍(K-3000), 제우스, 세메스 [확인 필요]","파일럿 솔레노이드 매니폴드 [C], 컵 승강·그립·배기 댐퍼 실린더 [C], 약액 구역 밖 튜브·피팅 [B]~[C], 약액 밸브 본체 [D]","\"챔버당 약액 밸브 수 × 챔버 수\"로 대당 물량을 먼저 파악. 약액 분위기 조건 확인이 전제"]},
+ {seq:["로봇이 웨이퍼를 로드컵에 올림 <b class='call'>R1 P3</b>","헤드가 웨이퍼를 흡착해 들어올림 <b class='call'>V1</b>","플래튼 위로 이동 <b class='call'>M1</b>, 슬러리 공급 <b class='call'>P5</b>","멤브레인 영역별 가압 <b class='call'>P1</b>, 리테이닝 링 가압 <b class='call'>P2</b>","헤드·플래튼 동시 회전하며 연마","컨디셔너로 패드 표면 재생 <b class='call'>P4</b>","종점 검출(광학·모터 전류) 후 다음 플래튼","로드컵에서 웨이퍼 이탈","후세정: 브러시 <b class='call'>P6</b> · 메가소닉 · 건조","계측 후 FOUP으로 복귀"],
+  r:["웨이퍼 표면을 화학·기계적으로 갈아 평탄하게 함","절연막·텅스텐·구리 배선 평탄화","울퉁불퉁한 막이 올라간 웨이퍼","평탄화·세정·건조된 웨이퍼","EFEM + 연마부(플래튼 여러 개·헤드·로드컵·컨디셔너·슬러리 암) + 후세정부(브러시·메가소닉·건조)","플래튼, 패드, 연마 헤드(멤브레인·리테이닝 링), 영역 압력 제어, 컨디셔너, 슬러리 공급, 로드컵, 브러시 박스","아래 순서도 참조","영역별 압력, 연마량·균일도, 종점 검출","연마 시간, 플래튼 간 이동, 후세정 처리량","헤드 다운포스, 컨디셔너 누름 힘","멤브레인 영역·리테이닝 링 가압, 컨디셔너 다운포스, 로드컵 승강, 슬러리·DIW 밸브, 브러시 롤러 개폐","헤드 웨이퍼 흡착·이탈","플래튼 회전, 헤드 회전·스윕·승강, 컨디셔너 스윕","웨이퍼 반송 로봇","압력, 종점(광학·전류), 슬러리 유량, 웨이퍼 감지","슬러리, 패드, 컨디셔너 디스크, 리테이닝 링, 멤브레인, 브러시","균일도 이상(압력 헌팅·멤브레인 파손), 슬러리 라인 막힘, 링 마모 [현장 확인]","패드·디스크·링·멤브레인 교체, 슬러리 라인 세정, 압력 교정","AMAT, Ebara · 국내 케이씨텍","영역 압력 제어(정밀·전공 레귤레이터 계열) [C]~[B], 컨디셔너·로드컵·브러시 박스 실린더 [C], 슬러리 밸브 [D], 유틸리티 FRL [B]","\"균일도 이슈 때 압력 제어부를 의심해 본 적\"으로 대화. 영향이 작은 컨디셔너·로드컵부터 샘플 평가"]},
+];
+EQ.forEach((e,i)=>{
+  document.getElementById("seq"+(i+1)).innerHTML=e.seq.map(s=>`<li>${s}</li>`).join("");
+  let h="";
+  e.r.forEach((v,j)=>{
+    const g=G.find(x=>x[0]===j); if(g) h+=`<tr class="grp"><td colspan="3">${g[1]}</td></tr>`;
+    h+=`<tr class="${j>=19?"tpc":""}"><td>${j+1}</td><td>${L[j]}</td><td>${gr(v)}</td></tr>`;
+  });
+  document.getElementById("t"+(i+1)).innerHTML=h;
+});
+const dots=n=>'<span style="letter-spacing:2px">'+'●'.repeat(n)+'<span style="color:var(--line)">'+'●'.repeat(3-n)+'</span></span>';
+const C=[["로드포트·EFEM",2,2,2,3,3,"클램프 실린더","B"],["진공 공정 챔버",2,3,1,2,3,"파일럿·유틸리티","C"],["트랙",3,1,2,2,2,"컵·리프트핀","C"],["매엽 세정기",3,1,2,2,3,"파일럿 매니폴드","C"],["CMP",3,1,3,1,2,"영역 압력 제어","C"]];
+document.getElementById("cmpTable").innerHTML=`<thead><tr><th>장비</th><th>공압</th><th>진공</th><th>전동</th><th>로봇</th><th>센서</th><th>TPC 첫 제안</th></tr></thead><tbody>`+C.map(c=>`<tr><td class="nw"><b>${c[0]}</b></td>${[1,2,3,4,5].map(k=>`<td>${dots(c[k])}</td>`).join("")}<td>${c[6]} <span class="g g${c[7]}">${c[7]}</span></td></tr>`).join("")+`</tbody>`;
+
+const terms=[
+ ["FIMS","Front-opening Interface","FOUP 도어를 여는 로드포트 기구"],
+ ["래치키","Latch Key","FOUP 도어 잠금을 돌려 푸는 키"],
+ ["매핑","Mapping","슬롯별 웨이퍼 유무 확인"],
+ ["N₂ 퍼지","Purge","FOUP 안을 질소로 채워 산화 방지"],
+ ["미니인바이런먼트","Mini-environment","EFEM 안 국소 청정 공간"],
+ ["엔드이펙터","End Effector","로봇 손끝 웨이퍼 받침"],
+ ["얼라이너","Aligner","노치 기준으로 웨이퍼 방향 정렬"],
+ ["벤트","Vent","진공을 N₂로 대기압까지 올림"],
+ ["슬릿밸브","Slit / Transfer Valve","챔버 사이 직사각형 출입 밸브"],
+ ["리프트핀","Lift Pin","웨이퍼를 척 위아래로 옮기는 핀"],
+ ["ESC","Electrostatic Chuck","정전기로 웨이퍼를 잡는 척"],
+ ["스로틀 밸브","Throttle Valve","배기량으로 챔버 압력 조절"],
+ ["MFC","Mass Flow Controller","가스 유량 제어기"],
+ ["시즈닝","Seasoning","PM 후 챔버 상태 안정화 운전"],
+ ["석백 밸브","Suck-back Valve","토출 후 액을 살짝 되빨아 드립 방지"],
+ ["EBR","Edge Bead Removal","웨이퍼 가장자리 감광액 제거"],
+ ["PEB","Post Exposure Bake","노광 후 굽기"],
+ ["다단 컵","Multi-level Cup","높이 바꿔 약액별 회수"],
+ ["파일럿 밸브","Pilot Valve","큰 밸브를 공기로 구동하는 작은 솔레노이드"],
+ ["배기 댐퍼","Exhaust Damper","배기량 조절 판"],
+ ["멤브레인","Membrane","CMP 헤드 안 웨이퍼 가압 막"],
+ ["리테이닝 링","Retaining Ring","연마 중 웨이퍼 이탈 방지 링"],
+ ["컨디셔너","Pad Conditioner","다이아몬드 디스크로 패드 재생"],
+ ["로드컵","Load Cup","CMP 헤드에 웨이퍼를 주고받는 곳"],
+ ["종점 검출","Endpoint Detection","연마 완료 시점 감지"],
+];
+document.getElementById("terms").innerHTML=terms.map(t=>`<div class="term"><b>${t[0]}</b>${t[1]?`<span class="en">${t[1]}</span><br>`:""}${t[2]}</div>`).join("");
+
+const Q=[
+ ["초급","로드포트에서 FOUP을 움직이지 않게 고정하는 동작은?",["매핑","클램프","벤트","시즈닝"],1,"안착 감지 후 클램프로 고정합니다."],
+ ["초급","진공 챔버 사이의 직사각형 출입구를 여닫는 밸브는?",["석백 밸브","슬릿(트랜스퍼) 밸브","배기 댐퍼","MFC"],1,"로드락·트랜스퍼·공정 챔버 사이에 있습니다."],
+ ["초급","트랙 코터에서 웨이퍼를 잡는 방식은?",["정전척","스핀척 진공 흡착","그립 핀만","자석"],1,"스핀척이 진공으로 흡착합니다."],
+ ["초급","CMP에서 패드 표면을 다시 거칠게 만드는 부품은?",["리테이닝 링","컨디셔너","로드컵","멤브레인"],1,"다이아몬드 컨디셔너가 패드를 재생합니다."],
+ ["초급","매엽 세정기의 처리 챔버 구성 예로 맞는 것은?",["1개","8·12개","100개","없음"],1,"케이씨텍 K-3000은 8·12챔버 구성을 소개합니다."],
+ ["중급","로드포트가 FOUP 도어를 여는 순서로 맞는 것은?",["매핑 → 클램프 → 도킹","클램프 → 도킹 → 래치 해제·흡착 → 도어 후퇴·하강 → 매핑","도어 하강 → 클램프 → 도킹","벤트 → 배기 → 클램프"],1,"고정·밀착·잠금 해제·개방·확인 순입니다."],
+ ["중급","공정 챔버 압력을 조절하는 부품은?",["리프트핀","스로틀 밸브","석백 밸브","얼라이너"],1,"배기량을 조절해 압력을 맞춥니다."],
+ ["중급","석백 밸브의 역할은?",["가스 차단","토출 후 액을 되빨아 드립 방지","배기 조절","웨이퍼 정렬"],1,"감광액 방울이 떨어지는 것을 막습니다."],
+ ["중급","매엽 세정기에서 다단 컵의 역할은?",["웨이퍼 흡착","높이를 바꿔 약액별로 회수·분리","온도 측정","노즐 이동"],1,"약액 종류별로 드레인을 나눕니다."],
+ ["중급","CMP 헤드가 균일도를 맞추는 방법은?",["헤드 색을 바꾼다","멤브레인을 여러 영역으로 나눠 공기압을 다르게 준다","플래튼을 멈춘다","슬러리를 끊는다"],1,"첨단 장비는 3–7영역으로 알려져 있습니다."],
+ ["고급","진공 챔버에서 TPC가 먼저 볼 부품 조합은?",["ESC·RF 전원","슬릿밸브 구동 솔레노이드·가스박스 파일럿·리프트 구동","샤워헤드","터보 펌프 로터"],1,"챔버 내부 E, 외곽 구동·파일럿은 C입니다."],
+ ["고급","매엽 세정기에서 대당 수량을 추정하는 가장 좋은 질문은?",["회사 설립 연도","챔버당 약액 밸브 수 × 챔버 수","로봇 색상","바닥 면적"],1,"파일럿 솔레노이드 수요로 바로 연결됩니다."],
+ ["고급","로드포트 부품이 TPC에 유리한 이유는?",["공정 가스에 닿아서","표준화된 모듈이라 반송 모듈사를 통해 여러 장비로 확산","가격이 비싸서","진공 전용이라서"],1,"한 번 채택되면 파급력이 큽니다."],
+ ["고급","CMP 엔지니어가 균일도 문제를 말할 때 올바른 대응은?",["바로 교체를 권한다","멤브레인·링 마모인지 압력 제어인지 구분을 먼저 묻는다","가격부터 말한다","대화를 끝낸다"],1,"원인을 좁힌 뒤 사양을 확인합니다."],
+ ["고급","트랙 컵 승강·리프트핀에서 부품 제안 시 핵심 요구는?",["초고온 내성","저발진·충격 없는 부드러운 동작","방폭","수중 사용"],1,"파티클과 웨이퍼 충격이 품질에 직결됩니다."],
+];
+const qz=document.getElementById("qz");
+qz.innerHTML=Q.map((q,i)=>`<div class="qz" data-i="${i}"><p class="q"><i>Q${String(i+1).padStart(2,"0")} · ${q[0]}</i>${q[1]}</p><div class="opts">${q[2].map((o,j)=>`<label for="q${i}o${j}"><input type="radio" name="q${i}" id="q${i}o${j}" value="${j}">${"ABCD"[j]}. ${o}</label>`).join("")}</div><p class="exp" hidden>정답 ${"ABCD"[q[3]]} — ${q[4]}</p></div>`).join("");
+const sc=document.getElementById("qscore");
+qz.addEventListener("change",()=>{sc.textContent=`${Q.filter((_,i)=>qz.querySelector(`input[name=q${i}]:checked`)).length} / 15 선택`;});
+document.getElementById("qgrade").addEventListener("click",()=>{
+  let ok=0,lv={초급:0,중급:0,고급:0};
+  Q.forEach((q,i)=>{const b=qz.querySelector(`[data-i="${i}"]`),s=b.querySelector("input:checked");
+    b.querySelectorAll("label").forEach((l,j)=>{l.classList.remove("right","wrong");if(j===q[3])l.classList.add("right");});
+    if(s){if(+s.value===q[3]){ok++;lv[q[0]]++;}else s.parentElement.classList.add("wrong");}
+    b.querySelector(".exp").hidden=false;});
+  sc.textContent=`${ok} / 15 정답 · 초급 ${lv.초급}/5 · 중급 ${lv.중급}/5 · 고급 ${lv.고급}/5`;
+});
+document.getElementById("qreset").addEventListener("click",()=>{qz.querySelectorAll("input").forEach(x=>x.checked=false);qz.querySelectorAll("label").forEach(l=>l.classList.remove("right","wrong"));qz.querySelectorAll(".exp").forEach(e=>e.hidden=true);sc.textContent="0 / 15 선택";});
+
+const T=[
+ ["T1","로드포트 번호 맞히기",20,"장비 1 그림을 보고 P1·P2·P3·M1·M2·V1·S2가 각각 무엇인지 쓰고, 이 중 TPC가 가장 먼저 제안할 두 곳과 이유를 쓰세요.",["7개 부품 명칭 정확 (클램프, 래치키, N₂ 퍼지, 도킹, 도어 승강, 도어 흡착, 매핑) (10점)","첫 제안 2곳(클램프 실린더 B + 흡착·퍼지 등 C) (5점)","표준 모듈·확산 논리 (5점)"]],
+ ["T2","세정기 대당 수량 추정",20,"매엽 세정기 한 대에 챔버가 12개, 챔버마다 공압 구동 약액 밸브가 20개 있다고 들었습니다. 파일럿 솔레노이드 수요를 추정하고, 제안 전에 꼭 확인할 조건 3가지를 쓰세요.",["12 × 20 = 240개 수준 추정 + 추정임을 명시 (6점)","확인 조건: 약액 분위기·재질, 매니폴드 스테이션·배선 방식, 응답 시간·수명 (9점)","밸브 본체(D)와 파일럿(C) 구분 (5점)"]],
+ ["T3","CMP MRO 대화",20,"CMP 설비 엔지니어가 \"요즘 헤드 압력이 가끔 흔들린다\"고 합니다. 원인 후보를 구조로 설명하고, TPC 제안까지의 대화 흐름을 쓰세요.",["원인 후보: 멤브레인 파손·리테이닝 링 마모·영역 압력 제어기 (8점)","사양 확인(반복 정밀도·응답 시간) 후 제안, 단정 금지 (6점)","변경 통제 인정 + 저위험 부위 샘플 평가 제안 (6점)"]],
+];
+document.getElementById("tests").innerHTML=T.map(t=>`<div class="tq"><div class="hd"><b>${t[0]} · ${t[1]}</b><span class="pt">${t[2]}점</span></div><p class="scene">${t[3]}</p><label class="muted" for="ans-${t[0]}" style="font-size:12.5px">나의 답</label><textarea id="ans-${t[0]}" placeholder="여기에 답을 쓰세요"></textarea><details><summary>채점 기준 보기</summary><div class="inner"><ul>${t[4].map(r=>`<li>${r}</li>`).join("")}</ul></div></details></div>`).join("");
+document.getElementById("collect").addEventListener("click",async()=>{
+  const txt="채점 요청: 반도체 M5 현장 테스트\n\n"+T.map(t=>`${t[0]} ${t[1]} (${t[2]}점)\n${(document.getElementById("ans-"+t[0]).value||"(미작성)").trim()}`).join("\n\n");
+  const out=document.getElementById("out");out.hidden=false;out.textContent=txt;
+  try{await navigator.clipboard.writeText(txt);out.textContent="✓ 클립보드에 복사했습니다. 대화창에 붙여 넣으세요.\n\n"+txt;}catch(e){out.textContent="아래 내용을 선택해 복사한 뒤 대화창에 붙여 넣으세요.\n\n"+txt;}
+});
+})();
+</script>
+
+<!--tpc-theme--><style id="tpc-theme">:root{--code:"M5";--ind-name:"반도체";--ind-l:#3A45A8;--ind-ls:#E7E9F8;--ind-lk:#2E3890;--ind-d:#A3ADF4;--ind-ds:#1E2246;--i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='M12 16v-4' /%3E %3Cpath d='M12 8h.01' /%3E %3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m16 9-5.5 5.5L8 12' /%3E %3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m15 9-6 6' /%3E %3Cpath d='m9 9 6 6' /%3E %3C/svg%3E");--i-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Cpath d='M5 12h14' /%3E %3Cpath d='m12 5 7 7-7 7' /%3E %3C/svg%3E")}
+/* ===== TPC 아카데미 테마 v3 — 카탈로그·조립도면 문법 =====
+   토큰 한 벌, 글꼴 한 계열(Pretendard), 도면 표제란 머리말.
+   페이지별 스타일 위에 덮어쓰는 마지막 층. */
+:root:root{
+  --ground:#EEF1F3; --surface:#FFFFFF; --sunk:#E5E9EC; --ink:#1D242B; --muted:#56616C; --line:#CDD4DA; --line-soft:#E1E6EA;
+  --tpc:#A35200; --tpc-soft:#FCEEE1; --tpc-line:#E9B98C;
+  --ind:var(--ind-l); --ind-soft:var(--ind-ls); --ind-ink:var(--ind-lk);
+  --accent:var(--ind); --accent-soft:var(--ind-soft);
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#9A6400; --gD:#9A4B2C; --gE:#6F7470;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans); --mono:var(--sans);
+  --r-s:4px; --r-m:8px; --r-l:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
+  --t-xs:12px; --t-s:13.5px; --t-b:16px; --t-l:18px; --t-h3:20px; --t-h2:clamp(23px,2.3vw,27px); --t-h1:clamp(34px,4.4vw,48px);
+  --measure:68ch;
+  --shadow:0 1px 2px rgba(29,36,43,.06),0 2px 8px rgba(29,36,43,.04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--ind) 35%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#12161A; --surface:#1A1F24; --sunk:#232A30; --ink:#E6EAED; --muted:#9BA6B0; --line:#313A42; --line-soft:#262E35;
+    --tpc:#F2A35A; --tpc-soft:#33230F; --tpc-line:#6B4A26;
+    --ind:var(--ind-d); --ind-soft:var(--ind-ds); --ind-ink:var(--ind-d);
+    --accent:var(--ind); --accent-soft:var(--ind-soft);
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --shadow:none;
+  }
+}
+
+/* ---------- base ---------- */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:1.75;
+  padding-left:clamp(22px,4vw,48px);font-kerning:normal;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:5px;background:var(--ind);z-index:50}
+::selection{background:color-mix(in srgb,var(--ind) 22%,transparent)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-s)}
+a{color:var(--ind-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+b,strong{font-weight:650}
+table,.kv,.score,.calcout,.calc input,.tblock,.num,.g,td.mono,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--sans);font-weight:600;letter-spacing:0}
+code{font-family:var(--sans);font-weight:600}
+
+/* type scale (1.25) — 한 계열, 굵기로 위계 */
+h1,h2,h3,h4,h5{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+h1{font-size:var(--t-h1);font-weight:750;line-height:1.18;letter-spacing:-.028em}
+h2{font-size:var(--t-h2);font-weight:700;line-height:1.32;letter-spacing:-.02em}
+h3{font-size:var(--t-h3);font-weight:680;line-height:1.4;letter-spacing:-.012em}
+h4{font-size:15px;font-weight:680;letter-spacing:-.005em}
+p,li{text-wrap:pretty}
+.eyebrow{font-family:var(--sans);font-size:var(--t-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.lede{font-size:var(--t-l);line-height:1.72;color:var(--ink);max-width:var(--measure);font-weight:420}
+.prose,.why{max-width:var(--measure)}
+p.prose{display:block}
+.muted{color:var(--muted)}
+.src{font-size:var(--t-xs);color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{max-width:1200px;gap:56px}
+main{gap:var(--sp-8)}
+section{gap:var(--sp-5)}
+main>section+section{border-top:1px solid var(--line);padding-top:var(--sp-6)}
+
+/* ---------- index tab (TOC) ---------- */
+nav.toc{padding-top:4px;font-size:13.5px}
+nav.toc::before{content:var(--code);display:block;font:750 clamp(44px,4.6vw,60px)/.9 var(--sans);letter-spacing:-.045em;color:var(--ind);margin:0 0 6px}
+nav.toc::after{content:var(--ind-name);order:-1;display:block;font-size:13px;font-weight:650;color:var(--ink);margin:0 0 12px;padding-bottom:12px;border-bottom:2px solid var(--ind)}
+@media (min-width:901px){nav.toc{display:flex;flex-direction:column}}
+nav.toc::before{order:-2}
+nav.toc .grp{font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);margin:18px 0 4px}
+nav.toc a{display:flex;gap:8px;border-radius:0;border-left:2px solid var(--line-soft);padding:5px 10px;margin-left:0;color:var(--muted);text-decoration:none;line-height:1.45;transition:color .15s,border-color .15s}
+nav.toc a span{flex:none;min-width:1.6em;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+nav.toc a span:empty{display:none}
+nav.toc a:hover{background:transparent;color:var(--ink);border-left-color:var(--muted)}
+nav.toc a.on{color:var(--ink);border-left-color:var(--ind);font-weight:650}
+nav.toc a.on span{color:var(--ind-ink)}
+
+/* ---------- header + 표제란 ---------- */
+header.top{gap:var(--sp-4);padding-bottom:var(--sp-2)}
+header.top h1{max-width:22ch}
+.tblock{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);width:fit-content;max-width:100%}
+.tblock div{flex:0 1 auto;min-width:88px;padding:9px 28px 10px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.tblock div:first-child{border-left:0;padding-left:0;flex:0 0 auto}
+.tblock dt{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.tblock dd{margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.tblock .code dd{font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--ind);line-height:1.1}
+.tblock .code dd small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .tblock{animation:tb-rule .7s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div{animation:tb-cell .5s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div:nth-child(2){animation-delay:.06s}.tblock div:nth-child(3){animation-delay:.12s}
+  .tblock div:nth-child(4){animation-delay:.18s}.tblock div:nth-child(5){animation-delay:.24s}.tblock div:nth-child(n+6){animation-delay:.3s}
+}
+@keyframes tb-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tb-cell{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 난이도 단계 (L1–L5 는 실제 순서) */
+.ladder{gap:0;margin-top:2px;display:flex;flex-wrap:wrap;counter-reset:none}
+.ladder div{position:relative;background:transparent;border:0;border-radius:0!important;margin:0;padding:12px 18px 2px 0;font-size:13px;color:var(--ink);line-height:1.4;min-width:96px;flex:0 1 auto}
+.ladder div::before{content:"";position:absolute;left:0;right:6px;top:0;height:3px;border-radius:2px;background:var(--ind)}
+.ladder b{display:block;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ind-ink);margin-bottom:1px}
+
+/* 학습 목표 */
+.goals{display:flex;flex-direction:column;gap:6px;max-width:var(--measure)}
+.goals p{margin:0;font-size:13px;font-weight:650;color:var(--muted)}
+.goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{position:relative;padding-left:28px;font-size:15px;line-height:1.6}
+.goals li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;background:var(--ind);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+
+/* 읽기 주의 — 정보 아이콘, 테두리 없음 */
+.notice{position:relative;font-size:13.5px;line-height:1.7;color:var(--muted);background:transparent;border:0;padding:0 0 0 26px;max-width:var(--measure)}
+.notice::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:var(--muted);-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+header>.note{font-size:13.5px;color:var(--muted)}
+
+/* 모듈 안 바로가기 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:5px 14px 5px 10px;font-size:13.5px;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.chips a:hover{border-color:var(--ind);background:var(--ind-soft)}
+.chips a b{font-weight:700;color:var(--ind-ink);margin-right:6px}
+
+/* 원 번호(그림·계산기 순서 참조) */
+.ring{display:inline-grid;place-items:center;width:17px;height:17px;border:1.4px solid currentColor;border-radius:50%;font-size:10.5px;font-weight:750;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;vertical-align:1px}
+nav.toc a span .ring{width:16px;height:16px;font-size:10px}
+.callout i.ring{width:20px;height:20px;font-size:11.5px;flex:none}
+
+/* ---------- section head ---------- */
+.sh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-4);row-gap:4px}
+.sh>h2,.sh>.eqhead{order:1;flex:1 1 420px;min-width:0;margin:0}
+.sh>.row{order:2;flex:0 0 auto;gap:8px}
+.sh>*:not(h2):not(.row):not(.eqhead){order:3;flex:1 1 100%}
+.sh .num,.num{font-family:var(--sans);font-size:12px;font-weight:650;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;letter-spacing:0;display:inline-block}
+.sh .num:empty{display:none}
+.lv{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);border:1px solid var(--line);color:var(--muted);padding:0 7px;background:var(--surface)}
+.sh p.muted{font-size:15px;max-width:var(--measure)}
+.eqhead .one{color:var(--muted);font-size:15px}
+h2+p,h3+p{margin-top:0}
+
+/* ---------- explanatory blocks ---------- */
+.why{background:color-mix(in srgb,var(--ind) 5%,var(--surface));border:0;border-left:3px solid var(--ind);border-radius:0 var(--r-m) var(--r-m) 0;padding:14px 20px;font-size:15px;gap:8px}
+.why b{color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;box-shadow:var(--shadow)}
+.box h4{font-family:var(--sans);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:6px}
+.box.tech h4,.box.easy h4{color:var(--ind-ink)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc-line);box-shadow:none}
+.box.sales h4{color:var(--tpc)}
+.analogy{border-radius:var(--r-m)}
+.pair{gap:var(--sp-4)}
+
+/* ---------- figures ---------- */
+.fig{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);padding:20px;box-shadow:var(--shadow)}
+.fig svg text{font-family:var(--sans)}
+figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+figcaption .kind{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);background:var(--sunk);border:0;padding:1px 7px;color:var(--muted);text-transform:none;letter-spacing:0}
+.legend,.legend2{font-size:12.5px;color:var(--muted);gap:16px;flex-wrap:wrap}
+
+/* ---------- tables ---------- */
+.tw{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);overflow:auto;
+  background-image:linear-gradient(to right,var(--surface) 30%,transparent),linear-gradient(to left,var(--surface) 30%,transparent),
+  radial-gradient(farthest-side at 0 50%,rgba(29,36,43,.14),transparent),radial-gradient(farthest-side at 100% 50%,rgba(29,36,43,.14),transparent);
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:40px 100%,40px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+table{font-size:14.5px;border-collapse:collapse}
+thead th{background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--ink);white-space:nowrap;text-align:left}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ind) 4%,transparent)}
+td.nw{white-space:nowrap}
+td.mono{color:var(--muted)}
+
+/* ---------- badges: 판정·확인·추정 ---------- */
+.g{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:11.5px;font-weight:750;line-height:19px;min-width:20px;padding:0 6px;border-radius:var(--r-s);text-align:center;color:#fff;letter-spacing:0;vertical-align:1px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g:not([class*="2"]){color:#12161A}}
+.gA2,.gB2,.gC2,.gD2,.gE2{background:transparent!important;border:1.5px solid currentColor;line-height:16px;padding:0 6px}
+.gA2{color:var(--gA)}.gB2{color:var(--gB)}.gC2{color:var(--gC)}.gD2{color:var(--gD)}.gE2{color:var(--gE)}
+.chk,.est{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;line-height:17px;border-radius:var(--r-s);padding:0 6px;background:transparent;color:var(--muted);vertical-align:1px;letter-spacing:0}
+.chk{border:1px dashed var(--muted)}
+.est{border:0;background:var(--sunk);line-height:18px}
+.tag{border-radius:var(--r-s);font-family:var(--sans);font-weight:700}
+.env{font-family:var(--sans);border-radius:var(--r-s);font-weight:600}
+
+/* ---------- cards, terms, questions ---------- */
+.cards{gap:var(--sp-3)}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px}
+.term b{font-size:15.5px;font-weight:700}
+.term .en{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}
+.kv div{border-radius:var(--r-m);border-color:var(--line);background:var(--surface)}
+.kv b{font-family:var(--sans);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.qlist{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.qlist li{padding:12px 18px;font-size:15px;border-bottom-color:var(--line-soft)}
+.qlist li::before{font-family:var(--sans);font-weight:700;color:var(--ind-ink);font-variant-numeric:tabular-nums}
+
+/* 면담 롤플레이 — 대화록 */
+.rp{gap:10px}
+.say{font-size:15px}
+.say .who{font-family:var(--sans);font-size:12.5px;font-weight:650;color:var(--muted)}
+.say p{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m) var(--r-m) var(--r-m) 2px;padding:10px 14px;margin:0}
+.say.tpc p{background:var(--tpc-soft);border-color:var(--tpc-line);border-radius:var(--r-m) var(--r-m) 2px var(--r-m)}
+.say.tpc .who{color:var(--tpc)}
+.say .note{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- 21항목 ---------- */
+.eqc{border-radius:var(--r-l);border:1px solid var(--line);border-top:3px solid var(--ind);background:var(--surface);box-shadow:var(--shadow);padding:22px 24px}
+.eqc>.hd h3{font-size:var(--t-h3)}
+.eqc>.hd h3 .num{color:var(--ind-ink);font-weight:750;margin-right:6px}
+.t21{border-radius:var(--r-m)}
+div.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border:0;border-radius:0;overflow:visible}
+div.t21>div{border-right:0!important;border-bottom:1px solid var(--line-soft);grid-template-columns:34px 100px 1fr}
+div.t21>div b{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--muted);padding-left:0}
+div.t21>div.hl{background:transparent}
+div.t21>div.hl b,div.t21>div.hl span{color:var(--tpc)}
+div.t21>div.hl p{box-shadow:inset 3px 0 0 var(--tpc);padding-left:12px}
+div.t21>h5.band{grid-column:1/-1;margin:18px 0 2px;font-size:12.5px;font-weight:700;color:var(--ind-ink);display:flex;align-items:center;gap:10px}
+div.t21>h5.band:first-child{margin-top:4px}
+div.t21>h5.band::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:760px){div.t21{grid-template-columns:1fr}div.t21>div{grid-template-columns:30px 84px 1fr}}
+.callout div{border-radius:var(--r-m);background:var(--sunk)}
+.callout i{font-style:normal;color:var(--ind-ink);font-weight:700}
+details{border-radius:var(--r-m);border-color:var(--line)}
+details summary{color:var(--ind-ink);font-weight:650;cursor:pointer}
+
+/* ---------- calculators ---------- */
+.calc{gap:var(--sp-3)}
+.calc label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.calc input,.calc select{font-family:var(--sans);font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.calc input:hover{border-color:var(--muted)}
+.calc input:focus{outline:none;border-color:var(--ind);box-shadow:var(--focus)}
+.calcout{font-family:var(--sans);font-size:14.5px;background:var(--sunk);border:0;border-left:3px solid var(--ink);border-radius:0 var(--r-m) var(--r-m) 0;padding:12px 16px}
+.calcout b{color:var(--ink);font-size:17px;font-weight:750}
+
+/* ---------- quiz ---------- */
+.quiz{gap:var(--sp-3)}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
+.qz .q{font-size:15.5px;font-weight:600;line-height:1.6}
+.qz .q i{font-style:normal;font-family:var(--sans);font-weight:700;color:var(--ind-ink);margin-right:10px;font-variant-numeric:tabular-nums}
+.opts{gap:4px}
+.opts label{border-radius:var(--r-m);border:1px solid transparent;padding:8px 12px;transition:background .12s,border-color .12s;cursor:pointer}
+.opts label:hover{background:var(--sunk)}
+.opts label:has(input:checked){border-color:var(--ind);background:var(--ind-soft)}
+.opts input{accent-color:var(--ind)}
+.opts label.right,.opts label.right:has(input:checked){border-color:var(--gA);background:color-mix(in srgb,var(--gA) 10%,var(--surface))}
+.opts label.wrong,.opts label.wrong:has(input:checked){border-color:var(--gD);background:color-mix(in srgb,var(--gD) 9%,var(--surface))}
+.opts label.right::after,.opts label.wrong::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;align-self:center}
+.opts label.right::after{background:var(--gA);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+.opts label.wrong::after{background:var(--gD);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+.exp{font-size:14px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:6px}
+.qbar{border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:0 -4px 16px rgba(29,36,43,.06)}
+.score{font-weight:650}
+button.btn{font-family:var(--sans);font-weight:650;border-radius:var(--r-m);background:var(--ink);color:var(--surface);border:1px solid var(--ink);padding:8px 16px;transition:background .15s,transform .1s;cursor:pointer}
+button.btn:hover{background:color-mix(in srgb,var(--ink) 85%,var(--ind))}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- next & sources ---------- */
+.next{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--ind);border-radius:var(--r-l);padding:22px 26px;box-shadow:var(--shadow)}
+.next .eyebrow{color:var(--muted)!important;opacity:1}
+.next p{opacity:1;color:var(--muted)}
+.next code{font-family:var(--sans);font-size:22px;font-weight:780;letter-spacing:-.03em;background:transparent;color:var(--ind);padding:0;border-radius:0}
+.next a{color:var(--ind-ink)}
+.sources{font-size:13px;line-height:1.65;color:var(--muted)}
+.sources li{padding:3px 0}
+.sources a{color:var(--muted)}
+.sources a:hover{color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body{padding-left:18px;padding-right:16px;font-size:15.5px}
+  nav.toc{display:none!important}
+  header.top::before{content:var(--ind-name);order:-1;font-size:13px;font-weight:650;color:var(--ind-ink)}
+  header.top{display:flex;flex-direction:column}
+  main{gap:56px}
+  main>section+section{padding-top:var(--sp-5)}
+  .tblock div{min-width:0;flex:1 1 40%;padding:8px 12px 9px 0;border-left:0}
+  .tblock div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .tblock .code{flex-basis:100%!important}
+  .pair{grid-template-columns:1fr}
+  .eqc{padding:18px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* ---------- print: A4 handout ---------- */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body::before,nav.toc,.qbar,.next,.chips,button,#quizBox,#check,.copyout{display:none!important}
+  body{background:#fff;color:#111;padding:0;font-size:10.5pt;line-height:1.6}
+  .layout{display:block;max-width:none}
+  main{gap:20pt}
+  main>section+section{border-top:.5pt solid #999;padding-top:12pt}
+  header.top::before{content:var(--code);font:780 36pt/.9 var(--sans);color:var(--ind)}
+  .tblock{animation:none}.tblock div{animation:none}
+  .fig,table,.why,.box,.eqc,.term,figure,.say,.qz{break-inside:avoid}
+  h2,h3,h5{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .tw,.fig,.box,.eqc,.qlist,.next{box-shadow:none!important;border-color:#bbb;background-image:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><script>(function(){
+  var toc=document.querySelector('nav.toc');
+  if(toc&&'IntersectionObserver' in window){
+    var links=[].slice.call(toc.querySelectorAll('a[href^="#"]')),map={};
+    links.forEach(function(a){var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&document.getElementById(id);if(el)map[id]=a;});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&map[e.target.id]){links.forEach(function(l){l.classList.remove('on')});map[e.target.id].classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){io.observe(document.getElementById(id));});
+  }
+  window.addEventListener('beforeprint',function(){[].forEach.call(document.querySelectorAll('details:not([open])'),function(d){d.setAttribute('open','');d.dataset.po='1';});});
+  window.addEventListener('afterprint',function(){[].forEach.call(document.querySelectorAll('details[data-po]'),function(d){d.removeAttribute('open');delete d.dataset.po;});});
+})();
+</script><!--/tpc-theme--><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body></html>

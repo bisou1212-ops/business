@@ -1,0 +1,1084 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><!--tpc-font--><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><!--/tpc-font--></head><body>
+<title>반도체 영업전략·현장 문제</title>
+
+
+<style>
+:root{
+  --ground:#EDF0EE; --surface:#F9FAF9; --sunk:#E2E7E4; --ink:#16201D; --muted:#5C6A65; --line:#CAD3CF;
+  --accent:#0B6770; --accent-soft:#D5E7E8; --tpc:#9A6200; --tpc-soft:#F5E9D2;
+  --P:#2F6FA8; --V:#7A4FA0; --M:#0B6770; --R:#A5502E;
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#A36A00; --gD:#9A4B2C; --gE:#7B7F7D;
+  --ok:#1F7A45; --bad:#B03A2E;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+    --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+    --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --ok:#5CC08A; --bad:#EE7B6E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+  --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+  --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+  --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+  --ok:#5CC08A; --bad:#EE7B6E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;margin:0;padding-inline:clamp(16px,3.5vw,40px);padding-block:28px 80px}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-0.02em}
+h2{font-size:24px;font-weight:700;letter-spacing:-0.01em}
+h3{font-size:17px;font-weight:600}
+h4{font-size:14px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:3px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b,strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+
+/* toc */
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+nav.toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+nav.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:24px 1fr;padding:3px 6px;border-radius:3px;line-height:1.45}
+nav.toc a span{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:1px}
+nav.toc a:hover{background:var(--sunk)}
+main{display:flex;flex-direction:column;gap:64px;min-width:0}
+
+/* header */
+header.top{display:flex;flex-direction:column;gap:14px}
+.lede{max-width:66ch;color:var(--muted)}
+.ladder{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.ladder div{padding:6px 12px;border:1px solid var(--line);margin-left:-1px;background:var(--surface);font-size:12.5px;display:flex;flex-direction:column;line-height:1.35}
+.ladder div:first-child{margin-left:0;border-radius:3px 0 0 3px}
+.ladder div:last-child{border-radius:0 3px 3px 0}
+.ladder b{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.goal div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:14px}
+.goal div b{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.notice{font-size:13px;color:var(--muted);border-left:2px solid var(--tpc);padding:2px 0 2px 12px;max-width:80ch}
+
+/* section */
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:20px}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.lv{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--muted)}
+.prose{max-width:70ch;display:flex;flex-direction:column;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.box h4{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.box.easy h4{color:var(--gA)}
+.box.tech h4{color:var(--accent)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc)}
+.box.sales h4{color:var(--tpc)}
+.box p,.box li{font-size:14.5px}
+.analogy{font-size:14.5px;padding:10px 14px;background:var(--sunk);border-radius:4px}
+.analogy b{color:var(--accent)}
+
+/* figure */
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+figcaption{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+figcaption .kind{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t-m{fill:var(--muted)}
+svg .t-a{fill:var(--accent)}
+svg .t-tpc{fill:var(--tpc)}
+svg .mono{font-family:var(--mono)}
+
+/* photo links */
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.photo{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:4px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:13.5px}
+.photo:hover{border-style:solid;border-color:var(--accent)}
+.photo .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.photo .s{font-size:12px;color:var(--muted)}
+
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:500;color:var(--muted);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nw{white-space:nowrap}
+.g{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:var(--surface);line-height:18px;min-width:18px;text-align:center}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+.chk{font-family:var(--mono);font-size:11px;color:var(--gC);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.est{font-family:var(--mono);font-size:11px;color:var(--V);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.src{font-size:12px;color:var(--muted)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;color:var(--surface);vertical-align:1px}
+.tP{background:var(--P)}.tV{background:var(--V)}.tM{background:var(--M)}.tR{background:var(--R)}
+
+/* flow chart */
+.flow{display:grid;grid-template-columns:repeat(6,minmax(140px,1fr));gap:0;min-width:880px}
+.stage{display:flex;flex-direction:column;border-right:1px dashed var(--line);padding:0 8px}
+.stage:last-child{border-right:0}
+.stage .hd{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;border-radius:3px;background:var(--sunk);margin-bottom:10px;position:relative}
+.stage .hd::after{content:"";position:absolute;right:-17px;top:50%;width:0;height:0;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%);z-index:1}
+.stage:last-child .hd::after{display:none}
+.stage .hd b{font-size:15px}
+.stage .hd span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage.fab .hd{background:var(--accent);color:var(--surface)}
+.stage.fab .hd span{color:var(--accent-soft)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.steps li{margin:0;padding:4px 8px;border-left:2px solid var(--line)}
+.stage.fab .steps li{border-left-color:var(--accent)}
+.loop{font-family:var(--mono);font-size:11px;color:var(--accent);padding:4px 8px}
+.meta{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+.meta div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.meta .tp{color:var(--tpc)}
+
+/* lists at end */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:13.5px}
+.term b{display:block;font-size:14.5px}
+.term .en{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.deep{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:grid;grid-template-columns:130px 1fr;gap:6px 16px;font-size:14px}
+.deep .t{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.deep .t b{font-size:17px}
+.deep dt{color:var(--muted);font-size:12.5px;padding-top:2px}
+.deep dd{margin:0}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.qlist li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;margin:0}
+.qlist li:last-child{border-bottom:0}
+.qlist li::before{content:counter(q,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.qlist li small{display:block;color:var(--muted);font-size:12.5px}
+
+/* role play */
+.rp{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.say{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:14.5px}
+.say .who{font-size:12px;font-family:var(--mono);color:var(--muted);padding-top:3px}
+.say.tpc .who{color:var(--tpc)}
+.say .note{grid-column:2;font-size:12.5px;color:var(--accent);margin-top:-4px}
+
+/* quiz */
+.quiz{display:flex;flex-direction:column;gap:12px}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.qz .q{font-weight:600;font-size:14.5px}
+.qz .q i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:3px}
+.opts input{margin-top:5px;accent-color:var(--accent)}
+.opts label.right{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts label.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.exp{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.qbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:4px;padding:10px 14px}
+button.btn{font:inherit;font-size:14px;font-weight:600;background:var(--ink);color:var(--ground);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.score{font-family:var(--mono);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .inner{font-size:14px;display:flex;flex-direction:column;gap:6px}
+
+/* test */
+.test{display:flex;flex-direction:column;gap:14px}
+.tq{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tq .hd b{font-size:15px}
+.tq .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tq .scene{font-size:14px;background:var(--sunk);border-radius:3px;padding:10px 12px}
+.tq textarea{font:inherit;font-size:14px;width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);resize:vertical}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
+.grade div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--surface)}
+.grade b{font-family:var(--mono);display:block}
+.copyout{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border-radius:4px;padding:12px;max-height:260px;overflow:auto}
+
+.next{background:var(--ink);color:var(--ground);border-radius:4px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.next code{font-family:var(--mono);font-size:18px;font-weight:600}
+.next p{font-size:14px;opacity:.85;max-width:58ch}
+.sources{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.sources li{word-break:break-all}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;max-height:none;display:none}
+  .goal,.pair,.grade{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .deep{grid-template-columns:1fr}
+  .say{grid-template-columns:1fr;gap:0}
+  .say .note{grid-column:1}
+}
+</style>
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips a{font-size:13.5px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 14px}
+.chips a:hover{border-color:var(--accent)}
+.chips a b{font-family:var(--mono);font-size:11px;color:var(--accent);margin-right:6px}
+svg .lb{font-size:11.5px}
+.gA2{display:inline-flex;align-items:center;font-family:var(--mono);font-size:10.5px;font-weight:700;border:1.5px dashed var(--gA);color:var(--gA);border-radius:3px;padding:0 5px;line-height:17px;white-space:nowrap}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.seg .card{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.seg .card h4{font-size:15px}
+.seg .card dl{margin:0;display:grid;grid-template-columns:62px 1fr;gap:5px 8px;font-size:13px}
+.seg .card dt{font-family:var(--mono);font-size:10.5px;color:var(--muted);padding-top:2px}
+.seg .card dd{margin:0}
+.seg .card .no{color:var(--gD)}
+.qfilter{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
+.qfilter button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+.qfilter button[aria-pressed="true"]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.qb td:first-child{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.qb td:nth-child(2){white-space:nowrap}
+.stage{font-family:var(--mono);font-size:10.5px;border:1px solid var(--accent);color:var(--accent);border-radius:2px;padding:0 5px}
+.case{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.case h4{font-size:15px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.case h4 span{font-family:var(--mono);font-size:10.5px;color:var(--muted);font-weight:400}
+.case .cflow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.case .cflow div{background:var(--ground);border-radius:4px;padding:8px 10px;font-size:13px}
+.case .cflow b{display:block;font-family:var(--mono);font-size:10.5px;color:var(--accent);margin-bottom:3px}
+.case .lesson{font-size:13px;border-left:3px solid var(--tpc);padding:4px 10px;background:var(--tpc-soft);border-radius:0 4px 4px 0}
+.plan td:first-child{font-family:var(--mono);font-size:12px;white-space:nowrap;color:var(--accent);font-weight:600}
+.acct td:first-child{font-weight:600;white-space:nowrap;width:150px}
+.acct td.blank{background:var(--ground);border:1px dashed var(--line)}
+@media (max-width:1000px){.seg{grid-template-columns:1fr 1fr}.case .cflow{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.seg,.case .cflow{grid-template-columns:1fr}}
+</style>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="grp">START</div>
+  <a href="#recap"><span></span>M0–M9 → M10</a>
+  <div class="grp">25 · 26</div>
+  <a href="#points"><span>25</span>고객 유형별 영업 포인트</a>
+  <a href="#grade"><span>25</span>등급별 행동 규칙</a>
+  <a href="#qbank"><span>26</span>질문 뱅크 (단계별)</a>
+  <div class="grp">27 · 28</div>
+  <a href="#trouble"><span>27</span>현장 문제 진단 순서</a>
+  <a href="#ptable"><span>27</span>증상별 원인·부품표</a>
+  <a href="#cases"><span>28</span>문제 해결 사례 (교육용)</a>
+  <div class="grp">30 · 전략</div>
+  <a href="#funnel"><span>30</span>영업 깔때기 · KPI</a>
+  <a href="#plan90"><span>30</span>90일 영업 계획</a>
+  <a href="#acct"><span>30</span>고객 계획서 양식</a>
+  <div class="grp">정리</div>
+  <a href="#w1"><span></span>핵심 정리 · 용어</a>
+  <a href="#w2"><span></span>장비 · 부품 · TPC</a>
+  <a href="#w3"><span></span>질문 · Role Play</a>
+  <a href="#quiz"><span></span>퀴즈 15문항</a>
+  <a href="#test"><span></span>현장 테스트</a>
+  <a href="#refs"><span></span>출처</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>반도체 영업 포인트 · 현장 문제 · TPC 영업전략</h1>
+  <p class="lede">M0–M9에서 쌓은 지식을 <b>현장에서 쓰는 도구</b>로 바꿉니다. 고객 유형별 메시지, 단계별 질문, 고장 진단 순서, 사례 구조, 그리고 다음 90일의 영업 계획까지 한 페이지에 모았습니다.</p>
+  <dl class="tblock" aria-label="모듈 정보"><div class="code"><dt>모듈</dt><dd>M10<small>11 / 12</small></dd></div><div><dt>과정</dt><dd>STEP 1 · 반도체</dd></div><div><dt>교육체계</dt><dd>25–28 · 30</dd></div><div><dt>난이도</dt><dd>L3–L5</dd></div></dl>
+  <div class="ladder" aria-label="이번 모듈 난이도">
+    <div><b>L3</b>고객 유형</div><div><b>L4</b>질문 뱅크</div><div><b>L4</b>고장 진단</div><div><b>L5</b>영업전략</div><div><b>L5</b>현장 테스트</div>
+  </div>
+  <div class="goals"><p>이 모듈을 마치면</p><ul><li>장비사·칩메이커·OSAT·FA 제작사에게 각각 다른 첫 문장을 말할 수 있다</li><li>"공압이 이상하다"는 말을 듣고 공기 → 밸브 → 배관 → 액추에이터 → 부하 순서로 원인을 좁힐 수 있다</li><li>담당 고객마다 90일 계획과 깔때기 KPI를 세울 수 있다</li></ul></div>
+  <p class="notice">고장 원인은 공개된 일반 문제해결 자료 기준이며, 장비별 실제 원인은 <span class="chk">현장 확인</span>이 필요합니다. 28번 <b>문제 해결 사례는 교육용 가상 사례</b>로, 실제 고객·수치가 아닙니다. 영업 목표 수치는 모두 <span class="est">추정</span>·예시입니다.</p>
+  <div class="chips">
+    <a href="#points"><b>25</b>영업 포인트</a><a href="#qbank"><b>26</b>질문 뱅크</a><a href="#trouble"><b>27</b>현장 문제</a><a href="#cases"><b>28</b>사례</a><a href="#plan90"><b>30</b>90일 계획</a><a href="#acct"><b>30</b>계획서 양식</a>
+  </div>
+</header>
+
+<section id="recap">
+  <div class="sh"><div class="row"><span class="num">RECAP</span><span class="lv">L1</span></div><h2>반도체 과정 한 줄 요약 (M0–M9)</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>모듈</th><th>핵심 한 줄</th><th>영업에서 쓰는 곳</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>M0–M2</b></td><td>반도체 = 웨이퍼 → 전공정 → 후공정 → 테스트, 메모리·HBM이 한국의 중심</td><td>대화의 공통 언어</td></tr>
+      <tr><td class="nw"><b>M3–M5</b></td><td>전공정 장비는 로드포트·EFEM·챔버·유틸리티로 나뉘고, 챔버 안은 E</td><td>피할 곳과 들어갈 곳 구분</td></tr>
+      <tr><td class="nw"><b>M6</b></td><td>후공정은 대기압 집기·옮기기·누르기 — 첫 제안 부위가 모두 B</td><td>가장 빠른 매출 영역</td></tr>
+      <tr><td class="nw"><b>M7</b></td><td>공압·진공·전동·로봇 체인, 선정 계산, 수량 추정</td><td>사양 대화·물량 파악</td></tr>
+      <tr><td class="nw"><b>M8</b></td><td>A 승격 4관문, TPC 시리즈 ↔ 경쟁 시리즈, 대체 7단계</td><td>제안서·비교표</td></tr>
+      <tr><td class="nw"><b>M9</b></td><td>장비사·고객·투자 일정, 중부권 사업장</td><td>누구를 언제 만날지</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="points">
+  <div class="sh"><div class="row"><span class="num">교육체계 25</span><span class="lv">L3–L4</span></div><h2>고객 유형별 영업 포인트</h2>
+  <p class="muted" style="max-width:72ch">같은 실린더라도 상대가 누구냐에 따라 "왜 TPC인가"의 답이 다릅니다.</p></div>
+  <div class="seg">
+    <div class="card"><h4>장비사 · 모듈사</h4><dl>
+      <dt>만나는 사람</dt><dd>기구설계, 구매, 품질</dd>
+      <dt>중요한 것</dt><dd>납기, 원가, 설계 자료(CAD), 기술 지원 속도</dd>
+      <dt>TPC 메시지</dt><dd>"같은 자리에 들어가는 치수 비교표와 납기를 드리겠습니다"</dd>
+      <dt>증거</dt><dd>치수 비교표, CAD, 샘플</dd>
+      <dt>시점</dt><dd>수주 공시 직후, 차기 모델 설계 개정</dd>
+      <dt class="no">피할 말</dt><dd class="no">"핵심부도 바꿀 수 있습니다"</dd></dl></div>
+    <div class="card"><h4>칩메이커 설비팀</h4><dl>
+      <dt>만나는 사람</dt><dd>설비기술·유지보수, MRO 구매</dd>
+      <dt>중요한 것</dt><dd>가동률, 알람 감소, 변경 통제 준수</dd>
+      <dt>TPC 메시지</dt><dd>"교체가 잦은 부위부터 한 대로 평가해 보시죠"</dd>
+      <dt>증거</dt><dd>교체 이력 분석, 수명 조건, 평가 계획</dd>
+      <dt>시점</dt><dd>PM 주기, 라인 램프업 후</dd>
+      <dt class="no">피할 말</dt><dd class="no">"승인 없이 바로 바꿔도 됩니다"</dd></dl></div>
+    <div class="card"><h4>OSAT</h4><dl>
+      <dt>만나는 사람</dt><dd>설비팀, 구매</dd>
+      <dt>중요한 것</dt><dd>핸들러 가동률, 소모품 단가, 재고</dd>
+      <dt>TPC 메시지</dt><dd>"노즐 수 × 대수로 연간 물량을 같이 잡고 재고를 맞춰 드리겠습니다"</dd>
+      <dt>증거</dt><dd>수량 추정표, 납기·재고 계획</dd>
+      <dt>시점</dt><dd>증설 발표, 신규 핸들러 도입</dd>
+      <dt class="no">피할 말</dt><dd class="no">"피커도 전부 됩니다" (전용품은 C)</dd></dl></div>
+    <div class="card"><h4>산단 FA·전용기 제작사</h4><dl>
+      <dt>만나는 사람</dt><dd>대표·설계자 (겸직 많음)</dd>
+      <dt>중요한 것</dt><dd>가격, 납기, 한 번에 사는 편의</dd>
+      <dt>TPC 메시지</dt><dd>"공압부터 직교·전동까지 한 번에 사양 잡아 드리겠습니다"</dd>
+      <dt>증거</dt><dd>표준 BOM 세트, 카탈로그</dd>
+      <dt>시점</dt><dd>상시 — 특화단지 지정 이후</dd>
+      <dt class="no">피할 말</dt><dd class="no">"반도체 인증 제품" (근거 없으면)</dd></dl></div>
+  </div>
+</section>
+
+<section id="grade">
+  <div class="sh"><div class="row"><span class="num">교육체계 25</span><span class="lv">L4</span></div><h2>등급별 행동 규칙 — 판정이 곧 다음 행동</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>판정</th><th>의미</th><th>이번 방문에서 할 일</th><th>가져갈 것</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><span class="g gA">A</span></td><td>4관문 통과 — 직접 적용 가능</td><td>견적·샘플·등록 절차 진행</td><td>견적서, 납기, 샘플</td></tr>
+      <tr><td class="nw"><span class="gA2">A 후보</span></td><td>시리즈 존재 확인, 사양·호환 대기</td><td>명판 품번 수집 → 비교표 약속</td><td>카탈로그, 빈 비교표</td></tr>
+      <tr><td class="nw"><span class="g gB">B</span></td><td>구조상 적용 가능</td><td>사양(하중·유량·응답) 확인 질문</td><td>M7 체크리스트</td></tr>
+      <tr><td class="nw"><span class="g gC">C</span></td><td>추가 사양 검토 필요</td><td>분위기·발진·정밀도 데이터 요청</td><td>질문지, 내부 기술팀 연결</td></tr>
+      <tr><td class="nw"><span class="g gD">D</span>·<span class="g gE">E</span></td><td>가능성 낮음 · 불가</td><td>제안하지 않음 — 주변 부위로 전환</td><td>—</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="qbank">
+  <div class="sh"><div class="row"><span class="num">교육체계 26</span><span class="lv">L3–L5</span></div><h2>질문 뱅크 — 영업 단계별 30문항</h2>
+  <p class="muted" style="max-width:72ch">M4–M9 질문을 단계별로 다시 묶었습니다. 버튼으로 단계를 걸러 보고, 인쇄해서 가져가세요.</p></div>
+  <div class="qfilter" id="qf">단계:
+    <button type="button" data-s="all" aria-pressed="true">전체</button>
+    <button type="button" data-s="1" aria-pressed="false">1 첫 방문</button>
+    <button type="button" data-s="2" aria-pressed="false">2 기술 확인</button>
+    <button type="button" data-s="3" aria-pressed="false">3 물량</button>
+    <button type="button" data-s="4" aria-pressed="false">4 승인·평가</button>
+    <button type="button" data-s="5" aria-pressed="false">5 확대·클로징</button>
+  </div>
+  <div class="tw"><table class="qb"><thead><tr><th>#</th><th>단계</th><th>질문</th><th>이 질문으로 얻는 것</th></tr></thead><tbody id="qbBody"></tbody></table></div>
+</section>
+
+<section id="trouble">
+  <div class="sh"><div class="row"><span class="num">교육체계 27</span><span class="lv">L3–L4</span></div><h2>현장 문제 진단 순서 — 공기부터 부하까지</h2>
+  <p class="muted" style="max-width:72ch">"실린더가 이상해요"라는 말의 원인은 실린더가 아닌 경우가 많습니다. 공기가 흘러가는 순서대로 확인하면 원인과 부품이 함께 드러납니다.</p></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 300" role="img" aria-label="공압 문제 진단 5단계">
+        <defs><marker id="ar10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+        <g id="dg"></g>
+        <text x="450" y="288" text-anchor="middle" class="lb t-m">앞 단계가 정상임을 확인한 뒤 다음 단계로 — 부품 교체는 원인이 좁혀진 뒤에</text>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>원인 항목 — ATO 「Pneumatic Cylinder Troubleshooting」, British Pneumatics 「Troubleshooting Pneumatic Solenoid Valve Faults」, Fluid Power Journal 「Troubleshooting &amp; Testing Vacuum Systems」, SMC 진공 흡착 자료</span></figcaption>
+  </figure>
+  <div class="pair">
+    <div class="box easy"><h4>쉬운 설명</h4><p>수도꼭지 물이 약하면 수도관·밸브·호스·꼭지 순서로 봅니다. 공압도 같습니다. 공기 품질·압력 → 밸브 → 배관 → 실린더 → 실린더가 미는 물건 순서입니다.</p></div>
+    <div class="box sales"><h4>영업 관점 · L4</h4><p>진단 순서를 같이 밟아 주면 <b>"이 사람은 부품을 파는 게 아니라 문제를 푼다"</b>는 신뢰가 생깁니다. 원인이 레귤레이터·필터로 좁혀지면 그 자리가 A 후보 제안 부위입니다.</p></div>
+  </div>
+</section>
+
+<section id="ptable">
+  <div class="sh"><div class="row"><span class="num">교육체계 27</span><span class="lv">L4</span></div><h2>증상별 원인 · 확인 방법 · 관련 부품</h2>
+  <p class="muted" style="max-width:72ch">1–8은 공개 문제해결 자료, 9–12는 M5–M7 장비 분석에서 정리한 반도체 장비 특유 상황입니다 <span class="chk">현장 확인</span>.</p></div>
+  <div class="tw"><table id="pTable"></table></div>
+</section>
+
+<section id="cases">
+  <div class="sh"><div class="row"><span class="num">교육체계 28</span><span class="lv">L4–L5</span></div><h2>문제 해결 사례 — 교육용 가상 사례 4건</h2>
+  <p class="muted" style="max-width:72ch"><b>실제 고객·수치가 아닙니다.</b> M5–M9 내용으로 구성한 연습용 시나리오이며, 실제 사례가 생기면 같은 틀(상황 → 진단 → 제안 → 확인 지표)로 기록하세요.</p></div>
+  <div style="display:flex;flex-direction:column;gap:12px" id="caseList"></div>
+</section>
+
+<section id="funnel">
+  <div class="sh"><div class="row"><span class="num">교육체계 30</span><span class="lv">L4–L5</span></div><h2>TPC 영업전략 — 깔때기와 KPI</h2>
+  <p class="muted" style="max-width:72ch">숫자는 한 분기 목표를 잡는 방법을 보여주는 <b>예시</b>입니다 <span class="est">추정</span>. 실제 전환율은 본인 기록으로 바꾸세요.</p></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 330" role="img" aria-label="영업 깔때기 예시">
+        <g id="fn"></g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작 (수치는 예시)</span><span>단계는 M8 대체 절차 7단계를 영업 활동 단위로 묶은 것</span></figcaption>
+  </figure>
+  <div class="tw"><table>
+    <thead><tr><th>전략 축</th><th>내용</th><th>근거 모듈</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>① 빠른 매출</b></td><td>A 후보 범용 부위(압력 센서·레귤레이터·박형 클램프) 비교표 → MRO 대체</td><td>M8</td></tr>
+      <tr><td class="nw"><b>② 넓은 확산</b></td><td>장비사 수주 공시 → 로더·유틸리티 스펙인 → 같은 모델 전 호기</td><td>M6 · M9</td></tr>
+      <tr><td class="nw"><b>③ 물량 기반</b></td><td>OSAT 핸들러 노즐·트레이 부품, 피커 실린더 개발 수요 데이터 제공</td><td>M6 · M7 · M8</td></tr>
+      <tr><td class="nw"><b>④ 신규 고객</b></td><td>천안·아산 특화단지 전용기 제작사 — 공압 전 제품군 + 직교·전동</td><td>M9</td></tr>
+      <tr><td class="nw"><b>⑤ 장기 과제</b></td><td>C 부위(약액 파일럿·클린·정밀 압력) 데이터 확보 → 차기 모델 설계 평가</td><td>M5 · M8</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="plan90">
+  <div class="sh"><div class="row"><span class="num">교육체계 30</span><span class="lv">L5</span></div><h2>90일 영업 계획 (예시)</h2>
+  <p class="muted" style="max-width:72ch">M9 중부권 우선순위를 기준으로 한 13주 계획입니다. 본인 담당 고객과 사내 일정에 맞게 바꿔 쓰세요.</p></div>
+  <div class="tw"><table class="plan">
+    <thead><tr><th>주차</th><th>할 일</th><th>산출물</th><th>KPI (예시)</th></tr></thead>
+    <tbody>
+      <tr><td>1–2주</td><td>담당 고객 목록 정리·유형 분류, TPC 카탈로그로 A 후보 → A 확정 작업</td><td>고객 계획서 초안, 비교표 3종(DPSA·PER3·AQ)</td><td>계획서 10곳</td></tr>
+      <tr><td>3–4주</td><td>1차 방문 — 장비사 1, OSAT 2, 설비팀 1</td><td>명판 사진·장비 대수</td><td>방문 8회 · 명판 20건</td></tr>
+      <tr><td>5–6주</td><td>비교표 발행, 수량 추정표 공유</td><td>고객별 비교표·물량표</td><td>비교표 6건</td></tr>
+      <tr><td>7–8주</td><td>샘플 평가 착수 (핸들러 1대 · 레일 1곳 등 작은 범위)</td><td>평가 계획서</td><td>샘플 2–3건</td></tr>
+      <tr><td>9–10주</td><td>장비 수주 공시 모니터링, 장비사 차기 모델 BOM 참여 요청</td><td>공시 추적표</td><td>스펙인 대화 2건</td></tr>
+      <tr><td>11–12주</td><td>평가 결과 리뷰, 승인 절차·협력사 등록 서류 준비</td><td>평가 보고서</td><td>승인 진행 1건</td></tr>
+      <tr><td>13주</td><td>회고 — 전환율 실측, 피커 수요 데이터 사내 공유, 다음 분기 계획</td><td>분기 보고</td><td>실측 전환율 기록</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="acct">
+  <div class="sh"><div class="row"><span class="num">교육체계 30</span><span class="lv">L4</span></div><h2>고객 계획서 양식 — 한 고객당 한 장</h2>
+  <p class="muted" style="max-width:72ch">빈칸은 방문하면서 채웁니다. 인쇄하거나 엑셀·CRM 항목으로 옮겨 쓰세요.</p></div>
+  <div class="tw"><table class="acct">
+    <tbody>
+      <tr><td>회사 · 사업장</td><td class="blank"></td></tr>
+      <tr><td>유형</td><td>장비사 · 모듈사 · 칩메이커 설비 · OSAT · FA 제작사</td></tr>
+      <tr><td>주요 장비 · 대수</td><td class="blank"></td></tr>
+      <tr><td>현 메이커 · 품번</td><td class="blank"></td></tr>
+      <tr><td>결정권자 · 승인 부서</td><td class="blank"></td></tr>
+      <tr><td>경로</td><td>신규 스펙인 · MRO 대체 · 둘 다</td></tr>
+      <tr><td>기회 부위 · 등급</td><td class="blank"></td></tr>
+      <tr><td>연간 수량 추정</td><td class="blank"></td></tr>
+      <tr><td>관련 투자 · 공시 일정</td><td class="blank"></td></tr>
+      <tr><td>다음 행동 · 날짜</td><td class="blank"></td></tr>
+      <tr><td>리스크 · 경쟁</td><td class="blank"></td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="w1">
+  <div class="sh"><div class="row"><span class="num">정리 1</span><span class="lv">L1–L5</span></div><h2>핵심 정리 · 암기 용어</h2></div>
+  <ol class="qlist">
+    <li>장비사는 납기·원가·CAD, 설비팀은 가동률·변경 통제, OSAT는 물량·단가, FA 제작사는 원스톱이 핵심 가치다.</li>
+    <li>판정이 곧 행동이다: A 견적, A 후보 명판 수집, B 사양 확인, C 데이터 요청, D·E 제안 안 함.</li>
+    <li>질문은 첫 방문 → 기술 확인 → 물량 → 승인·평가 → 확대의 5단계로 준비한다.</li>
+    <li>공압 문제는 공기 → 밸브 → 배관 → 액추에이터 → 부하·환경 순서로 좁힌다.</li>
+    <li>실린더 힘 부족·정지 불안정은 패킹 누설·배관 누설·공급 압력 부족이 대표 원인이다.</li>
+    <li>밸브 불량의 대표 원인은 이물·수분·오일 오염과 파일럿 압력 부족이다.</li>
+    <li>코일 소손은 정격 전압 ±10% 이탈, 수분, 연속 통전 조건에서 생긴다.</li>
+    <li>흡착 실패는 누설·패드 마모·필터 막힘·이젝터 공급압 부족에서 오며, 패드 근처와 진공원 두 곳의 진공도를 비교해 좁힌다.</li>
+    <li>원인이 필터·레귤레이터로 좁혀지면 그 자리가 A 후보 제안 부위다.</li>
+    <li>사례는 상황 → 진단 → 제안 → 확인 지표 → 교훈 틀로 기록한다.</li>
+    <li>TPC 반도체 전략은 빠른 매출·넓은 확산·물량 기반·신규 고객·장기 과제의 5축이다.</li>
+    <li>깔때기는 방문 → 명판 → 비교표 → 샘플 → 승인 → 반복 주문으로 보고, 단계별 전환율을 실측한다.</li>
+    <li>90일 계획은 목록·A 확정 → 방문 → 비교표 → 샘플 → 스펙인 → 승인 → 회고 순이다.</li>
+    <li>고객 계획서는 한 고객 한 장 — 장비 대수·현 메이커·결정권자·경로·기회 부위·다음 행동.</li>
+    <li>"교체하면 해결됩니다"라고 단정하지 않고, 확인한 관문과 남은 관문을 말한다.</li>
+  </ol>
+  <div class="cards" id="terms"></div>
+</section>
+
+<section id="w2">
+  <div class="sh"><div class="row"><span class="num">정리 2</span><span class="lv">L2–L4</span></div><h2>장비 이름 · 핵심 부품 · TPC 연결 포인트</h2></div>
+  <div class="pair" style="align-items:start">
+    <div class="tw"><table>
+      <thead><tr><th>장비 10</th><th>대표 현장 문제</th></tr></thead>
+      <tbody>
+        <tr><td class="nw"><b>로드포트</b></td><td>도어 개폐 실패·클램프 알람</td></tr>
+        <tr><td class="nw"><b>EFEM 로봇</b></td><td>엔드이펙터 흡착 확인 지연</td></tr>
+        <tr><td class="nw"><b>진공 챔버</b></td><td>슬릿밸브 지연·리프트핀 걸림</td></tr>
+        <tr><td class="nw"><b>트랙</b></td><td>컵 승강 발진·충격</td></tr>
+        <tr><td class="nw"><b>매엽 세정기</b></td><td>약액 밸브 개폐 불량</td></tr>
+        <tr><td class="nw"><b>CMP</b></td><td>헤드 영역 압력 헌팅</td></tr>
+        <tr><td class="nw"><b>다이싱 소</b></td><td>스핀들 공기 압력 알람</td></tr>
+        <tr><td class="nw"><b>다이 본더</b></td><td>픽업 실패·레일 걸림</td></tr>
+        <tr><td class="nw"><b>몰딩</b></td><td>고온·분진 속 실린더 수명</td></tr>
+        <tr><td class="nw"><b>테스트 핸들러</b></td><td>패키지 낙하·저온 결로</td></tr>
+      </tbody></table></div>
+    <div class="tw"><table>
+      <thead><tr><th>핵심 부품 10</th><th>문제와 연결</th><th>TPC</th></tr></thead>
+      <tbody>
+        <tr><td class="nw"><b>필터 · 드레인</b></td><td>밸브 오염·수분</td><td><span class="g gB">B</span></td></tr>
+        <tr><td class="nw"><b>레귤레이터</b></td><td>압력 부족·헌팅</td><td><span class="gA2">A 후보</span></td></tr>
+        <tr><td class="nw"><b>디지털 압력센서</b></td><td>공급 압력 감시</td><td><span class="gA2">A 후보</span></td></tr>
+        <tr><td class="nw"><b>솔레노이드 밸브</b></td><td>코일 소손·고착</td><td><span class="g gB">B</span></td></tr>
+        <tr><td class="nw"><b>스피드 컨트롤러</b></td><td>속도 불규칙</td><td><span class="g gB">B</span></td></tr>
+        <tr><td class="nw"><b>박형·가이드 실린더</b></td><td>패킹 누설·힘 부족</td><td><span class="gA2">A 후보</span></td></tr>
+        <tr><td class="nw"><b>오토스위치</b></td><td>오검출</td><td><span class="g gC">C</span></td></tr>
+        <tr><td class="nw"><b>진공 패드</b></td><td>마모·낙하</td><td><span class="g gC">C</span></td></tr>
+        <tr><td class="nw"><b>진공 발생기</b></td><td>흡착력·응답</td><td><span class="g gB">B</span></td></tr>
+        <tr><td class="nw"><b>진공 스위치</b></td><td>흡착 확인</td><td><span class="gA2">A 후보</span></td></tr>
+      </tbody></table></div>
+  </div>
+  <h3>TPC 연결 포인트</h3>
+  <ol class="qlist">
+    <li><div><b>진단을 같이 밟아 주는 영업</b><small>공기 → 밸브 → 배관 → 액추에이터 → 부하 — 원인 부위가 곧 제안 부위</small></div></li>
+    <li><div><b>유틸리티 입구 세트</b><small>필터·레귤레이터·압력 센서 — 모든 장비 공통 <span class="gA2">A 후보</span></small></div></li>
+    <li><div><b>흡착 계통 세트</b><small>이젝터·진공 스위치·패드 — 핸들러·본더 <span class="g gB">B</span></small></div></li>
+    <li><div><b>교체 이력 → 연간 물량</b><small>OSAT·설비팀 MRO — 재고 계획으로 차별화 <span class="g gB">B</span></small></div></li>
+    <li><div><b>공시 → 스펙인</b><small>장비사 수주 직후 공압 BOM <span class="gA2">A 후보</span></small></div></li>
+    <li><div><b>분기 회고로 전환율 실측</b><small>깔때기 수치를 본인 데이터로 교체</small></div></li>
+  </ol>
+</section>
+
+<section id="w3">
+  <div class="sh"><div class="row"><span class="num">정리 3</span><span class="lv">L3–L5</span></div><h2>현장 질문 · 기술영업 질문 · 예상 고객 질문</h2></div>
+  <div class="pair" style="align-items:start">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h3>현장 질문 — 문제 현장에서 스스로 확인</h3>
+      <ol class="qlist">
+        <li>장비 입구 압력 게이지 값은 설정값과 같은가?</li>
+        <li>필터 볼에 물·오일이 고여 있는가?</li>
+        <li>밸브를 수동 조작하면 실린더가 움직이는가?</li>
+        <li>코일 단자 전압은 정격 범위 안인가?</li>
+        <li>누설음이 나는 피팅·튜브가 있는가?</li>
+        <li>실린더 로드에 긁힘·녹이 있는가?</li>
+        <li>로드 끝에 옆으로 힘이 걸리는 구조인가?</li>
+        <li>패드 근처와 진공원의 진공도가 같은가?</li>
+        <li>오토스위치 위치 표시가 틀어져 있지 않은가?</li>
+        <li>주위 온도·분진·약액 증기 조건은 어떤가?</li>
+      </ol>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h3>기술영업 질문 — 고객에게</h3>
+      <ol class="qlist">
+        <li>이 알람은 언제부터, 하루 몇 번 나나요?</li>
+        <li>같은 모델 다른 장비에서도 나나요?</li>
+        <li>최근 부품 교체나 PM 이후에 시작됐나요?</li>
+        <li>공급 압력과 필터 드레인은 언제 점검하셨나요?</li>
+        <li>교체한 부품의 메이커·품번을 알 수 있을까요?</li>
+        <li>사이클 타임에 여유가 있나요?</li>
+        <li>평가 결과는 어떤 지표로 판단하시나요?</li>
+        <li>승인에는 몇 주 정도 걸리나요?</li>
+        <li>같은 문제가 있는 다른 라인이 있나요?</li>
+        <li>다음 분기 설비 예산 계획은 어떤가요?</li>
+      </ol>
+    </div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>예상 고객 질문</th><th>답변 요점</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">1</td><td>그냥 실린더 바꾸면 되는 거 아니에요?</td><td>공기·밸브·배관부터 확인해야 재발을 막는다고 설명</td></tr>
+      <tr><td class="mono">2</td><td>원인 찾는 거 도와줄 수 있어요?</td><td>진단 순서·측정 방법 안내, 필요 시 기술 지원 동행</td></tr>
+      <tr><td class="mono">3</td><td>TPC로 바꾸면 알람이 줄어요?</td><td>원인이 맞을 때만 — 평가로 확인하자고 답변</td></tr>
+      <tr><td class="mono">4</td><td>필터 등급 올리면 비용이 늘잖아요.</td><td>밸브·코일 교체 비용과 비교해 판단 자료 제공</td></tr>
+      <tr><td class="mono">5</td><td>샘플은 몇 개까지 돼요?</td><td>평가 범위(1대·1모듈) 합의 후 사내 기준 확인</td></tr>
+      <tr><td class="mono">6</td><td>재고 유지해 줄 수 있어요?</td><td>연간 물량 추정 기반 재고 계획 협의</td></tr>
+      <tr><td class="mono">7</td><td>다른 고객 사례 있어요?</td><td>공개 가능한 실제 사례만, 없으면 없다고</td></tr>
+      <tr><td class="mono">8</td><td>기존 메이커보다 싸요?</td><td>수량·조건 받은 뒤 견적</td></tr>
+      <tr><td class="mono">9</td><td>문제 생기면 누가 책임져요?</td><td>품질 보증 조건·대응 절차 안내</td></tr>
+      <tr><td class="mono">10</td><td>장비사한테 먼저 말해야 해요?</td><td>변경 통제 절차 확인, 장비사와 공동 평가 제안</td></tr>
+    </tbody></table></div>
+  <h3>면담 Role Play — OSAT 설비팀, 흡착 실패 알람 (진단 → 제안)</h3>
+  <div class="rp">
+    <div class="say"><span class="who">고객</span><p>핸들러에서 패키지 떨어뜨리는 알람이 계속 나요. 패드를 바꿔도 금방 다시 나고요.</p></div>
+    <div class="say tpc"><span class="who">TPC 영업</span><p>패드 근처와 이젝터 쪽 진공도를 한번 같이 재 보면 어떨까요? 두 값이 크게 다르면 그 사이 배관이나 필터 쪽 문제일 가능성이 큽니다.</p><span class="note">↳ 진단 순서 ③ 배관부터 좁힘</span></div>
+    <div class="say"><span class="who">고객</span><p>재 보니 이젝터 쪽은 괜찮은데 패드 쪽이 많이 낮네요. 튜브가 길게 돌아가 있긴 해요.</p></div>
+    <div class="say tpc"><span class="who">TPC 영업</span><p>배관 용적이 크면 응답도 늦어지고 누설 영향도 커집니다. 이젝터를 노즐 가까이 옮기는 배치를 검토해 보시고, 그 구성에 맞는 TPC 진공 발생기·진공 스위치 사양을 지금 쓰시는 제품과 비교해 드리겠습니다. 핸들러 한 대 픽커 하나로 먼저 해 보시죠.</p><span class="note">↳ 원인 확인 후 제안, 작은 범위 평가</span></div>
+    <div class="say"><span class="who">고객</span><p>좋아요. 결과는 주간 알람 건수로 볼게요.</p></div>
+    <div class="say tpc"><span class="who">TPC 영업</span><p>네, 평가 전 2주 알람 건수를 기준으로 잡아 두겠습니다.</p><span class="note">↳ 확인 지표를 평가 전에 합의</span></div>
+  </div>
+</section>
+
+<section id="quiz">
+  <div class="sh"><div class="row"><span class="num">퀴즈</span><span class="lv">초급 5 · 중급 5 · 고급 5</span></div><h2>퀴즈 15문항</h2></div>
+  <div class="quiz" id="qz"></div>
+  <div class="qbar"><span class="score" id="qscore">0 / 15 선택</span><span style="display:flex;gap:8px"><button class="btn ghost" type="button" id="qreset">다시 풀기</button><button class="btn" type="button" id="qgrade">채점하기</button></span></div>
+</section>
+
+<section id="test">
+  <div class="sh"><div class="row"><span class="num">현장 테스트</span><span class="lv">L5 · 60점</span></div><h2>현장 테스트 — 문제를 영업으로</h2>
+  <p class="muted" style="max-width:70ch">답을 쓰고 <b>답안 모으기</b>로 복사해 대화창에 붙여 넣으면 채점합니다. 앞 모듈 테스트 답안도 함께 보내셔도 됩니다.</p></div>
+  <div class="test" id="tests"></div>
+  <div class="qbar"><span class="muted" style="font-size:13px">답안은 이 창에만 머물고 저장되지 않습니다.</span><button class="btn" type="button" id="collect">답안 모으기</button></div>
+  <pre class="copyout" id="out" hidden></pre>
+</section>
+
+<div class="next">
+  <div style="display:flex;flex-direction:column;gap:4px"><span class="eyebrow" style="color:inherit;opacity:.7">다음 학습</span><code>M11</code></div>
+  <p>M11 반도체 종합 평가 — M0–M10 전체를 묻는 종합 시험(객관식·서술·장비 그림 판독·실전 영업 케이스)으로 반도체 과정을 마무리하고, 채점 결과로 복습 모듈을 지정합니다.</p>
+</div>
+
+<section id="refs">
+  <div class="sh"><h2>출처</h2><p class="muted">[출처] 기관 / 문서명 / URL · 확인일 2026-09-30</p></div>
+  <ol class="sources">
+    <li>ATO / Pneumatic Cylinder Troubleshooting / <a href="https://www.ato.com/pneumatic-cylinder-troubleshooting" target="_blank" rel="noopener">ato.com</a></li>
+    <li>British Pneumatics / Troubleshooting Pneumatic Solenoid Valve Faults / <a href="https://britishpneumatics.co.uk/blogs/technical-guides/troubleshooting-pneumatic-solenoid-valve-faults" target="_blank" rel="noopener">britishpneumatics.co.uk</a></li>
+    <li>Fluid Power Journal / Troubleshooting &amp; Testing Vacuum Systems / <a href="https://fluidpowerjournal.com/troubleshooting-testing-vacuum-systems/" target="_blank" rel="noopener">fluidpowerjournal.com</a></li>
+    <li>SMC / Features and Precautions for Vacuum Adsorption / <a href="https://ca01.smcworld.com/catalog/BEST-technical-data-en/pdf/Vacuum-Common_en.pdf" target="_blank" rel="noopener">smcworld.com</a></li>
+    <li>반도체 M5–M9 교육자료 — 장비 구조·고장 포인트, 선정 계산, TPC 시리즈, 장비 Maker·투자 (각 모듈 출처 목록 참조)</li>
+  </ol>
+</section>
+</main>
+</div>
+
+<script>
+(function(){
+const gr=s=>s.replace(/\[A후보\]/g,'<span class="gA2">A 후보</span>').replace(/\[([A-E])\]/g,'<span class="g g$1">$1</span>').replace(/\[확인 필요\]/g,'<span class="chk">확인 필요</span>').replace(/\[현장 확인\]/g,'<span class="chk">현장 확인</span>');
+const SN={1:"첫 방문",2:"기술 확인",3:"물량",4:"승인·평가",5:"확대·클로징"};
+const QB=[
+ [1,"이 장비는 어느 공정에 들어가나요?","공정·등급 판단의 출발점"],
+ [1,"주 고객(칩메이커)은 어디인가요?","변경 통제 강도·승인 경로"],
+ [1,"공압 부품은 누가 선정하나요?","결정권자"],
+ [1,"지금 쓰는 공압 메이커는 어디인가요?","경쟁 파악"],
+ [1,"요즘 제일 골치 아픈 알람은 무엇인가요?","문제 기반 대화의 입구"],
+ [1,"최근 수주·증설 계획이 있나요?","신규 스펙인 시점"],
+ [2,"명판 사진을 찍어도 될까요?","품번 → 비교표"],
+ [2,"사용 압력·부하 방향은 어떻게 되나요?","부하율 계산"],
+ [2,"요구 공기 청정도(ISO 8573-1 등급)는요?","필터·드라이 에어 사양"],
+ [2,"클린·고온·저온·약액 조건이 있나요?","관문 ④ 환경"],
+ [2,"흡착 확인은 진공 스위치로 하나요?","진공 계통 세트"],
+ [2,"매니폴드 통신·배선 방식은요?","밸브 호환"],
+ [3,"같은 장비가 몇 대 있나요?","대수"],
+ [3,"장비 한 대에 실린더·밸브가 몇 개인가요?","대당 수량"],
+ [3,"연간 교체 수량은 어느 정도인가요?","MRO 물량"],
+ [3,"교체가 가장 잦은 부위는 어디인가요?","첫 제안 부위"],
+ [3,"내년 장비 추가 계획은요?","수요 성장"],
+ [3,"BOM을 볼 수 있을까요?","정확한 수량"],
+ [4,"대체품 승인은 어느 부서가 하나요?","승인 경로"],
+ [4,"평가 기간과 판단 지표는요?","평가 계획"],
+ [4,"샘플은 어느 장비·모듈에 달면 좋을까요?","저위험 평가 위치"],
+ [4,"장비사 동의가 필요한가요?","공동 평가 필요 여부"],
+ [4,"협력사 등록 서류는 무엇이 필요한가요?","등록 준비"],
+ [4,"평가 전 기준 데이터(알람 건수 등)가 있나요?","전후 비교"],
+ [5,"평가 결과가 좋으면 어디까지 넓힐 수 있나요?","확산 범위"],
+ [5,"같은 장비의 다른 부위도 볼까요?","세트 확장"],
+ [5,"다른 라인·사업장에도 같은 장비가 있나요?","횡전개"],
+ [5,"차기 모델 설계 개정은 언제인가요?","스펙인 기회"],
+ [5,"재고·납기 조건을 정해 둘까요?","반복 주문"],
+ [5,"분기마다 교체 현황을 같이 볼까요?","관계 유지"],
+];
+const qb=document.getElementById("qbBody");
+const drawQ=s=>{qb.innerHTML=QB.map((q,i)=>[q,i]).filter(([q])=>s==="all"||String(q[0])===s).map(([q,i])=>`<tr><td>${String(i+1).padStart(2,"0")}</td><td><span class="stage">${q[0]} ${SN[q[0]]}</span></td><td>${q[1]}</td><td>${q[2]}</td></tr>`).join("");};
+drawQ("all");
+document.querySelectorAll("#qf button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#qf button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));drawQ(b.dataset.s);}));
+
+// diagnosis svg
+const DG=[["① 공기","공급 압력 · 청정도 · 이슬점","게이지 · 필터 드레인","필터 · 레귤레이터 · 압력센서"],["② 밸브","신호 · 코일 전압 · 파일럿 압력 · 이물","수동 조작 · 전압 측정","솔레노이드 밸브 · 매니폴드"],["③ 배관","누설 · 꺾임 · 길이 · 피팅 규격","누설음 · 비눗물 · 진공도 2점 비교","튜브 · 피팅 · 스피드 컨트롤러"],["④ 액추에이터","패킹 · 쿠션 · 스위치 위치","공기 차단 후 수동 · 스위치 재설정","실린더 · 오토스위치 · 패드"],["⑤ 부하 · 환경","횡하중 · 온도 · 분진 · 약액","구조 확인 · 환경 조건","가이드 실린더 · 내열·저온 사양"]];
+let d="";const w=160,g=20,x0=20;
+DG.forEach((s,i)=>{const x=x0+i*(w+g);
+ d+=`<rect x="${x}" y="30" width="${w}" height="220" rx="8" fill="var(--surface)" stroke="${i<2?"var(--accent)":"var(--line)"}" stroke-width="1.6"/>`;
+ d+=`<text x="${x+12}" y="56" style="font-size:15px;font-weight:700">${s[0]}</text>`;
+ d+=`<text x="${x+12}" y="80" class="lb t-m" style="font-family:var(--mono);font-size:10px">보는 것</text>`;
+ s[1].split(" · ").forEach((t,k)=>{d+=`<text x="${x+12}" y="${98+k*16}" class="lb">${t}</text>`;});
+ d+=`<text x="${x+12}" y="170" class="lb t-m" style="font-family:var(--mono);font-size:10px">확인 방법</text>`;
+ s[2].split(" · ").forEach((t,k)=>{d+=`<text x="${x+12}" y="${186+k*15}" class="lb" style="font-size:11px">${t}</text>`;});
+ d+=`<rect x="${x+8}" y="220" width="${w-16}" height="22" rx="4" fill="var(--tpc-soft)"/><text x="${x+w/2}" y="235" text-anchor="middle" class="lb t-tpc" style="font-size:10px">${s[3]}</text>`;
+ if(i<4) d+=`<path d="M${x+w+2},140 h${g-4}" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#ar10)"/>`;
+});
+document.getElementById("dg").innerHTML=d;
+
+const PT=[
+ ["1","실린더가 안 움직이거나 조금만 움직임","밸브 고착·막힘, 공급 압력 부족, 로드 걸림","밸브 수동 조작, 압력 게이지, 공기 차단 후 손으로 움직여 봄","밸브, 레귤레이터, 실린더","[B]"],
+ ["2","속도 느림 · 덜컥거림(스틱슬립)","스피드 컨트롤러 설정, 윤활 부족·내면 마모, 로드 정렬 불량, 저온","속도 조정 전후 비교, 정렬 확인, 온도","스피드 컨트롤러, 실린더","[B]"],
+ ["3","힘 부족 · 정지 위치 불안정","피스톤·로드 패킹 누설, 배관 누설, 압력 부족","누설음·비눗물, 공급 압력 측정","실린더, 피팅, 레귤레이터","[A후보]–[B]"],
+ ["4","밸브 동작 불량 · 느림","이물·수분·오일 오염, 파일럿 압력 부족","필터 볼·드레인 상태, 밸브 내부 점검","필터, 밸브","[B]"],
+ ["5","솔레노이드 코일 소손","정격 전압 ±10% 이탈, 수분, 연속 통전","단자 전압 측정, 사용 조건 확인","솔레노이드 밸브","[B]"],
+ ["6","밸브 포트 누설","이물로 닫힘 불량, 나사 규격 불일치","에어 블로우, 피팅·가스켓 규격 확인","밸브, 피팅","[B]"],
+ ["7","흡착 실패 · 워크 낙하","피팅·튜브 누설, 패드 마모, 필터·소음기 막힘, 진공원 성능 부족","패드 근처와 진공원 진공도 비교, 평판으로 패드를 막아 최대 진공 측정","패드, 필터, 진공 발생기, 진공 스위치","[B]–[C]"],
+ ["8","흡착 확인 지연 → 사이클 증가","배관 용적 과다, 흡입 유량 부족","튜브 길이·지름, 응답 시간 = 배관 용적 ÷ 흡입 유량","진공 발생기 위치, 튜브","[B]"],
+ ["9","저온 테스트 중 동작 지연 · 결로","패킹 경화, 드라이 에어 이슬점 부족 [현장 확인]","테스트 온도, 이슬점 기록","저온 사양 실린더, 필터·드라이어","[C]"],
+ ["10","고온 부위 실린더 수명 단축","패킹 열화, 수지 분진 [현장 확인]","주위 온도, 분진 부착 상태","내열 사양 실린더, 스크레이퍼","[C]"],
+ ["11","오토스위치 오검출","위치 틀어짐, 인접 자계 간섭 [현장 확인]","위치 재설정, 실린더 간격 확인","오토스위치","[C]"],
+ ["12","공급 압력 흔들림(헌팅)","레귤레이터 불량, 1차 유량 부족 [현장 확인]","1차·2차 압력 동시 기록","레귤레이터, 정밀 레귤레이터, 압력 센서","[A후보]"],
+];
+document.getElementById("pTable").innerHTML=`<thead><tr><th>#</th><th>증상</th><th>원인 후보</th><th>확인 방법</th><th>관련 부품</th><th>TPC</th></tr></thead><tbody>`+PT.map(r=>`<tr><td class="mono">${r[0]}</td><td class="nw"><b>${r[1]}</b></td><td>${gr(r[2])}</td><td>${r[3]}</td><td>${r[4]}</td><td class="nw">${gr(r[5])}</td></tr>`).join("")+`</tbody>`;
+
+const CS=[
+ ["사례 1 · OSAT 핸들러 흡착 실패","가상 · 진공","핸들러 픽커에서 패키지 낙하 알람 증가, 패드 교체 후에도 재발","패드 근처·진공원 진공도 2점 비교 → 배관 구간 손실, 튜브 우회 배치로 용적 과다","이젝터를 노즐 근처로 재배치 검토, 진공 발생기·진공 스위치 비교표, 픽커 1개 평가","주간 알람 건수, 사이클 타임 (평가 전 2주 기준선)","부품보다 원인이 먼저 — 원인이 배관이면 패드를 팔아도 재발한다"],
+ ["사례 2 · 장비사 로더 클램프 납기","가상 · 스펙인","TC 본더 수주 후 로더 클램프 실린더 납기가 길어 조립 일정 위험","고객사 승인 대상 부품인지 확인 → 로더 클램프는 비승인 부위","박형 시리즈 치수 비교표 + 납기 제시, 이번 호기 적용 · 차기 모델 BOM 평가","납기 준수 여부, 적용 호기 수","고객의 문제(납기)에 맞춰 들어가면 스펙인 문이 열린다"],
+ ["사례 3 · 설비 유틸리티 압력 헌팅","가상 · MRO","장비 입구 압력이 흔들려 간헐 알람","1차·2차 압력 동시 기록 → 1차 유량은 충분, 레귤레이터 2차측 흔들림","레귤레이터·정밀 레귤레이터 비교표, 디지털 압력센서로 감시 추가","압력 알람 건수, 압력 편차","측정 → 원인 → 제안 순서가 신뢰를 만든다"],
+ ["사례 4 · 실패에서 배우기 (트랙 컵 승강)","가상 · C 부위","트랙 컵 승강 실린더 교체를 제안","고객이 발진 등급·저발진 데이터를 요구 → 준비 없음","제안 보류, 크린 시리즈 발진 데이터 확보 후 재방문 약속","재방문까지 데이터 확보 여부","C 부위는 데이터가 먼저 — 판정 규칙을 어기면 신뢰를 잃는다"],
+];
+document.getElementById("caseList").innerHTML=CS.map(c=>`<div class="case"><h4>${c[0]}<span>${c[1]}</span></h4><div class="cflow"><div><b>상황</b>${c[2]}</div><div><b>진단</b>${c[3]}</div><div><b>제안</b>${c[4]}</div><div><b>확인 지표</b>${c[5]}</div></div><div class="lesson"><b>교훈</b> — ${c[6]}</div></div>`).join("");
+
+// funnel
+const FN=[["방문",20,"고객 계획서 대상"],["명판 수집",12,"품번·대수 확보"],["비교표 발행",8,"관문 ②③"],["샘플 평가",4,"관문 ④"],["승인",2,"변경 통제 통과"],["반복 주문",1,"재고·납기 합의"]];
+let f="";const maxW=560;
+FN.forEach((s,i)=>{const bw=Math.max(60,maxW*s[1]/20),y=20+i*48,x=160+(maxW-bw)/2;
+ f+=`<text x="148" y="${y+27}" text-anchor="end" style="font-size:13px;font-weight:700">${s[0]}</text>`;
+ f+=`<rect x="${x}" y="${y+6}" width="${bw}" height="32" rx="4" fill="${i===0?"var(--accent)":i===FN.length-1?"var(--tpc)":"var(--accent-soft)"}" stroke="var(--accent)"/>`;
+ f+=`<text x="${160+maxW/2}" y="${y+27}" text-anchor="middle" style="font-family:var(--mono);font-size:13px;font-weight:700;fill:${i===0||i===FN.length-1?"var(--surface)":"var(--ink)"}">${s[1]}</text>`;
+ f+=`<text x="${160+maxW+14}" y="${y+27}" class="lb t-m">${s[2]}</text>`;
+});
+document.getElementById("fn").innerHTML=f;
+
+const terms=[
+ ["가치 제안","Value Proposition","고객이 TPC를 택할 이유 한 문장"],
+ ["결정권자","Decision Maker","부품을 최종 결정하는 사람"],
+ ["변경 통제","Change Control","양산 부품 변경 승인 절차"],
+ ["기준선","Baseline","평가 전 비교 기준 데이터"],
+ ["확인 지표","KPI","성과를 판단하는 숫자"],
+ ["깔때기","Funnel","영업 단계별 건수 흐름"],
+ ["전환율","Conversion Rate","다음 단계로 넘어가는 비율"],
+ ["횡전개","","한 곳 성공을 다른 라인·사업장에 확대"],
+ ["고객 계획서","Account Plan","고객별 기회·다음 행동 정리"],
+ ["스틱슬립","Stick-slip","실린더가 덜컥거리며 움직임"],
+ ["패킹","Seal / Packing","피스톤·로드의 공기 밀봉 부품"],
+ ["파일럿 압력","Pilot Pressure","밸브를 움직이는 데 필요한 압력"],
+ ["코일 소손","Coil Burnout","솔레노이드 코일이 타서 고장"],
+ ["드레인","Drain","필터에 고인 물·오일 배출"],
+ ["누설 시험","Leak Test","비눗물·누설음으로 누설 찾기"],
+ ["2점 진공 비교","","패드 근처와 진공원 진공도 비교"],
+ ["헌팅","Hunting","압력·위치가 목표 주변에서 흔들림"],
+ ["횡하중","Side Load","로드에 옆으로 걸리는 힘"],
+ ["PM","Preventive Maintenance","정기 예방 정비"],
+ ["알람 이력","Alarm Log","장비 알람 발생 기록"],
+ ["평가 계획서","","샘플 범위·기간·지표 합의 문서"],
+ ["협력사 등록","Vendor Registration","고객 구매 시스템 등록"],
+ ["공시 추적","","장비 수주 공시 모니터링"],
+ ["세트 제안","","실린더+밸브+스위치 등 묶음 제안"],
+ ["회고","Retrospective","분기 활동·전환율 되돌아보기"],
+];
+document.getElementById("terms").innerHTML=terms.map(t=>`<div class="term"><b>${t[0]}</b>${t[1]?`<span class="en">${t[1]}</span><br>`:""}${t[2]}</div>`).join("");
+
+const Q=[
+ ["초급","공압 문제를 진단할 때 가장 먼저 볼 것은?",["실린더 교체","공기(공급 압력·청정도)","로봇 티칭","장비 색상"],1,"공기 → 밸브 → 배관 → 액추에이터 → 부하 순서."],
+ ["초급","'A 후보' 부위에서 이번 방문의 할 일은?",["견적 발행","명판 품번 수집과 비교표 약속","제안 안 함","데이터 요청만"],1,"사양·호환 확인 전 단계입니다."],
+ ["초급","OSAT가 특히 중요하게 보는 것은?",["CAD 파일만","핸들러 가동률·소모품 단가·재고","노광 해상도","진공 챔버 압력"],1,"물량 기반 고객입니다."],
+ ["초급","D·E 부위에서 올바른 행동은?",["가격 인하 제안","제안하지 않고 주변 부위로 전환","샘플 무상 제공","경쟁사 비난"],1,"판정이 곧 행동입니다."],
+ ["초급","사례 기록 틀로 맞는 것은?",["상황 → 진단 → 제안 → 확인 지표 → 교훈","가격 → 할인 → 계약","제품 → 광고","방문 → 식사"],0,"같은 틀로 쌓아야 비교됩니다."],
+ ["중급","실린더 힘 부족·정지 불안정의 대표 원인은?",["색상","패킹 누설·배관 누설·압력 부족","로봇 속도","웨이퍼 크기"],1,"ATO 문제해결 자료."],
+ ["중급","솔레노이드 코일 소손의 원인이 아닌 것은?",["전압 ±10% 이탈","수분","연속 통전","실린더 보어가 큼"],3,"코일은 전기 조건 문제입니다."],
+ ["중급","흡착 실패 원인을 좁히는 좋은 방법은?",["패드만 계속 교체","패드 근처와 진공원 진공도 2점 비교","공급 압력 올리기만","장비 교체"],1,"Fluid Power Journal 방법."],
+ ["중급","장비사 설계팀에 가장 설득력 있는 증거는?",["광고 영상","치수 비교표·CAD·납기","경쟁사 험담","회사 연혁"],1,"설계자는 자료로 결정합니다."],
+ ["중급","평가 시작 전 반드시 합의할 것은?",["식사 장소","기준선 데이터와 확인 지표","가격 인하율","경쟁사 명단"],1,"전후 비교가 가능해야 합니다."],
+ ["고급","사례 4(트랙 컵)의 교훈은?",["C 부위는 데이터 먼저","무조건 싸게","빨리 교체","장비사 무시"],0,"판정 규칙을 지켜야 신뢰가 유지됩니다."],
+ ["고급","깔때기 수치를 쓰는 올바른 방식은?",["예시 수치를 목표로 고정","예시로 시작해 본인 기록으로 실측 전환율 교체","수치를 쓰지 않음","최고 수치만 보고"],1,"분기 회고에서 실측합니다."],
+ ["고급","'빠른 매출' 전략 축에 해당하는 것은?",["약액 파일럿 차기 모델 평가","A 후보 범용 부위 MRO 대체","하이브리드 본더 헤드","진공 로봇"],1,"센서·레귤레이터·박형 클램프."],
+ ["고급","원인이 필터·레귤레이터로 좁혀졌을 때의 의미는?",["TPC와 무관","A 후보 제안 부위가 드러남","장비 교체 필요","대화 종료"],1,"진단이 곧 제안 부위를 알려줍니다."],
+ ["고급","90일 계획 1–2주차의 핵심 활동은?",["승인 서류","고객 목록·유형 분류와 카탈로그로 A 후보 → A 확정","반복 주문","회고"],1,"준비가 이후 단계 속도를 정합니다."],
+];
+const qz=document.getElementById("qz");
+qz.innerHTML=Q.map((q,i)=>`<div class="qz" data-i="${i}"><p class="q"><i>Q${String(i+1).padStart(2,"0")} · ${q[0]}</i>${q[1]}</p><div class="opts">${q[2].map((o,j)=>`<label for="q${i}o${j}"><input type="radio" name="q${i}" id="q${i}o${j}" value="${j}">${"ABCD"[j]}. ${o}</label>`).join("")}</div><p class="exp" hidden>정답 ${"ABCD"[q[3]]} — ${q[4]}</p></div>`).join("");
+const sc=document.getElementById("qscore");
+qz.addEventListener("change",()=>{sc.textContent=`${Q.filter((_,i)=>qz.querySelector(`input[name=q${i}]:checked`)).length} / 15 선택`;});
+document.getElementById("qgrade").addEventListener("click",()=>{
+  let ok=0,lv={초급:0,중급:0,고급:0};
+  Q.forEach((q,i)=>{const b=qz.querySelector(`[data-i="${i}"]`),s=b.querySelector("input:checked");
+    b.querySelectorAll("label").forEach((l,j)=>{l.classList.remove("right","wrong");if(j===q[3])l.classList.add("right");});
+    if(s){if(+s.value===q[3]){ok++;lv[q[0]]++;}else s.parentElement.classList.add("wrong");}
+    b.querySelector(".exp").hidden=false;});
+  sc.textContent=`${ok} / 15 정답 · 초급 ${lv.초급}/5 · 중급 ${lv.중급}/5 · 고급 ${lv.고급}/5`;
+});
+document.getElementById("qreset").addEventListener("click",()=>{qz.querySelectorAll("input").forEach(x=>x.checked=false);qz.querySelectorAll("label").forEach(l=>l.classList.remove("right","wrong"));qz.querySelectorAll(".exp").forEach(e=>e.hidden=true);sc.textContent="0 / 15 선택";});
+
+const T=[
+ ["T1","고장 진단 대화",20,"다이 본더 설비 담당이 \"레일 스토퍼 실린더가 가끔 끝까지 안 나와요. 실린더를 바꿔도 또 그래요\"라고 합니다. 진단 5단계를 따라 확인할 것을 순서대로 쓰고, 원인별로 TPC가 제안할 수 있는 부품과 등급을 쓰세요.",["공기(압력·필터 드레인) → 밸브(파일럿·코일·이물) → 배관(누설·피팅) → 실린더(패킹·스위치) → 부하(횡하중·걸림) 순서 (10점)","원인별 부품: 필터·레귤레이터(A 후보), 밸브(B), 피팅(B), 박형·가이드 실린더(A 후보) (6점)","\"교체하면 해결\" 단정 금지, 평가·기준선 언급 (4점)"]],
+ ["T2","고객 유형별 첫 문장",20,"같은 날 ① 세메스 기구설계, ② SK하이닉스 청주 설비팀, ③ 하나마이크론 설비팀, ④ 천안 산단 전용기 제작사를 만납니다. 각각에게 할 첫 문장과 가져갈 증거 자료를 쓰세요.",["① 납기·CAD·치수 비교표 (5점)","② 교체 잦은 부위·한 대 평가·변경 통제 존중 (5점)","③ 노즐 × 대수 물량·재고 (5점)","④ 공압~직교·전동 원스톱, 표준 BOM (5점)"]],
+ ["T3","나의 90일 계획",20,"M9 중부권 지도를 바탕으로 본인의 90일 계획을 5줄로 쓰고, 분기 말에 확인할 KPI 3개와 목표치(본인 추정)를 쓰세요.",["주차별 흐름: 목록·A 확정 → 방문 → 비교표 → 샘플 → 승인·회고 (8점)","KPI 3개(방문·명판·비교표·샘플·승인 중)와 수치, 추정 명시 (8점)","피커 수요 데이터·공시 추적 등 M6–M9 연결 (4점)"]],
+];
+document.getElementById("tests").innerHTML=T.map(t=>`<div class="tq"><div class="hd"><b>${t[0]} · ${t[1]}</b><span class="pt">${t[2]}점</span></div><p class="scene">${t[3]}</p><label class="muted" for="ans-${t[0]}" style="font-size:12.5px">나의 답</label><textarea id="ans-${t[0]}" placeholder="여기에 답을 쓰세요"></textarea><details><summary>채점 기준 보기</summary><div class="inner"><ul>${t[4].map(r=>`<li>${r}</li>`).join("")}</ul></div></details></div>`).join("");
+document.getElementById("collect").addEventListener("click",async()=>{
+  const txt="채점 요청: 반도체 M10 현장 테스트\n\n"+T.map(t=>`${t[0]} ${t[1]} (${t[2]}점)\n${(document.getElementById("ans-"+t[0]).value||"(미작성)").trim()}`).join("\n\n");
+  const out=document.getElementById("out");out.hidden=false;out.textContent=txt;
+  try{await navigator.clipboard.writeText(txt);out.textContent="✓ 클립보드에 복사했습니다. 대화창에 붙여 넣으세요.\n\n"+txt;}catch(e){out.textContent="아래 내용을 선택해 복사한 뒤 대화창에 붙여 넣으세요.\n\n"+txt;}
+});
+})();
+</script>
+
+<!--tpc-theme--><style id="tpc-theme">:root{--code:"M10";--ind-name:"반도체";--ind-l:#3A45A8;--ind-ls:#E7E9F8;--ind-lk:#2E3890;--ind-d:#A3ADF4;--ind-ds:#1E2246;--i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='M12 16v-4' /%3E %3Cpath d='M12 8h.01' /%3E %3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m16 9-5.5 5.5L8 12' /%3E %3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m15 9-6 6' /%3E %3Cpath d='m9 9 6 6' /%3E %3C/svg%3E");--i-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Cpath d='M5 12h14' /%3E %3Cpath d='m12 5 7 7-7 7' /%3E %3C/svg%3E")}
+/* ===== TPC 아카데미 테마 v3 — 카탈로그·조립도면 문법 =====
+   토큰 한 벌, 글꼴 한 계열(Pretendard), 도면 표제란 머리말.
+   페이지별 스타일 위에 덮어쓰는 마지막 층. */
+:root:root{
+  --ground:#EEF1F3; --surface:#FFFFFF; --sunk:#E5E9EC; --ink:#1D242B; --muted:#56616C; --line:#CDD4DA; --line-soft:#E1E6EA;
+  --tpc:#A35200; --tpc-soft:#FCEEE1; --tpc-line:#E9B98C;
+  --ind:var(--ind-l); --ind-soft:var(--ind-ls); --ind-ink:var(--ind-lk);
+  --accent:var(--ind); --accent-soft:var(--ind-soft);
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#9A6400; --gD:#9A4B2C; --gE:#6F7470;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans); --mono:var(--sans);
+  --r-s:4px; --r-m:8px; --r-l:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
+  --t-xs:12px; --t-s:13.5px; --t-b:16px; --t-l:18px; --t-h3:20px; --t-h2:clamp(23px,2.3vw,27px); --t-h1:clamp(34px,4.4vw,48px);
+  --measure:68ch;
+  --shadow:0 1px 2px rgba(29,36,43,.06),0 2px 8px rgba(29,36,43,.04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--ind) 35%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#12161A; --surface:#1A1F24; --sunk:#232A30; --ink:#E6EAED; --muted:#9BA6B0; --line:#313A42; --line-soft:#262E35;
+    --tpc:#F2A35A; --tpc-soft:#33230F; --tpc-line:#6B4A26;
+    --ind:var(--ind-d); --ind-soft:var(--ind-ds); --ind-ink:var(--ind-d);
+    --accent:var(--ind); --accent-soft:var(--ind-soft);
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --shadow:none;
+  }
+}
+
+/* ---------- base ---------- */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:1.75;
+  padding-left:clamp(22px,4vw,48px);font-kerning:normal;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:5px;background:var(--ind);z-index:50}
+::selection{background:color-mix(in srgb,var(--ind) 22%,transparent)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-s)}
+a{color:var(--ind-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+b,strong{font-weight:650}
+table,.kv,.score,.calcout,.calc input,.tblock,.num,.g,td.mono,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--sans);font-weight:600;letter-spacing:0}
+code{font-family:var(--sans);font-weight:600}
+
+/* type scale (1.25) — 한 계열, 굵기로 위계 */
+h1,h2,h3,h4,h5{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+h1{font-size:var(--t-h1);font-weight:750;line-height:1.18;letter-spacing:-.028em}
+h2{font-size:var(--t-h2);font-weight:700;line-height:1.32;letter-spacing:-.02em}
+h3{font-size:var(--t-h3);font-weight:680;line-height:1.4;letter-spacing:-.012em}
+h4{font-size:15px;font-weight:680;letter-spacing:-.005em}
+p,li{text-wrap:pretty}
+.eyebrow{font-family:var(--sans);font-size:var(--t-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.lede{font-size:var(--t-l);line-height:1.72;color:var(--ink);max-width:var(--measure);font-weight:420}
+.prose,.why{max-width:var(--measure)}
+p.prose{display:block}
+.muted{color:var(--muted)}
+.src{font-size:var(--t-xs);color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{max-width:1200px;gap:56px}
+main{gap:var(--sp-8)}
+section{gap:var(--sp-5)}
+main>section+section{border-top:1px solid var(--line);padding-top:var(--sp-6)}
+
+/* ---------- index tab (TOC) ---------- */
+nav.toc{padding-top:4px;font-size:13.5px}
+nav.toc::before{content:var(--code);display:block;font:750 clamp(44px,4.6vw,60px)/.9 var(--sans);letter-spacing:-.045em;color:var(--ind);margin:0 0 6px}
+nav.toc::after{content:var(--ind-name);order:-1;display:block;font-size:13px;font-weight:650;color:var(--ink);margin:0 0 12px;padding-bottom:12px;border-bottom:2px solid var(--ind)}
+@media (min-width:901px){nav.toc{display:flex;flex-direction:column}}
+nav.toc::before{order:-2}
+nav.toc .grp{font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);margin:18px 0 4px}
+nav.toc a{display:flex;gap:8px;border-radius:0;border-left:2px solid var(--line-soft);padding:5px 10px;margin-left:0;color:var(--muted);text-decoration:none;line-height:1.45;transition:color .15s,border-color .15s}
+nav.toc a span{flex:none;min-width:1.6em;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+nav.toc a span:empty{display:none}
+nav.toc a:hover{background:transparent;color:var(--ink);border-left-color:var(--muted)}
+nav.toc a.on{color:var(--ink);border-left-color:var(--ind);font-weight:650}
+nav.toc a.on span{color:var(--ind-ink)}
+
+/* ---------- header + 표제란 ---------- */
+header.top{gap:var(--sp-4);padding-bottom:var(--sp-2)}
+header.top h1{max-width:22ch}
+.tblock{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);width:fit-content;max-width:100%}
+.tblock div{flex:0 1 auto;min-width:88px;padding:9px 28px 10px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.tblock div:first-child{border-left:0;padding-left:0;flex:0 0 auto}
+.tblock dt{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.tblock dd{margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.tblock .code dd{font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--ind);line-height:1.1}
+.tblock .code dd small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .tblock{animation:tb-rule .7s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div{animation:tb-cell .5s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div:nth-child(2){animation-delay:.06s}.tblock div:nth-child(3){animation-delay:.12s}
+  .tblock div:nth-child(4){animation-delay:.18s}.tblock div:nth-child(5){animation-delay:.24s}.tblock div:nth-child(n+6){animation-delay:.3s}
+}
+@keyframes tb-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tb-cell{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 난이도 단계 (L1–L5 는 실제 순서) */
+.ladder{gap:0;margin-top:2px;display:flex;flex-wrap:wrap;counter-reset:none}
+.ladder div{position:relative;background:transparent;border:0;border-radius:0!important;margin:0;padding:12px 18px 2px 0;font-size:13px;color:var(--ink);line-height:1.4;min-width:96px;flex:0 1 auto}
+.ladder div::before{content:"";position:absolute;left:0;right:6px;top:0;height:3px;border-radius:2px;background:var(--ind)}
+.ladder b{display:block;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ind-ink);margin-bottom:1px}
+
+/* 학습 목표 */
+.goals{display:flex;flex-direction:column;gap:6px;max-width:var(--measure)}
+.goals p{margin:0;font-size:13px;font-weight:650;color:var(--muted)}
+.goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{position:relative;padding-left:28px;font-size:15px;line-height:1.6}
+.goals li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;background:var(--ind);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+
+/* 읽기 주의 — 정보 아이콘, 테두리 없음 */
+.notice{position:relative;font-size:13.5px;line-height:1.7;color:var(--muted);background:transparent;border:0;padding:0 0 0 26px;max-width:var(--measure)}
+.notice::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:var(--muted);-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+header>.note{font-size:13.5px;color:var(--muted)}
+
+/* 모듈 안 바로가기 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:5px 14px 5px 10px;font-size:13.5px;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.chips a:hover{border-color:var(--ind);background:var(--ind-soft)}
+.chips a b{font-weight:700;color:var(--ind-ink);margin-right:6px}
+
+/* 원 번호(그림·계산기 순서 참조) */
+.ring{display:inline-grid;place-items:center;width:17px;height:17px;border:1.4px solid currentColor;border-radius:50%;font-size:10.5px;font-weight:750;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;vertical-align:1px}
+nav.toc a span .ring{width:16px;height:16px;font-size:10px}
+.callout i.ring{width:20px;height:20px;font-size:11.5px;flex:none}
+
+/* ---------- section head ---------- */
+.sh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-4);row-gap:4px}
+.sh>h2,.sh>.eqhead{order:1;flex:1 1 420px;min-width:0;margin:0}
+.sh>.row{order:2;flex:0 0 auto;gap:8px}
+.sh>*:not(h2):not(.row):not(.eqhead){order:3;flex:1 1 100%}
+.sh .num,.num{font-family:var(--sans);font-size:12px;font-weight:650;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;letter-spacing:0;display:inline-block}
+.sh .num:empty{display:none}
+.lv{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);border:1px solid var(--line);color:var(--muted);padding:0 7px;background:var(--surface)}
+.sh p.muted{font-size:15px;max-width:var(--measure)}
+.eqhead .one{color:var(--muted);font-size:15px}
+h2+p,h3+p{margin-top:0}
+
+/* ---------- explanatory blocks ---------- */
+.why{background:color-mix(in srgb,var(--ind) 5%,var(--surface));border:0;border-left:3px solid var(--ind);border-radius:0 var(--r-m) var(--r-m) 0;padding:14px 20px;font-size:15px;gap:8px}
+.why b{color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;box-shadow:var(--shadow)}
+.box h4{font-family:var(--sans);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:6px}
+.box.tech h4,.box.easy h4{color:var(--ind-ink)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc-line);box-shadow:none}
+.box.sales h4{color:var(--tpc)}
+.analogy{border-radius:var(--r-m)}
+.pair{gap:var(--sp-4)}
+
+/* ---------- figures ---------- */
+.fig{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);padding:20px;box-shadow:var(--shadow)}
+.fig svg text{font-family:var(--sans)}
+figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+figcaption .kind{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);background:var(--sunk);border:0;padding:1px 7px;color:var(--muted);text-transform:none;letter-spacing:0}
+.legend,.legend2{font-size:12.5px;color:var(--muted);gap:16px;flex-wrap:wrap}
+
+/* ---------- tables ---------- */
+.tw{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);overflow:auto;
+  background-image:linear-gradient(to right,var(--surface) 30%,transparent),linear-gradient(to left,var(--surface) 30%,transparent),
+  radial-gradient(farthest-side at 0 50%,rgba(29,36,43,.14),transparent),radial-gradient(farthest-side at 100% 50%,rgba(29,36,43,.14),transparent);
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:40px 100%,40px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+table{font-size:14.5px;border-collapse:collapse}
+thead th{background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--ink);white-space:nowrap;text-align:left}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ind) 4%,transparent)}
+td.nw{white-space:nowrap}
+td.mono{color:var(--muted)}
+
+/* ---------- badges: 판정·확인·추정 ---------- */
+.g{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:11.5px;font-weight:750;line-height:19px;min-width:20px;padding:0 6px;border-radius:var(--r-s);text-align:center;color:#fff;letter-spacing:0;vertical-align:1px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g:not([class*="2"]){color:#12161A}}
+.gA2,.gB2,.gC2,.gD2,.gE2{background:transparent!important;border:1.5px solid currentColor;line-height:16px;padding:0 6px}
+.gA2{color:var(--gA)}.gB2{color:var(--gB)}.gC2{color:var(--gC)}.gD2{color:var(--gD)}.gE2{color:var(--gE)}
+.chk,.est{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;line-height:17px;border-radius:var(--r-s);padding:0 6px;background:transparent;color:var(--muted);vertical-align:1px;letter-spacing:0}
+.chk{border:1px dashed var(--muted)}
+.est{border:0;background:var(--sunk);line-height:18px}
+.tag{border-radius:var(--r-s);font-family:var(--sans);font-weight:700}
+.env{font-family:var(--sans);border-radius:var(--r-s);font-weight:600}
+
+/* ---------- cards, terms, questions ---------- */
+.cards{gap:var(--sp-3)}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px}
+.term b{font-size:15.5px;font-weight:700}
+.term .en{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}
+.kv div{border-radius:var(--r-m);border-color:var(--line);background:var(--surface)}
+.kv b{font-family:var(--sans);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.qlist{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.qlist li{padding:12px 18px;font-size:15px;border-bottom-color:var(--line-soft)}
+.qlist li::before{font-family:var(--sans);font-weight:700;color:var(--ind-ink);font-variant-numeric:tabular-nums}
+
+/* 면담 롤플레이 — 대화록 */
+.rp{gap:10px}
+.say{font-size:15px}
+.say .who{font-family:var(--sans);font-size:12.5px;font-weight:650;color:var(--muted)}
+.say p{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m) var(--r-m) var(--r-m) 2px;padding:10px 14px;margin:0}
+.say.tpc p{background:var(--tpc-soft);border-color:var(--tpc-line);border-radius:var(--r-m) var(--r-m) 2px var(--r-m)}
+.say.tpc .who{color:var(--tpc)}
+.say .note{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- 21항목 ---------- */
+.eqc{border-radius:var(--r-l);border:1px solid var(--line);border-top:3px solid var(--ind);background:var(--surface);box-shadow:var(--shadow);padding:22px 24px}
+.eqc>.hd h3{font-size:var(--t-h3)}
+.eqc>.hd h3 .num{color:var(--ind-ink);font-weight:750;margin-right:6px}
+.t21{border-radius:var(--r-m)}
+div.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border:0;border-radius:0;overflow:visible}
+div.t21>div{border-right:0!important;border-bottom:1px solid var(--line-soft);grid-template-columns:34px 100px 1fr}
+div.t21>div b{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--muted);padding-left:0}
+div.t21>div.hl{background:transparent}
+div.t21>div.hl b,div.t21>div.hl span{color:var(--tpc)}
+div.t21>div.hl p{box-shadow:inset 3px 0 0 var(--tpc);padding-left:12px}
+div.t21>h5.band{grid-column:1/-1;margin:18px 0 2px;font-size:12.5px;font-weight:700;color:var(--ind-ink);display:flex;align-items:center;gap:10px}
+div.t21>h5.band:first-child{margin-top:4px}
+div.t21>h5.band::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:760px){div.t21{grid-template-columns:1fr}div.t21>div{grid-template-columns:30px 84px 1fr}}
+.callout div{border-radius:var(--r-m);background:var(--sunk)}
+.callout i{font-style:normal;color:var(--ind-ink);font-weight:700}
+details{border-radius:var(--r-m);border-color:var(--line)}
+details summary{color:var(--ind-ink);font-weight:650;cursor:pointer}
+
+/* ---------- calculators ---------- */
+.calc{gap:var(--sp-3)}
+.calc label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.calc input,.calc select{font-family:var(--sans);font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.calc input:hover{border-color:var(--muted)}
+.calc input:focus{outline:none;border-color:var(--ind);box-shadow:var(--focus)}
+.calcout{font-family:var(--sans);font-size:14.5px;background:var(--sunk);border:0;border-left:3px solid var(--ink);border-radius:0 var(--r-m) var(--r-m) 0;padding:12px 16px}
+.calcout b{color:var(--ink);font-size:17px;font-weight:750}
+
+/* ---------- quiz ---------- */
+.quiz{gap:var(--sp-3)}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
+.qz .q{font-size:15.5px;font-weight:600;line-height:1.6}
+.qz .q i{font-style:normal;font-family:var(--sans);font-weight:700;color:var(--ind-ink);margin-right:10px;font-variant-numeric:tabular-nums}
+.opts{gap:4px}
+.opts label{border-radius:var(--r-m);border:1px solid transparent;padding:8px 12px;transition:background .12s,border-color .12s;cursor:pointer}
+.opts label:hover{background:var(--sunk)}
+.opts label:has(input:checked){border-color:var(--ind);background:var(--ind-soft)}
+.opts input{accent-color:var(--ind)}
+.opts label.right,.opts label.right:has(input:checked){border-color:var(--gA);background:color-mix(in srgb,var(--gA) 10%,var(--surface))}
+.opts label.wrong,.opts label.wrong:has(input:checked){border-color:var(--gD);background:color-mix(in srgb,var(--gD) 9%,var(--surface))}
+.opts label.right::after,.opts label.wrong::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;align-self:center}
+.opts label.right::after{background:var(--gA);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+.opts label.wrong::after{background:var(--gD);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+.exp{font-size:14px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:6px}
+.qbar{border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:0 -4px 16px rgba(29,36,43,.06)}
+.score{font-weight:650}
+button.btn{font-family:var(--sans);font-weight:650;border-radius:var(--r-m);background:var(--ink);color:var(--surface);border:1px solid var(--ink);padding:8px 16px;transition:background .15s,transform .1s;cursor:pointer}
+button.btn:hover{background:color-mix(in srgb,var(--ink) 85%,var(--ind))}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- next & sources ---------- */
+.next{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--ind);border-radius:var(--r-l);padding:22px 26px;box-shadow:var(--shadow)}
+.next .eyebrow{color:var(--muted)!important;opacity:1}
+.next p{opacity:1;color:var(--muted)}
+.next code{font-family:var(--sans);font-size:22px;font-weight:780;letter-spacing:-.03em;background:transparent;color:var(--ind);padding:0;border-radius:0}
+.next a{color:var(--ind-ink)}
+.sources{font-size:13px;line-height:1.65;color:var(--muted)}
+.sources li{padding:3px 0}
+.sources a{color:var(--muted)}
+.sources a:hover{color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body{padding-left:18px;padding-right:16px;font-size:15.5px}
+  nav.toc{display:none!important}
+  header.top::before{content:var(--ind-name);order:-1;font-size:13px;font-weight:650;color:var(--ind-ink)}
+  header.top{display:flex;flex-direction:column}
+  main{gap:56px}
+  main>section+section{padding-top:var(--sp-5)}
+  .tblock div{min-width:0;flex:1 1 40%;padding:8px 12px 9px 0;border-left:0}
+  .tblock div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .tblock .code{flex-basis:100%!important}
+  .pair{grid-template-columns:1fr}
+  .eqc{padding:18px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* ---------- print: A4 handout ---------- */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body::before,nav.toc,.qbar,.next,.chips,button,#quizBox,#check,.copyout{display:none!important}
+  body{background:#fff;color:#111;padding:0;font-size:10.5pt;line-height:1.6}
+  .layout{display:block;max-width:none}
+  main{gap:20pt}
+  main>section+section{border-top:.5pt solid #999;padding-top:12pt}
+  header.top::before{content:var(--code);font:780 36pt/.9 var(--sans);color:var(--ind)}
+  .tblock{animation:none}.tblock div{animation:none}
+  .fig,table,.why,.box,.eqc,.term,figure,.say,.qz{break-inside:avoid}
+  h2,h3,h5{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .tw,.fig,.box,.eqc,.qlist,.next{box-shadow:none!important;border-color:#bbb;background-image:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><script>(function(){
+  var toc=document.querySelector('nav.toc');
+  if(toc&&'IntersectionObserver' in window){
+    var links=[].slice.call(toc.querySelectorAll('a[href^="#"]')),map={};
+    links.forEach(function(a){var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&document.getElementById(id);if(el)map[id]=a;});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&map[e.target.id]){links.forEach(function(l){l.classList.remove('on')});map[e.target.id].classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){io.observe(document.getElementById(id));});
+  }
+  window.addEventListener('beforeprint',function(){[].forEach.call(document.querySelectorAll('details:not([open])'),function(d){d.setAttribute('open','');d.dataset.po='1';});});
+  window.addEventListener('afterprint',function(){[].forEach.call(document.querySelectorAll('details[data-po]'),function(d){d.removeAttribute('open');delete d.dataset.po;});});
+})();
+</script><!--/tpc-theme--><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body></html>

@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자동차 설비사·고객·투자</title>
+
+
+<style>
+:root{
+  --ground:#EDF0EE; --surface:#F9FAF9; --sunk:#E2E7E4; --ink:#16201D; --muted:#5C6A65; --line:#CAD3CF;
+  --accent:#0B6770; --accent-soft:#D5E7E8; --tpc:#9A6200; --tpc-soft:#F5E9D2;
+  --P:#2F6FA8; --V:#7A4FA0; --M:#0B6770; --R:#A5502E;
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#A36A00; --gD:#9A4B2C; --gE:#7B7F7D;
+  --ok:#1F7A45; --bad:#B03A2E;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+    --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+    --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --ok:#5CC08A; --bad:#EE7B6E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+  --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+  --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+  --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+  --ok:#5CC08A; --bad:#EE7B6E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;margin:0;padding-inline:clamp(16px,3.5vw,40px);padding-block:28px 80px}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-0.02em}
+h2{font-size:24px;font-weight:700;letter-spacing:-0.01em}
+h3{font-size:17px;font-weight:600}
+h4{font-size:14px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:3px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b,strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+nav.toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+nav.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:24px 1fr;padding:3px 6px;border-radius:3px;line-height:1.45}
+nav.toc a span{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:1px}
+nav.toc a:hover{background:var(--sunk)}
+main{display:flex;flex-direction:column;gap:64px;min-width:0}
+header.top{display:flex;flex-direction:column;gap:14px}
+.lede{max-width:66ch;color:var(--muted)}
+.ladder{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.ladder div{padding:6px 12px;border:1px solid var(--line);margin-left:-1px;background:var(--surface);font-size:12.5px;display:flex;flex-direction:column;line-height:1.35}
+.ladder div:first-child{margin-left:0;border-radius:3px 0 0 3px}
+.ladder div:last-child{border-radius:0 3px 3px 0}
+.ladder b{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.goal div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:14px}
+.goal div b{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.notice{font-size:13px;color:var(--muted);border-left:2px solid var(--tpc);padding:2px 0 2px 12px;max-width:80ch}
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:20px}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.lv{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--muted)}
+.prose{max-width:70ch;display:flex;flex-direction:column;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.box h4{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.box.easy h4{color:var(--gA)}
+.box.tech h4{color:var(--accent)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc)}
+.box.sales h4{color:var(--tpc)}
+.box p,.box li{font-size:14.5px}
+.analogy{font-size:14.5px;padding:10px 14px;background:var(--sunk);border-radius:4px}
+.analogy b{color:var(--accent)}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+figcaption{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+figcaption .kind{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t-m{fill:var(--muted)}
+svg .t-a{fill:var(--accent)}
+svg .t-tpc{fill:var(--tpc)}
+svg .mono{font-family:var(--mono)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.photo{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:4px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:13.5px}
+.photo:hover{border-style:solid;border-color:var(--accent)}
+.photo .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.photo .s{font-size:12px;color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:500;color:var(--muted);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nw{white-space:nowrap}
+.g{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:var(--surface);line-height:18px;min-width:18px;text-align:center}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+.gA2{background:transparent;color:var(--gA);border:1px dashed var(--gA);line-height:16px}
+.chk{font-family:var(--mono);font-size:11px;color:var(--gC);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.est{font-family:var(--mono);font-size:11px;color:var(--V);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.src{font-size:12px;color:var(--muted)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:0;min-width:820px}
+.stage{display:flex;flex-direction:column;border-right:1px dashed var(--line);padding:0 8px}
+.stage:last-child{border-right:0}
+.stage .hd{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;border-radius:3px;background:var(--sunk);margin-bottom:10px;position:relative}
+.stage .hd::after{content:"";position:absolute;right:-17px;top:50%;width:0;height:0;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%);z-index:1}
+.stage:last-child .hd::after{display:none}
+.stage .hd b{font-size:15px}
+.stage .hd span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage.fab .hd{background:var(--accent);color:var(--surface)}
+.stage.fab .hd span{color:var(--accent-soft)}
+.stage.tp .hd{background:var(--tpc);color:var(--surface)}
+.stage.tp .hd span{color:var(--tpc-soft)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.steps li{margin:0;padding:4px 8px;border-left:2px solid var(--line)}
+.stage.fab .steps li{border-left-color:var(--accent)}
+.stage.tp .steps li{border-left-color:var(--tpc)}
+.meta{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+.meta div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.meta .tp{color:var(--tpc)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:13.5px}
+.term b{display:block;font-size:14.5px}
+.term .en{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.qlist li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;margin:0}
+.qlist li:last-child{border-bottom:0}
+.qlist li::before{content:counter(q,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.qlist li small{display:block;color:var(--muted);font-size:12.5px}
+.rp{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.say{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:14.5px}
+.say .who{font-size:12px;font-family:var(--mono);color:var(--muted);padding-top:3px}
+.say.tpc .who{color:var(--tpc)}
+.say .note{grid-column:2;font-size:12.5px;color:var(--accent);margin-top:-4px}
+.quiz{display:flex;flex-direction:column;gap:12px}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.qz .q{font-weight:600;font-size:14.5px}
+.qz .q i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:3px}
+.opts input{margin-top:5px;accent-color:var(--accent)}
+.opts label.right{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts label.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.exp{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.qbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:4px;padding:10px 14px}
+button.btn{font:inherit;font-size:14px;font-weight:600;background:var(--ink);color:var(--ground);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.score{font-family:var(--mono);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .inner{font-size:14px;display:flex;flex-direction:column;gap:6px}
+.test{display:flex;flex-direction:column;gap:14px}
+.tq{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tq .hd b{font-size:15px}
+.tq .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tq .scene{font-size:14px;background:var(--sunk);border-radius:3px;padding:10px 12px}
+.tq textarea{font:inherit;font-size:14px;width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);resize:vertical}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
+.grade div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--surface)}
+.grade b{font-family:var(--mono);display:block}
+.copyout{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border-radius:4px;padding:12px;max-height:260px;overflow:auto}
+.next{background:var(--ink);color:var(--ground);border-radius:4px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.next code{font-family:var(--mono);font-size:18px;font-weight:600}
+.next p{font-size:14px;opacity:.85;max-width:58ch}
+.sources{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.sources li{word-break:break-all}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:13.5px;border-radius:3px;padding:2px 4px}
+.bar-row:hover{background:var(--sunk)}
+.bar-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{height:14px;position:relative;background:var(--sunk);border-radius:0 4px 4px 0}
+.bar-row .fill{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.bar-row.cn .fill{background:var(--muted)}
+.bar-row .val{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chart h3{font-size:15px}.chart .sub{font-size:12px;color:var(--muted);margin-top:-6px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.era{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:0;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.era div{padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.era div b{font-size:15px}
+.era div span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.era .jp{background:var(--sunk)}
+.era .kr{background:var(--accent-soft)}
+.era .cn{background:var(--tpc-soft)}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-left:2px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:6px 0 10px 18px;margin:0;font-size:14px}
+.tl li::before{content:"";position:absolute;left:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.tl li.hot::before{background:var(--tpc);border-color:var(--tpc)}
+.tl li b.y{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-right:8px}
+.tl li .src{display:block}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.kpi small{font-size:11.5px;color:var(--muted)}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;max-height:none;display:none}
+  .goal,.pair,.grade,.trio{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .say{grid-template-columns:1fr;gap:0}
+  .say .note{grid-column:1}
+  .charts{grid-template-columns:1fr}.charts>*{min-width:0}
+  .bar-row{grid-template-columns:110px 1fr 52px}
+  .kpi{grid-template-columns:1fr 1fr}
+  .era{grid-template-columns:1fr}
+}
+</style>
+<!--tpc-font--><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><!--/tpc-font--></head>
+<body>
+<style>
+.st{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 6px;border-radius:2px;line-height:18px;white-space:nowrap}
+.s-ann{background:var(--sunk);color:var(--muted)}
+.s-ok{background:color-mix(in srgb,var(--P) 20%,var(--surface));color:var(--P)}
+.s-run{background:color-mix(in srgb,var(--gC) 22%,var(--surface));color:var(--gC)}
+.s-mp{background:color-mix(in srgb,var(--gA) 20%,var(--surface));color:var(--gA)}
+.why{font-size:14px;border-left:3px solid var(--accent);padding:4px 0 4px 14px;max-width:76ch;display:flex;flex-direction:column;gap:6px}
+.why b{color:var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.steps>div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.steps b{font-size:15px}
+.steps i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.steps ul{padding-left:16px;display:flex;flex-direction:column;gap:3px;list-style:disc}
+.steps ul li{border:none!important;padding:0!important;margin:0!important;background:none!important}
+.steps .dry{border-top:3px solid var(--gC)}
+.steps .atm{border-top:3px solid var(--gA)}
+.pair>*{min-width:0}
+.box li{overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kv div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.kv b{font-family:var(--mono);font-size:20px;color:var(--accent)}
+.kv span{font-size:12.5px;color:var(--muted)}
+@media (max-width:900px){.steps,.kv{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps,.kv{grid-template-columns:1fr}}
+.steps .wet{border-top:3px solid var(--gB)}
+.steps .cln{border-top:3px solid var(--accent)}
+.steps .cer{border-top:3px solid var(--gC)}
+.co td:first-child{white-space:nowrap;font-weight:600}
+.near td{color:var(--muted)}
+.chain{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:6px;counter-reset:c}
+.chain>div{counter-increment:c;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:3px;padding:8px 10px 8px 34px;font-size:12.5px;position:relative;line-height:1.45}
+.chain>div::before{content:counter(c);position:absolute;left:8px;top:8px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.chain>div b{display:block;font-size:13.5px}
+.chain .w{border-left-color:var(--gB)}.chain .d{border-left-color:var(--gA)}.chain .y{border-left-color:var(--accent)}.chain .h{border-left-color:var(--gC)}
+.legend2{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted)}
+.legend2 i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.env{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 6px;border-radius:2px;line-height:18px;white-space:nowrap}
+.e-vac{background:color-mix(in srgb,var(--V) 22%,var(--surface));color:var(--V)}
+.e-atm{background:color-mix(in srgb,var(--gA) 18%,var(--surface));color:var(--gA)}
+.e-n2{background:color-mix(in srgb,var(--P) 20%,var(--surface));color:var(--P)}
+.e-mix{background:color-mix(in srgb,var(--gC) 20%,var(--surface));color:var(--gC)}
+.eqc{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.eqc>.hd{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}
+.eqc>.hd h3{font-size:20px}
+.eqc>.hd .tags{display:flex;gap:6px;flex-wrap:wrap}
+.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.t21 div{display:grid;grid-template-columns:44px 108px 1fr;font-size:13.5px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.t21 div:nth-child(2n){border-right:0}
+.t21 div b{font-family:var(--mono);font-size:11px;color:var(--accent);padding:8px 0 8px 10px}
+.t21 div span{color:var(--muted);font-size:12.5px;padding:8px 6px}
+.t21 div p{padding:8px 10px 8px 0}
+.t21 div.hl{background:var(--tpc-soft)}
+.t21 div.hl b,.t21 div.hl span{color:var(--tpc)}
+.callout{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;font-size:13px}
+.callout div{display:flex;gap:8px;align-items:flex-start;background:var(--sunk);border-radius:3px;padding:6px 8px}
+.callout i{font-style:normal;font-family:var(--mono);font-weight:700;color:var(--tpc);min-width:18px}
+@media (max-width:900px){.t21{grid-template-columns:1fr}.t21 div{border-right:0}.t21 div{grid-template-columns:40px 92px 1fr}.order{grid-template-columns:1fr}}
+@media print{.t21 div{break-inside:avoid}.eqc{break-inside:auto}}
+
+.dot3{font-family:var(--mono);letter-spacing:1px;color:var(--tpc)}
+.mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}
+.one{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.one>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.one>div b.h{font-size:15.5px}
+.one>div .k{font-size:12px;color:var(--muted);font-weight:600}
+.visit{counter-reset:v;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.visit li{counter-increment:v;display:grid;grid-template-columns:40px 1fr;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:0}
+.visit li::before{content:counter(v);font:600 26px/1 var(--serif,serif);color:var(--ind,var(--accent))}
+.visit li b{display:block;font-size:15px}
+.visit li span{font-size:14px;color:var(--muted)}
+@media (max-width:900px){.one{grid-template-columns:1fr}}
+.steps.s5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:900px){.steps.s5{grid-template-columns:1fr 1fr}}
+</style>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="grp">START</div>
+  <a href="#chain"><span>23</span>사슬 — 완성차·설비사·1차</a>
+  <a href="#makers"><span>21</span>설비사 · SI</a>
+  <a href="#cust"><span>22</span>담당 지역 고객</a>
+  <a href="#jis"><span></span>직서열 — 54초가 이어진다</a>
+  <a href="#inv"><span>24</span>투자 · 라인 전환 달력</a>
+  <a href="#region"><span></span>담당 지역 한 장</a>
+  <div class="grp">정리</div>
+  <a href="#sum"><span></span>핵심 정리</a>
+  <a href="#terms"><span></span>용어</a>
+  <a href="#check"><span></span>자가 점검 10</a>
+  <a href="#more"><span></span>미확인 목록</a>
+  <a href="#src"><span></span>출처</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>자동차 설비사 · 고객 · 투자</h1>
+  <p class="lede">누가 라인을 짓고(설비사), 누가 라인을 쓰고(완성차·1차), 언제 새 라인이 생기는지(투자 달력)를 담당 지역 중심으로 정리합니다. 자동차는 <b>완성차와 1차 부품사가 같은 속도로 묶여 있다</b>는 점이 다른 산업과 가장 다릅니다.</p>
+  <dl class="tblock" aria-label="모듈 정보"><div class="code"><dt>모듈</dt><dd>A4<small>5 / 6</small></dd></div><div><dt>과정</dt><dd>STEP 6 · 자동차/부품</dd></div><div><dt>교육체계</dt><dd>21–24</dd></div><div><dt>학습</dt><dd>약 2h</dd></div><div><dt>기준일</dt><dd>2026-12-15</dd></div></dl>
+  <p class="notice">읽는 법: 기업 숫자는 보도·기업 정보 사이트 기준이고 날짜를 붙였습니다. 현대모비스 아산 모듈공장은 <b>2014년 기사</b>, HL만도 평택 소재지는 <b>자동 생성 위키</b>라 확인이 필요합니다 <span class="chk">시점·출처 주의</span>. 기아 EVO Plant 능력은 발표(2025-11)와 르포(2026-09) 숫자가 다릅니다.</p>
+</header>
+
+<section id="chain">
+  <div class="sh"><div class="row"><span class="num">교육체계 23</span></div><h2>사슬 — 완성차 · 설비사 · 1차 부품사</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>주체</th><th>무엇을 정하나</th><th>TPC가 닿는 길 <span class="est">추정</span></th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>완성차</b> 생산기술·보전</td><td>라인 사양(설비 표준), 유지보수 부품</td><td>표준 등록(본사 요청 22), MRO 규격 호환 품목</td></tr>
+      <tr><td class="nw"><b>설비사 · SI</b></td><td>지그·용접·반송·장착 셀 설계 — 클램프·밸브·센서 선택</td><td>신규 라인 발주 시점에 비교표·샘플</td></tr>
+      <tr><td class="nw"><b>1차 부품사</b> (모듈·제동·조향)</td><td>자기 공장 조립·검사 라인</td><td>R3 조립·검사 셀 + 리크 테스트 밀봉 실린더</td></tr>
+      <tr><td class="nw"><b>대리점</b></td><td>지역 MRO·소형 자동화 재고</td><td>화성 약 30·천안 약 23 등 공압/모션 대리점(R3 집계)</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="makers">
+  <div class="sh"><div class="row"><span class="num">교육체계 21</span></div><h2>설비사 · SI — 라인을 짓는 회사</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>분야</th><th>회사</th><th>확인된 사실</th><th>담당 지역</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>차체·배터리 용접 라인</b></td><td>우신시스템</td><td>1984년 설립, 차체 자동 용접 라인·전기차 배터리 자동화 라인(파우치·각형 셀투팩) · 고객: 현대·기아·GM·포드·스텔란티스·BMW·다임러·리비안 등 “글로벌 완성차 40여 곳” · 2024 매출 5,636억·영업이익 361억 (한국경제 2025-09) · 본사 서울 영등포 (THE VC)</td><td>사업장: 시흥·울산·전주·<b>화성</b> ✓ (한국경제)</td></tr>
+      <tr><td class="nw"><b>로봇 셀 통합</b></td><td>HD현대로보틱스</td><td>현대차 중국 4공장 차체조립 로봇 299대, 용접 자동화율 100% (2026-08)</td><td>—</td></tr>
+      <tr><td class="nw"><b>물류 AMR · 자동화</b></td><td>코윈테크</td><td>현대차 울산 첨단 공장 AMR·자동화 시스템 81억, 계약 기간 2028-02-15까지 (2026-04)</td><td><span class="chk">소재지 확인 필요</span></td></tr>
+      <tr><td class="nw"><b>지그 · 클램프 해외</b></td><td>TÜNKERS · DESTACO</td><td>차체 파워 클램프·핀 클램프·그리퍼 (A3)</td><td>—</td></tr>
+    </tbody></table></div>
+  <div class="why"><p><b>우신시스템이 중요한 이유</b> — 차체 용접 라인과 <b>배터리 자동화 라인</b>을 함께 하는 설비사입니다. 자동차(A2 용접 지그)와 2차전지(B4 팩 공정)가 한 회사 안에서 만나고, <b>화성 사업장</b>이 담당 지역 안에 있습니다 <span class="est">사업장 기능은 확인 필요</span>. 앞 산업의 SFA(디스플레이·2차전지)처럼 <b>한 관계로 두 산업을 여는</b> 후보입니다.</p></div>
+</section>
+
+<section id="cust">
+  <div class="sh"><div class="row"><span class="num">교육체계 22</span></div><h2>담당 지역 고객 — 완성차 3 + 확인된 1차</h2></div>
+  <div class="tw"><table class="co">
+    <thead><tr><th>지역</th><th>고객</th><th>내용</th><th>출처 · 시점</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>아산</b></td><td>현대차 아산공장</td><td>연 30만 대, 쏘나타·그랜저·아이오닉 6·9, 의장 54초/대</td><td>현대차 공식</td></tr>
+      <tr><td class="nw"><b>아산</b></td><td>현대모비스 아산 모듈공장 (영인면)</td><td>섀시·운전석·프론트엔드 모듈을 한 라인에서 · 현대차 아산공장(12km)에 직서열 공급 · 연 30만 대분, 54초에 1대꼴 · AGV·천장 트롤리 · 협력사 5곳</td><td>아주경제 <b>2014</b>-06-25 <span class="chk">현재 확인</span></td></tr>
+      <tr><td class="nw"><b>화성</b></td><td>기아 오토랜드 화성 · EVO Plant</td><td>East 2025-08 가동, 연 최대 10만 대·시간당 29대 · 자동화율 차체 83%·도장 91%·조립 27% · 차체 용접 100% 자동(레이저 4대), 600kg 로봇 2대 협조 반송, 후드 로봇 3대+비전</td><td>더구루·지디넷 2026-09-09</td></tr>
+      <tr><td class="nw"><b>화성</b></td><td>우신시스템 화성 사업장</td><td>설비사 (위 표)</td><td>한국경제 2025-09</td></tr>
+      <tr><td class="nw"><b>평택</b></td><td>KG모빌리티 평택공장</td><td>연 약 25만 대 능력, 차체 1라인 로봇 188</td><td>위키트리 <b>2024</b></td></tr>
+      <tr><td class="nw"><b>평택</b></td><td>HL만도 (포승)</td><td>1988년 평택 브레이크 시스템 공장으로 기재</td><td>자동 생성 위키 <span class="chk">공식 확인 필요</span></td></tr>
+      <tr class="near"><td class="nw">미확인</td><td colspan="3">천안·청주·대전·오산·수원의 자동차 1·2차 부품사 — 대리점 경유 수요로 접근 (R3 대리점 집계 참고)</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="jis">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>직서열 — 완성차의 54초가 1차 공장까지 이어진다</h2></div>
+  <div class="steps">
+    <div><b>완성차 주문</b><span>현대차 아산 의장 라인에 차가 들어오는 순서가 정해짐</span></div>
+    <div><b>모듈 생산 시작</b><span>그 순서대로 현대모비스 아산 모듈공장이 모듈을 만듦</span></div>
+    <div><b>순서대로 출하</b><span>12km 거리, 재고 거의 없이 라인에 바로 투입</span></div>
+    <div><b>같은 택트</b><span>완성차 의장 54초/대 ↔ 모듈 54초에 1대꼴 (2014 기사)</span></div>
+  </div>
+  <p class="src">현대차 아산공장 소개(54초/대) · 아주경제 2014-06-25(현대모비스 아산 모듈공장)</p>
+  <div class="why"><p><b>영업에서의 의미</b> <span class="est">추정</span> — 직서열 공급 공장은 <b>라인이 멈추면 완성차가 멈춥니다</b>. 그래서 1차 공장의 보전팀은 고장 부품을 <b>즉시 구할 수 있는지(재고·납기)</b>를 가장 중요하게 봅니다. 가격보다 <b>지역 재고와 빠른 대응</b>이 대체 영업의 무기가 되는 곳입니다 — 화성·천안·아산 대리점 재고가 여기서 힘을 씁니다.</p></div>
+</section>
+
+<section id="inv">
+  <div class="sh"><div class="row"><span class="num">교육체계 24</span></div><h2>투자 · 라인 전환 달력 — 발표와 진행을 나눠서</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>시점</th><th>내용</th><th>상태</th><th>TPC에 의미 <span class="est">추정</span></th></tr></thead>
+    <tbody>
+      <tr><td class="nw">2025-08 · 11</td><td>기아 화성 EVO Plant East 가동(8월)·준공(11월), PV5</td><td><span class="st s-run">가동</span></td><td>MRO 시작 — 지그 클램프·스위치 교체 수요</td></tr>
+      <tr><td class="nw">2026–2027</td><td>EVO Plant West 건설 — 완공 2027-06 예정, PV7 등, 조립 자동화율 30%대 목표, 루프 안테나·쿼터 글라스·플로어 콘솔 자동화와 AMR 부품 공급 확대</td><td><span class="st s-run">건설 중</span></td><td><b>지금이 설비 셋업 단계일 가능성</b> — 설비사 접촉 시점</td></tr>
+      <tr><td class="nw">보도 차이</td><td>West 능력: 2025-11 발표 15만 대(합계 25만) vs 2026-09 르포 10만 대(합계 20만)</td><td><span class="chk">확인 필요</span></td><td>숫자보다 “라인이 생긴다”가 핵심</td></tr>
+      <tr><td class="nw">2026-12 보도</td><td>현대차 울산 EV 공장 가동에 따라 북미향 아반떼 일부를 <b>아산</b>으로 — 아산 혼류 준비</td><td><span class="st s-ann">업계 전언</span></td><td>아산 차체 지그 추가·개조 가능성</td></tr>
+      <tr><td class="nw">~2030</td><td>현대차 국내 생산능력 20만 대 추가, 국내 신차 49종</td><td><span class="st s-ann">계획</span></td><td>신차마다 차체 지그 신작</td></tr>
+      <tr><td class="nw">2024 이전</td><td>KG모빌리티 평택 조립 2·3라인 혼류화 500억</td><td><span class="st s-run">완료(2024 기사)</span></td><td>현재 투자 여부 확인 필요</td></tr>
+    </tbody></table></div>
+  <p class="src">더구루·지디넷 2026-09-09 · CEO스코어데일리 2025-11-14 · 헤럴드경제 2026-12-03 · 현대차 CEO 인베스터 데이 2026-08-26 · 위키트리 2024-04-29</p>
+  <div class="why"><p><b>자동차 영업의 달력</b> — 반도체·디스플레이는 “팹 투자 발표 → 장비 발주”였다면, 자동차는 <b>“신차 투입 → 차체 지그 신작”</b>과 <b>“라인 전환 → 의장 자동화 셀 추가”</b>입니다. 기아 화성 West(2027-06)와 아산 아반떼 이관(보도)이 담당 지역의 가장 가까운 두 이벤트입니다.</p></div>
+</section>
+
+<section id="region">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>담당 지역 한 장 — 자동차</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>지역</th><th>완성차 · 1차</th><th>설비사</th><th>TPC 채널 (R3)</th><th>첫 카드 <span class="est">추정</span></th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>화성</b></td><td>기아 오토랜드 화성·EVO Plant</td><td>우신시스템 화성 사업장</td><td>협동로봇 대리점 2 · 공압/모션 약 30</td><td>EVO West 셋업 — 클램프·강자계·스토퍼 / 우신 — 비교표</td></tr>
+      <tr><td class="nw"><b>아산</b></td><td>현대차 아산 · 현대모비스 아산 모듈(2014 기사)</td><td>—</td><td>협동로봇 대리점 1 (웨코) · 공압/모션 약 2</td><td>아산 MRO(규격 호환 품목) · 모듈 공장 리크·조립</td></tr>
+      <tr><td class="nw"><b>평택</b></td><td>KGM 평택 · HL만도(확인 필요)</td><td>—</td><td>공압/모션 약 12</td><td>KGM MRO · 제동 부품 리크 테스트</td></tr>
+      <tr><td class="nw"><b>천안</b></td><td>부품사 미확인</td><td>—</td><td>협동로봇 2 · 공압/모션 약 23</td><td>대리점 경유 부품사 셀</td></tr>
+      <tr><td class="nw"><b>수원·오산·대전·청주</b></td><td>부품사 미확인</td><td>—</td><td>대리점 (R3)</td><td>대리점 경유</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="sum">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>핵심 정리 12</h2></div>
+  <ol class="qlist">
+    <li>사슬: 완성차(표준·MRO) – 설비사·SI(지그·셀 설계) – 1차 부품사(자체 라인) – 대리점(MRO 재고).</li>
+    <li>우신시스템: 차체 용접 + 배터리 자동화 라인, 글로벌 완성차 40여 곳, 화성 사업장(담당 지역).</li>
+    <li>HD현대로보틱스(현대차 중국 차체 로봇 299대), 코윈테크(울산 AMR 81억) — 설비·SI 사례.</li>
+    <li>현대모비스 아산 모듈공장: 모듈 3종 한 라인, 12km 직서열, 54초에 1대꼴(2014 기사).</li>
+    <li>직서열 공장은 라인 정지 = 완성차 정지 → 재고·납기가 대체 영업의 무기.</li>
+    <li>기아 EVO East: 2025-08 가동, 10만 대·29UPH, 자동화율 차체 83%·도장 91%·조립 27%.</li>
+    <li>EVO West: 완공 2027-06 예정, 조립 자동화 30%대 목표 — 지금이 셋업 단계일 가능성.</li>
+    <li>EVO 능력 숫자는 발표(25만)와 르포(20만)가 다르다 — 보도 차이로 표기.</li>
+    <li>현대차 아산: 북미향 아반떼 일부 이관(보도) → 지그 추가·개조 가능성.</li>
+    <li>자동차 영업 달력: 신차 투입 → 지그 신작, 라인 전환 → 의장 자동화 셀.</li>
+    <li>담당 지역 핵심: 화성(기아·우신), 아산(현대·모비스), 평택(KGM·HL만도 확인 필요).</li>
+    <li>천안·청주·대전 부품사는 대리점 경유로 접근.</li>
+  </ol>
+</section>
+
+<section id="terms">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>용어 8</h2></div>
+  <div class="cards">
+    <div class="term"><b>직서열</b><span class="en">JIS · JUST IN SEQUENCE</span><br>완성차 라인 투입 순서대로 부품·모듈을 만들어 공급.</div>
+    <div class="term"><b>모듈</b><span class="en">MODULE</span><br>여러 부품을 미리 묶은 덩어리 — 섀시·운전석·프론트엔드.</div>
+    <div class="term"><b>UPH</b><span class="en">UNITS PER HOUR</span><br>시간당 생산 대수.</div>
+    <div class="term"><b>혼류</b><span class="en">MIXED-MODEL</span><br>한 라인에서 여러 차종을 섞어 생산.</div>
+    <div class="term"><b>셀투팩</b><span class="en">CELL-TO-PACK</span><br>모듈 없이 셀을 바로 팩에 넣는 배터리 구조.</div>
+    <div class="term"><b>LSS</b><span class="en">LASER SEAM JOINING</span><br>레이저로 이음매를 따라 접합 — EVO Plant 차체에 적용 보도.</div>
+    <div class="term"><b>셋업 · 시운전</b><span class="en">SETUP / COMMISSIONING</span><br>설비를 설치하고 실제로 돌려 맞추는 단계.</div>
+    <div class="term"><b>보전</b><span class="en">MAINTENANCE</span><br>공장 설비를 고치고 지키는 부서 — MRO 구매자.</div>
+  </div>
+</section>
+
+<section id="check">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>자가 점검 10</h2></div>
+  <div class="quiz" id="quizBox"></div>
+  <div class="qbar"><span class="score" id="score">0 / 10 답함</span><span style="display:flex;gap:8px"><button class="btn" id="grade">채점</button><button class="btn ghost" id="reset">다시</button></span></div>
+</section>
+
+<section id="more">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>미확인 목록</h2></div>
+  <div class="pair">
+    <div class="box"><h4>자료로 확인</h4><ul>
+      <li>우신시스템 화성 사업장의 기능(차체 지그·배터리 라인 중 무엇)</li>
+      <li>현대모비스 아산 모듈공장 현재(2026) 가동 차종·능력</li>
+      <li>HL만도 평택 공장 공식 소재·제품</li>
+      <li>EVO West 능력·설비 발주 상황, 코윈테크 소재지</li>
+      <li>천안·청주·대전·오산·수원 자동차 부품사</li>
+    </ul></div>
+    <div class="box"><h4>방문해서 확인</h4><ul>
+      <li>EVO West 설비사 목록과 클램프·스위치 브랜드</li>
+      <li>직서열 공장 보전팀의 긴급 구매 경로·재고 요구</li>
+      <li>아산 아반떼 이관에 따른 지그 개조 범위</li>
+    </ul></div>
+  </div>
+</section>
+
+<div class="next">
+  <div><div class="eyebrow" style="color:var(--accent-soft)">다음 모듈 · A5</div><p>자동차 종합: 현장 문제 통합, 방문 순서(화성 → 아산 → 평택), TPC 판정 최종표, 여섯 산업 비교, 종합 점검 15.</p></div>
+  <code>A5</code>
+</div>
+
+<section id="src">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>출처</h2></div>
+  <ol class="sources">
+    <li>THE VC, 우신시스템 — <a href="https://thevc.kr/wooshinsystems" target="_blank" rel="noopener">https://thevc.kr/wooshinsystems</a></li>
+    <li>한국경제, 자동차 부품사 우신시스템 (2025-09-13) — <a href="https://www.hankyung.com/article/202508152746i" target="_blank" rel="noopener">https://www.hankyung.com/article/202508152746i</a></li>
+    <li>더구루, HD현대로보틱스 현대차 中 공장 로봇 299대 (2026-08-18) — <a href="https://www.theguru.co.kr/mobile/article.html?no=105877" target="_blank" rel="noopener">https://www.theguru.co.kr/mobile/article.html?no=105877</a></li>
+    <li>디지털데일리, 코윈테크 현대차 울산 81억 (2026-04-30) — <a href="https://www.ddaily.co.kr/page/view/2026043009392418392" target="_blank" rel="noopener">https://www.ddaily.co.kr/page/view/2026043009392418392</a></li>
+    <li>아주경제, 현대모비스 아산공장 (2014-06-25) — <a href="https://www.ajunews.com/view/20140625132223166" target="_blank" rel="noopener">https://www.ajunews.com/view/20140625132223166</a></li>
+    <li>오늘의AI위키(자동 생성), HL만도 — <a href="https://wiki.onul.works/w/HL%EB%A7%8C%EB%8F%84" target="_blank" rel="noopener">https://wiki.onul.works/w/HL%EB%A7%8C%EB%8F%84</a></li>
+    <li>지디넷코리아, 기아 PBV 공장 르포 (2026-09-09) — <a href="https://zdnet.co.kr/view/?no=20260909001748" target="_blank" rel="noopener">https://zdnet.co.kr/view/?no=20260909001748</a></li>
+    <li>더구루, 기아 화성 EVO 플랜트 르포 (2026-09-09) — <a href="https://www.theguru.co.kr/mobile/article.html?no=106846" target="_blank" rel="noopener">https://www.theguru.co.kr/mobile/article.html?no=106846</a></li>
+    <li>CEO스코어데일리, 화성 이보 플랜트 East 준공 (2025-11-14) — <a href="https://ceoscoredaily.com/page/view/2025111410430202755" target="_blank" rel="noopener">https://ceoscoredaily.com/page/view/2025111410430202755</a></li>
+    <li>헤럴드경제, 울산 EV 공장과 국내 라인 재배치 (2026-12-03) — <a href="https://biz.heraldcorp.com/article/10957576" target="_blank" rel="noopener">https://biz.heraldcorp.com/article/10957576</a></li>
+    <li>현대자동차, 2026 CEO Investor Day (2026-08-26) — <a href="https://www.hyundai.com/worldwide/en/newsroom/detail/0000001260" target="_blank" rel="noopener">https://www.hyundai.com/worldwide/en/newsroom/detail/0000001260</a></li>
+    <li>현대자동차, 아산공장 소개 — <a href="https://www.hyundai.com/kr/ko/brand/business-network/korea/factory/asan-factory" target="_blank" rel="noopener">https://www.hyundai.com/kr/ko/brand/business-network/korea/factory/asan-factory</a></li>
+    <li>위키트리, KG모빌리티 평택공장 (2024-04-29) — <a href="https://www.wikitree.co.kr/articles/947205" target="_blank" rel="noopener">https://www.wikitree.co.kr/articles/947205</a></li>
+    <li>TPC로보틱스 공식 사이트 대리점 정보 (2026-12-14) — <a href="https://www.tpcrobotics.com/main/" target="_blank" rel="noopener">https://www.tpcrobotics.com/main/</a></li>
+  </ol>
+</section>
+</main>
+</div>
+
+<script>
+const Q=[
+["자동차에서 지그·클램프 브랜드를 실제로 고르는 주체로 정리한 것은?",["최종 소비자","설비사·SI 설계자 (완성차 표준 안에서)","타이어 회사","정부"],1,"완성차는 표준·MRO."],
+["우신시스템이 다른 설비사와 다른 점은?",["도장 전문","차체 용접 라인 + 배터리 자동화 라인을 함께","타이어 전문","반도체 장비"],1,"화성 사업장 — 두 산업을 여는 후보."],
+["현대모비스 아산 모듈공장의 공급 방식(2014 기사)은?",["월 1회 대량 납품","직서열 — 완성차 투입 순서대로","수입","재고 판매"],1,"12km, 재고 거의 없음."],
+["직서열 공장에서 대체 영업의 무기가 되는 것은?",["가장 낮은 가격만","지역 재고·빠른 대응","색상","포장"],1,"라인 정지 = 완성차 정지."],
+["기아 EVO East 자동화율(르포)로 맞는 것은?",["차체 83%·도장 91%·조립 27%","모두 100%","조립 95%","차체 20%"],0,"West는 조립 30%대 목표."],
+["EVO West 완공 예정 시점(2026-09 르포)은?",["2025-08","2026-01","2027-06","2030"],2,"지금은 셋업 단계일 가능성."],
+["EVO 능력 숫자를 다룰 때 맞는 태도는?",["큰 숫자만 쓴다","발표와 르포가 다르므로 보도 차이로 표시","무시한다","평균을 낸다"],1,"25만 vs 20만."],
+["현대차 아산공장에 생길 수 있는 변화(2026-12 보도)는?",["공장 폐쇄","북미향 아반떼 일부 이관 → 혼류 준비","휴머노이드 생산","타이어 생산"],1,"업계 전언 — 지그 추가·개조 가능성."],
+["자동차 영업의 달력으로 정리한 것은?",["팹 투자 → 장비 발주","신차 투입 → 지그 신작, 라인 전환 → 의장 자동화 셀","계절 판매","유가"],1,"반도체·디스플레이와 다른 점."],
+["담당 지역 자동차 핵심 조합으로 맞는 것은?",["화성(기아·우신), 아산(현대·모비스), 평택(KGM)","울산·광주·부산","서산·당진","구미·대구"],0,"HL만도 평택은 확인 필요."]
+];
+Q.forEach((q,i)=>{const k=(i*3+1)%4;const o=q[1];q[1]=o.map((_,j)=>o[(j+k)%4]);q[2]=(q[2]-k+4)%4;});
+const box=document.getElementById('quizBox');
+Q.forEach((q,i)=>{const d=document.createElement('div');d.className='qz';d.innerHTML=`<div class="q"><i>${String(i+1).padStart(2,'0')}</i>${q[0]}</div><div class="opts">${q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"><span>${o}</span></label>`).join('')}</div><div class="exp" hidden>${q[3]}</div>`;box.appendChild(d);});
+const sc=document.getElementById('score');const N=Q.length;
+box.addEventListener('change',()=>{let a=0;Q.forEach((q,i)=>{if(document.querySelector(`input[name=q${i}]:checked`))a++;});sc.textContent=`${a} / ${N} 답함`;});
+document.getElementById('grade').onclick=()=>{let r=0;Q.forEach((q,i)=>{const el=box.children[i];el.querySelectorAll('label').forEach((l,j)=>{l.classList.remove('right','wrong');if(j===q[2])l.classList.add('right');});const c=el.querySelector('input:checked');if(c){if(+c.value===q[2])r++;else c.closest('label').classList.add('wrong');}el.querySelector('.exp').hidden=false;});sc.textContent=`정답 ${r} / ${N}`+(r>=8?' — 잘 이해했습니다':' — 틀린 문항의 해설을 다시 읽어 보세요');};
+document.getElementById('reset').onclick=()=>{box.querySelectorAll('input').forEach(x=>x.checked=false);box.querySelectorAll('label').forEach(l=>l.classList.remove('right','wrong'));box.querySelectorAll('.exp').forEach(e=>e.hidden=true);sc.textContent=`0 / ${N} 답함`;};
+</script>
+<!--tpc-theme--><style id="tpc-theme">:root{--code:"A4";--ind-name:"자동차/부품";--ind-l:#B42318;--ind-ls:#FBE9E7;--ind-lk:#912018;--ind-d:#F4A39A;--ind-ds:#3A1612;--i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='M12 16v-4' /%3E %3Cpath d='M12 8h.01' /%3E %3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m16 9-5.5 5.5L8 12' /%3E %3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m15 9-6 6' /%3E %3Cpath d='m9 9 6 6' /%3E %3C/svg%3E");--i-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Cpath d='M5 12h14' /%3E %3Cpath d='m12 5 7 7-7 7' /%3E %3C/svg%3E")}
+/* ===== TPC 아카데미 테마 v3 — 카탈로그·조립도면 문법 =====
+   토큰 한 벌, 글꼴 한 계열(Pretendard), 도면 표제란 머리말.
+   페이지별 스타일 위에 덮어쓰는 마지막 층. */
+:root:root{
+  --ground:#EEF1F3; --surface:#FFFFFF; --sunk:#E5E9EC; --ink:#1D242B; --muted:#56616C; --line:#CDD4DA; --line-soft:#E1E6EA;
+  --tpc:#A35200; --tpc-soft:#FCEEE1; --tpc-line:#E9B98C;
+  --ind:var(--ind-l); --ind-soft:var(--ind-ls); --ind-ink:var(--ind-lk);
+  --accent:var(--ind); --accent-soft:var(--ind-soft);
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#9A6400; --gD:#9A4B2C; --gE:#6F7470;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans); --mono:var(--sans);
+  --r-s:4px; --r-m:8px; --r-l:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
+  --t-xs:12px; --t-s:13.5px; --t-b:16px; --t-l:18px; --t-h3:20px; --t-h2:clamp(23px,2.3vw,27px); --t-h1:clamp(34px,4.4vw,48px);
+  --measure:68ch;
+  --shadow:0 1px 2px rgba(29,36,43,.06),0 2px 8px rgba(29,36,43,.04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--ind) 35%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#12161A; --surface:#1A1F24; --sunk:#232A30; --ink:#E6EAED; --muted:#9BA6B0; --line:#313A42; --line-soft:#262E35;
+    --tpc:#F2A35A; --tpc-soft:#33230F; --tpc-line:#6B4A26;
+    --ind:var(--ind-d); --ind-soft:var(--ind-ds); --ind-ink:var(--ind-d);
+    --accent:var(--ind); --accent-soft:var(--ind-soft);
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --shadow:none;
+  }
+}
+
+/* ---------- base ---------- */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:1.75;
+  padding-left:clamp(22px,4vw,48px);font-kerning:normal;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:5px;background:var(--ind);z-index:50}
+::selection{background:color-mix(in srgb,var(--ind) 22%,transparent)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-s)}
+a{color:var(--ind-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+b,strong{font-weight:650}
+table,.kv,.score,.calcout,.calc input,.tblock,.num,.g,td.mono,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--sans);font-weight:600;letter-spacing:0}
+code{font-family:var(--sans);font-weight:600}
+
+/* type scale (1.25) — 한 계열, 굵기로 위계 */
+h1,h2,h3,h4,h5{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+h1{font-size:var(--t-h1);font-weight:750;line-height:1.18;letter-spacing:-.028em}
+h2{font-size:var(--t-h2);font-weight:700;line-height:1.32;letter-spacing:-.02em}
+h3{font-size:var(--t-h3);font-weight:680;line-height:1.4;letter-spacing:-.012em}
+h4{font-size:15px;font-weight:680;letter-spacing:-.005em}
+p,li{text-wrap:pretty}
+.eyebrow{font-family:var(--sans);font-size:var(--t-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.lede{font-size:var(--t-l);line-height:1.72;color:var(--ink);max-width:var(--measure);font-weight:420}
+.prose,.why{max-width:var(--measure)}
+p.prose{display:block}
+.muted{color:var(--muted)}
+.src{font-size:var(--t-xs);color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{max-width:1200px;gap:56px}
+main{gap:var(--sp-8)}
+section{gap:var(--sp-5)}
+main>section+section{border-top:1px solid var(--line);padding-top:var(--sp-6)}
+
+/* ---------- index tab (TOC) ---------- */
+nav.toc{padding-top:4px;font-size:13.5px}
+nav.toc::before{content:var(--code);display:block;font:750 clamp(44px,4.6vw,60px)/.9 var(--sans);letter-spacing:-.045em;color:var(--ind);margin:0 0 6px}
+nav.toc::after{content:var(--ind-name);order:-1;display:block;font-size:13px;font-weight:650;color:var(--ink);margin:0 0 12px;padding-bottom:12px;border-bottom:2px solid var(--ind)}
+@media (min-width:901px){nav.toc{display:flex;flex-direction:column}}
+nav.toc::before{order:-2}
+nav.toc .grp{font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);margin:18px 0 4px}
+nav.toc a{display:flex;gap:8px;border-radius:0;border-left:2px solid var(--line-soft);padding:5px 10px;margin-left:0;color:var(--muted);text-decoration:none;line-height:1.45;transition:color .15s,border-color .15s}
+nav.toc a span{flex:none;min-width:1.6em;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+nav.toc a span:empty{display:none}
+nav.toc a:hover{background:transparent;color:var(--ink);border-left-color:var(--muted)}
+nav.toc a.on{color:var(--ink);border-left-color:var(--ind);font-weight:650}
+nav.toc a.on span{color:var(--ind-ink)}
+
+/* ---------- header + 표제란 ---------- */
+header.top{gap:var(--sp-4);padding-bottom:var(--sp-2)}
+header.top h1{max-width:22ch}
+.tblock{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);width:fit-content;max-width:100%}
+.tblock div{flex:0 1 auto;min-width:88px;padding:9px 28px 10px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.tblock div:first-child{border-left:0;padding-left:0;flex:0 0 auto}
+.tblock dt{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.tblock dd{margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.tblock .code dd{font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--ind);line-height:1.1}
+.tblock .code dd small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .tblock{animation:tb-rule .7s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div{animation:tb-cell .5s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div:nth-child(2){animation-delay:.06s}.tblock div:nth-child(3){animation-delay:.12s}
+  .tblock div:nth-child(4){animation-delay:.18s}.tblock div:nth-child(5){animation-delay:.24s}.tblock div:nth-child(n+6){animation-delay:.3s}
+}
+@keyframes tb-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tb-cell{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 난이도 단계 (L1–L5 는 실제 순서) */
+.ladder{gap:0;margin-top:2px;display:flex;flex-wrap:wrap;counter-reset:none}
+.ladder div{position:relative;background:transparent;border:0;border-radius:0!important;margin:0;padding:12px 18px 2px 0;font-size:13px;color:var(--ink);line-height:1.4;min-width:96px;flex:0 1 auto}
+.ladder div::before{content:"";position:absolute;left:0;right:6px;top:0;height:3px;border-radius:2px;background:var(--ind)}
+.ladder b{display:block;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ind-ink);margin-bottom:1px}
+
+/* 학습 목표 */
+.goals{display:flex;flex-direction:column;gap:6px;max-width:var(--measure)}
+.goals p{margin:0;font-size:13px;font-weight:650;color:var(--muted)}
+.goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{position:relative;padding-left:28px;font-size:15px;line-height:1.6}
+.goals li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;background:var(--ind);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+
+/* 읽기 주의 — 정보 아이콘, 테두리 없음 */
+.notice{position:relative;font-size:13.5px;line-height:1.7;color:var(--muted);background:transparent;border:0;padding:0 0 0 26px;max-width:var(--measure)}
+.notice::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:var(--muted);-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+header>.note{font-size:13.5px;color:var(--muted)}
+
+/* 모듈 안 바로가기 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:5px 14px 5px 10px;font-size:13.5px;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.chips a:hover{border-color:var(--ind);background:var(--ind-soft)}
+.chips a b{font-weight:700;color:var(--ind-ink);margin-right:6px}
+
+/* 원 번호(그림·계산기 순서 참조) */
+.ring{display:inline-grid;place-items:center;width:17px;height:17px;border:1.4px solid currentColor;border-radius:50%;font-size:10.5px;font-weight:750;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;vertical-align:1px}
+nav.toc a span .ring{width:16px;height:16px;font-size:10px}
+.callout i.ring{width:20px;height:20px;font-size:11.5px;flex:none}
+
+/* ---------- section head ---------- */
+.sh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-4);row-gap:4px}
+.sh>h2,.sh>.eqhead{order:1;flex:1 1 420px;min-width:0;margin:0}
+.sh>.row{order:2;flex:0 0 auto;gap:8px}
+.sh>*:not(h2):not(.row):not(.eqhead){order:3;flex:1 1 100%}
+.sh .num,.num{font-family:var(--sans);font-size:12px;font-weight:650;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;letter-spacing:0;display:inline-block}
+.sh .num:empty{display:none}
+.lv{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);border:1px solid var(--line);color:var(--muted);padding:0 7px;background:var(--surface)}
+.sh p.muted{font-size:15px;max-width:var(--measure)}
+.eqhead .one{color:var(--muted);font-size:15px}
+h2+p,h3+p{margin-top:0}
+
+/* ---------- explanatory blocks ---------- */
+.why{background:color-mix(in srgb,var(--ind) 5%,var(--surface));border:0;border-left:3px solid var(--ind);border-radius:0 var(--r-m) var(--r-m) 0;padding:14px 20px;font-size:15px;gap:8px}
+.why b{color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;box-shadow:var(--shadow)}
+.box h4{font-family:var(--sans);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:6px}
+.box.tech h4,.box.easy h4{color:var(--ind-ink)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc-line);box-shadow:none}
+.box.sales h4{color:var(--tpc)}
+.analogy{border-radius:var(--r-m)}
+.pair{gap:var(--sp-4)}
+
+/* ---------- figures ---------- */
+.fig{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);padding:20px;box-shadow:var(--shadow)}
+.fig svg text{font-family:var(--sans)}
+figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+figcaption .kind{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);background:var(--sunk);border:0;padding:1px 7px;color:var(--muted);text-transform:none;letter-spacing:0}
+.legend,.legend2{font-size:12.5px;color:var(--muted);gap:16px;flex-wrap:wrap}
+
+/* ---------- tables ---------- */
+.tw{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);overflow:auto;
+  background-image:linear-gradient(to right,var(--surface) 30%,transparent),linear-gradient(to left,var(--surface) 30%,transparent),
+  radial-gradient(farthest-side at 0 50%,rgba(29,36,43,.14),transparent),radial-gradient(farthest-side at 100% 50%,rgba(29,36,43,.14),transparent);
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:40px 100%,40px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+table{font-size:14.5px;border-collapse:collapse}
+thead th{background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--ink);white-space:nowrap;text-align:left}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ind) 4%,transparent)}
+td.nw{white-space:nowrap}
+td.mono{color:var(--muted)}
+
+/* ---------- badges: 판정·확인·추정 ---------- */
+.g{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:11.5px;font-weight:750;line-height:19px;min-width:20px;padding:0 6px;border-radius:var(--r-s);text-align:center;color:#fff;letter-spacing:0;vertical-align:1px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g:not([class*="2"]){color:#12161A}}
+.gA2,.gB2,.gC2,.gD2,.gE2{background:transparent!important;border:1.5px solid currentColor;line-height:16px;padding:0 6px}
+.gA2{color:var(--gA)}.gB2{color:var(--gB)}.gC2{color:var(--gC)}.gD2{color:var(--gD)}.gE2{color:var(--gE)}
+.chk,.est{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;line-height:17px;border-radius:var(--r-s);padding:0 6px;background:transparent;color:var(--muted);vertical-align:1px;letter-spacing:0}
+.chk{border:1px dashed var(--muted)}
+.est{border:0;background:var(--sunk);line-height:18px}
+.tag{border-radius:var(--r-s);font-family:var(--sans);font-weight:700}
+.env{font-family:var(--sans);border-radius:var(--r-s);font-weight:600}
+
+/* ---------- cards, terms, questions ---------- */
+.cards{gap:var(--sp-3)}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px}
+.term b{font-size:15.5px;font-weight:700}
+.term .en{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}
+.kv div{border-radius:var(--r-m);border-color:var(--line);background:var(--surface)}
+.kv b{font-family:var(--sans);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.qlist{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.qlist li{padding:12px 18px;font-size:15px;border-bottom-color:var(--line-soft)}
+.qlist li::before{font-family:var(--sans);font-weight:700;color:var(--ind-ink);font-variant-numeric:tabular-nums}
+
+/* 면담 롤플레이 — 대화록 */
+.rp{gap:10px}
+.say{font-size:15px}
+.say .who{font-family:var(--sans);font-size:12.5px;font-weight:650;color:var(--muted)}
+.say p{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m) var(--r-m) var(--r-m) 2px;padding:10px 14px;margin:0}
+.say.tpc p{background:var(--tpc-soft);border-color:var(--tpc-line);border-radius:var(--r-m) var(--r-m) 2px var(--r-m)}
+.say.tpc .who{color:var(--tpc)}
+.say .note{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- 21항목 ---------- */
+.eqc{border-radius:var(--r-l);border:1px solid var(--line);border-top:3px solid var(--ind);background:var(--surface);box-shadow:var(--shadow);padding:22px 24px}
+.eqc>.hd h3{font-size:var(--t-h3)}
+.eqc>.hd h3 .num{color:var(--ind-ink);font-weight:750;margin-right:6px}
+.t21{border-radius:var(--r-m)}
+div.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border:0;border-radius:0;overflow:visible}
+div.t21>div{border-right:0!important;border-bottom:1px solid var(--line-soft);grid-template-columns:34px 100px 1fr}
+div.t21>div b{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--muted);padding-left:0}
+div.t21>div.hl{background:transparent}
+div.t21>div.hl b,div.t21>div.hl span{color:var(--tpc)}
+div.t21>div.hl p{box-shadow:inset 3px 0 0 var(--tpc);padding-left:12px}
+div.t21>h5.band{grid-column:1/-1;margin:18px 0 2px;font-size:12.5px;font-weight:700;color:var(--ind-ink);display:flex;align-items:center;gap:10px}
+div.t21>h5.band:first-child{margin-top:4px}
+div.t21>h5.band::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:760px){div.t21{grid-template-columns:1fr}div.t21>div{grid-template-columns:30px 84px 1fr}}
+.callout div{border-radius:var(--r-m);background:var(--sunk)}
+.callout i{font-style:normal;color:var(--ind-ink);font-weight:700}
+details{border-radius:var(--r-m);border-color:var(--line)}
+details summary{color:var(--ind-ink);font-weight:650;cursor:pointer}
+
+/* ---------- calculators ---------- */
+.calc{gap:var(--sp-3)}
+.calc label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.calc input,.calc select{font-family:var(--sans);font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.calc input:hover{border-color:var(--muted)}
+.calc input:focus{outline:none;border-color:var(--ind);box-shadow:var(--focus)}
+.calcout{font-family:var(--sans);font-size:14.5px;background:var(--sunk);border:0;border-left:3px solid var(--ink);border-radius:0 var(--r-m) var(--r-m) 0;padding:12px 16px}
+.calcout b{color:var(--ink);font-size:17px;font-weight:750}
+
+/* ---------- quiz ---------- */
+.quiz{gap:var(--sp-3)}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
+.qz .q{font-size:15.5px;font-weight:600;line-height:1.6}
+.qz .q i{font-style:normal;font-family:var(--sans);font-weight:700;color:var(--ind-ink);margin-right:10px;font-variant-numeric:tabular-nums}
+.opts{gap:4px}
+.opts label{border-radius:var(--r-m);border:1px solid transparent;padding:8px 12px;transition:background .12s,border-color .12s;cursor:pointer}
+.opts label:hover{background:var(--sunk)}
+.opts label:has(input:checked){border-color:var(--ind);background:var(--ind-soft)}
+.opts input{accent-color:var(--ind)}
+.opts label.right,.opts label.right:has(input:checked){border-color:var(--gA);background:color-mix(in srgb,var(--gA) 10%,var(--surface))}
+.opts label.wrong,.opts label.wrong:has(input:checked){border-color:var(--gD);background:color-mix(in srgb,var(--gD) 9%,var(--surface))}
+.opts label.right::after,.opts label.wrong::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;align-self:center}
+.opts label.right::after{background:var(--gA);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+.opts label.wrong::after{background:var(--gD);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+.exp{font-size:14px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:6px}
+.qbar{border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:0 -4px 16px rgba(29,36,43,.06)}
+.score{font-weight:650}
+button.btn{font-family:var(--sans);font-weight:650;border-radius:var(--r-m);background:var(--ink);color:var(--surface);border:1px solid var(--ink);padding:8px 16px;transition:background .15s,transform .1s;cursor:pointer}
+button.btn:hover{background:color-mix(in srgb,var(--ink) 85%,var(--ind))}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- next & sources ---------- */
+.next{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--ind);border-radius:var(--r-l);padding:22px 26px;box-shadow:var(--shadow)}
+.next .eyebrow{color:var(--muted)!important;opacity:1}
+.next p{opacity:1;color:var(--muted)}
+.next code{font-family:var(--sans);font-size:22px;font-weight:780;letter-spacing:-.03em;background:transparent;color:var(--ind);padding:0;border-radius:0}
+.next a{color:var(--ind-ink)}
+.sources{font-size:13px;line-height:1.65;color:var(--muted)}
+.sources li{padding:3px 0}
+.sources a{color:var(--muted)}
+.sources a:hover{color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body{padding-left:18px;padding-right:16px;font-size:15.5px}
+  nav.toc{display:none!important}
+  header.top::before{content:var(--ind-name);order:-1;font-size:13px;font-weight:650;color:var(--ind-ink)}
+  header.top{display:flex;flex-direction:column}
+  main{gap:56px}
+  main>section+section{padding-top:var(--sp-5)}
+  .tblock div{min-width:0;flex:1 1 40%;padding:8px 12px 9px 0;border-left:0}
+  .tblock div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .tblock .code{flex-basis:100%!important}
+  .pair{grid-template-columns:1fr}
+  .eqc{padding:18px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* ---------- print: A4 handout ---------- */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body::before,nav.toc,.qbar,.next,.chips,button,#quizBox,#check,.copyout{display:none!important}
+  body{background:#fff;color:#111;padding:0;font-size:10.5pt;line-height:1.6}
+  .layout{display:block;max-width:none}
+  main{gap:20pt}
+  main>section+section{border-top:.5pt solid #999;padding-top:12pt}
+  header.top::before{content:var(--code);font:780 36pt/.9 var(--sans);color:var(--ind)}
+  .tblock{animation:none}.tblock div{animation:none}
+  .fig,table,.why,.box,.eqc,.term,figure,.say,.qz{break-inside:avoid}
+  h2,h3,h5{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .tw,.fig,.box,.eqc,.qlist,.next{box-shadow:none!important;border-color:#bbb;background-image:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><script>(function(){
+  var toc=document.querySelector('nav.toc');
+  if(toc&&'IntersectionObserver' in window){
+    var links=[].slice.call(toc.querySelectorAll('a[href^="#"]')),map={};
+    links.forEach(function(a){var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&document.getElementById(id);if(el)map[id]=a;});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&map[e.target.id]){links.forEach(function(l){l.classList.remove('on')});map[e.target.id].classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){io.observe(document.getElementById(id));});
+  }
+  window.addEventListener('beforeprint',function(){[].forEach.call(document.querySelectorAll('details:not([open])'),function(d){d.setAttribute('open','');d.dataset.po='1';});});
+  window.addEventListener('afterprint',function(){[].forEach.call(document.querySelectorAll('details[data-po]'),function(d){d.removeAttribute('open');delete d.dataset.po;});});
+})();
+</script><!--/tpc-theme--><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body>
+</html>

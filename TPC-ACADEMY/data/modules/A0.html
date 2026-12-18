@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자동차 산업 지도</title>
+
+
+<style>
+:root{
+  --ground:#EDF0EE; --surface:#F9FAF9; --sunk:#E2E7E4; --ink:#16201D; --muted:#5C6A65; --line:#CAD3CF;
+  --accent:#0B6770; --accent-soft:#D5E7E8; --tpc:#9A6200; --tpc-soft:#F5E9D2;
+  --P:#2F6FA8; --V:#7A4FA0; --M:#0B6770; --R:#A5502E;
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#A36A00; --gD:#9A4B2C; --gE:#7B7F7D;
+  --ok:#1F7A45; --bad:#B03A2E;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+    --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+    --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --ok:#5CC08A; --bad:#EE7B6E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+  --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+  --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+  --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+  --ok:#5CC08A; --bad:#EE7B6E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;margin:0;padding-inline:clamp(16px,3.5vw,40px);padding-block:28px 80px}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-0.02em}
+h2{font-size:24px;font-weight:700;letter-spacing:-0.01em}
+h3{font-size:17px;font-weight:600}
+h4{font-size:14px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:3px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b,strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+nav.toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+nav.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:24px 1fr;padding:3px 6px;border-radius:3px;line-height:1.45}
+nav.toc a span{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:1px}
+nav.toc a:hover{background:var(--sunk)}
+main{display:flex;flex-direction:column;gap:64px;min-width:0}
+header.top{display:flex;flex-direction:column;gap:14px}
+.lede{max-width:66ch;color:var(--muted)}
+.ladder{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.ladder div{padding:6px 12px;border:1px solid var(--line);margin-left:-1px;background:var(--surface);font-size:12.5px;display:flex;flex-direction:column;line-height:1.35}
+.ladder div:first-child{margin-left:0;border-radius:3px 0 0 3px}
+.ladder div:last-child{border-radius:0 3px 3px 0}
+.ladder b{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.goal div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:14px}
+.goal div b{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.notice{font-size:13px;color:var(--muted);border-left:2px solid var(--tpc);padding:2px 0 2px 12px;max-width:80ch}
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:20px}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.lv{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--muted)}
+.prose{max-width:70ch;display:flex;flex-direction:column;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.box h4{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.box.easy h4{color:var(--gA)}
+.box.tech h4{color:var(--accent)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc)}
+.box.sales h4{color:var(--tpc)}
+.box p,.box li{font-size:14.5px}
+.analogy{font-size:14.5px;padding:10px 14px;background:var(--sunk);border-radius:4px}
+.analogy b{color:var(--accent)}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+figcaption{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+figcaption .kind{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t-m{fill:var(--muted)}
+svg .t-a{fill:var(--accent)}
+svg .t-tpc{fill:var(--tpc)}
+svg .mono{font-family:var(--mono)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.photo{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:4px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:13.5px}
+.photo:hover{border-style:solid;border-color:var(--accent)}
+.photo .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.photo .s{font-size:12px;color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:500;color:var(--muted);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nw{white-space:nowrap}
+.g{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:var(--surface);line-height:18px;min-width:18px;text-align:center}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+.gA2{background:transparent;color:var(--gA);border:1px dashed var(--gA);line-height:16px}
+.chk{font-family:var(--mono);font-size:11px;color:var(--gC);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.est{font-family:var(--mono);font-size:11px;color:var(--V);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.src{font-size:12px;color:var(--muted)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:0;min-width:820px}
+.stage{display:flex;flex-direction:column;border-right:1px dashed var(--line);padding:0 8px}
+.stage:last-child{border-right:0}
+.stage .hd{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;border-radius:3px;background:var(--sunk);margin-bottom:10px;position:relative}
+.stage .hd::after{content:"";position:absolute;right:-17px;top:50%;width:0;height:0;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%);z-index:1}
+.stage:last-child .hd::after{display:none}
+.stage .hd b{font-size:15px}
+.stage .hd span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage.fab .hd{background:var(--accent);color:var(--surface)}
+.stage.fab .hd span{color:var(--accent-soft)}
+.stage.tp .hd{background:var(--tpc);color:var(--surface)}
+.stage.tp .hd span{color:var(--tpc-soft)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.steps li{margin:0;padding:4px 8px;border-left:2px solid var(--line)}
+.stage.fab .steps li{border-left-color:var(--accent)}
+.stage.tp .steps li{border-left-color:var(--tpc)}
+.meta{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+.meta div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.meta .tp{color:var(--tpc)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:13.5px}
+.term b{display:block;font-size:14.5px}
+.term .en{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.qlist li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;margin:0}
+.qlist li:last-child{border-bottom:0}
+.qlist li::before{content:counter(q,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.qlist li small{display:block;color:var(--muted);font-size:12.5px}
+.rp{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.say{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:14.5px}
+.say .who{font-size:12px;font-family:var(--mono);color:var(--muted);padding-top:3px}
+.say.tpc .who{color:var(--tpc)}
+.say .note{grid-column:2;font-size:12.5px;color:var(--accent);margin-top:-4px}
+.quiz{display:flex;flex-direction:column;gap:12px}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.qz .q{font-weight:600;font-size:14.5px}
+.qz .q i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:3px}
+.opts input{margin-top:5px;accent-color:var(--accent)}
+.opts label.right{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts label.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.exp{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.qbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:4px;padding:10px 14px}
+button.btn{font:inherit;font-size:14px;font-weight:600;background:var(--ink);color:var(--ground);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.score{font-family:var(--mono);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .inner{font-size:14px;display:flex;flex-direction:column;gap:6px}
+.test{display:flex;flex-direction:column;gap:14px}
+.tq{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tq .hd b{font-size:15px}
+.tq .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tq .scene{font-size:14px;background:var(--sunk);border-radius:3px;padding:10px 12px}
+.tq textarea{font:inherit;font-size:14px;width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);resize:vertical}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
+.grade div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--surface)}
+.grade b{font-family:var(--mono);display:block}
+.copyout{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border-radius:4px;padding:12px;max-height:260px;overflow:auto}
+.next{background:var(--ink);color:var(--ground);border-radius:4px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.next code{font-family:var(--mono);font-size:18px;font-weight:600}
+.next p{font-size:14px;opacity:.85;max-width:58ch}
+.sources{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.sources li{word-break:break-all}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:13.5px;border-radius:3px;padding:2px 4px}
+.bar-row:hover{background:var(--sunk)}
+.bar-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{height:14px;position:relative;background:var(--sunk);border-radius:0 4px 4px 0}
+.bar-row .fill{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.bar-row.cn .fill{background:var(--muted)}
+.bar-row .val{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chart h3{font-size:15px}.chart .sub{font-size:12px;color:var(--muted);margin-top:-6px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.era{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:0;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.era div{padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.era div b{font-size:15px}
+.era div span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.era .jp{background:var(--sunk)}
+.era .kr{background:var(--accent-soft)}
+.era .cn{background:var(--tpc-soft)}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-left:2px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:6px 0 10px 18px;margin:0;font-size:14px}
+.tl li::before{content:"";position:absolute;left:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.tl li.hot::before{background:var(--tpc);border-color:var(--tpc)}
+.tl li b.y{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-right:8px}
+.tl li .src{display:block}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.kpi small{font-size:11.5px;color:var(--muted)}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;max-height:none;display:none}
+  .goal,.pair,.grade,.trio{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .say{grid-template-columns:1fr;gap:0}
+  .say .note{grid-column:1}
+  .charts{grid-template-columns:1fr}.charts>*{min-width:0}
+  .bar-row{grid-template-columns:110px 1fr 52px}
+  .kpi{grid-template-columns:1fr 1fr}
+  .era{grid-template-columns:1fr}
+}
+</style>
+<!--tpc-font--><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><!--/tpc-font--></head>
+<body>
+<style>
+.st{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 6px;border-radius:2px;line-height:18px;white-space:nowrap}
+.s-ann{background:var(--sunk);color:var(--muted)}
+.s-ok{background:color-mix(in srgb,var(--P) 20%,var(--surface));color:var(--P)}
+.s-run{background:color-mix(in srgb,var(--gC) 22%,var(--surface));color:var(--gC)}
+.s-mp{background:color-mix(in srgb,var(--gA) 20%,var(--surface));color:var(--gA)}
+.why{font-size:14px;border-left:3px solid var(--accent);padding:4px 0 4px 14px;max-width:76ch;display:flex;flex-direction:column;gap:6px}
+.why b{color:var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.steps>div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.steps b{font-size:15px}
+.steps i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.steps ul{padding-left:16px;display:flex;flex-direction:column;gap:3px;list-style:disc}
+.steps ul li{border:none!important;padding:0!important;margin:0!important;background:none!important}
+.steps .dry{border-top:3px solid var(--gC)}
+.steps .atm{border-top:3px solid var(--gA)}
+.pair>*{min-width:0}
+.box li{overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kv div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.kv b{font-family:var(--mono);font-size:20px;color:var(--accent)}
+.kv span{font-size:12.5px;color:var(--muted)}
+@media (max-width:900px){.steps,.kv{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps,.kv{grid-template-columns:1fr}}
+.steps .wet{border-top:3px solid var(--gB)}
+.steps .cln{border-top:3px solid var(--accent)}
+.steps .cer{border-top:3px solid var(--gC)}
+.co td:first-child{white-space:nowrap;font-weight:600}
+.near td{color:var(--muted)}
+.chain{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:6px;counter-reset:c}
+.chain>div{counter-increment:c;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:3px;padding:8px 10px 8px 34px;font-size:12.5px;position:relative;line-height:1.45}
+.chain>div::before{content:counter(c);position:absolute;left:8px;top:8px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.chain>div b{display:block;font-size:13.5px}
+.chain .w{border-left-color:var(--gB)}.chain .d{border-left-color:var(--gA)}.chain .y{border-left-color:var(--accent)}.chain .h{border-left-color:var(--gC)}
+.legend2{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted)}
+.legend2 i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.env{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 6px;border-radius:2px;line-height:18px;white-space:nowrap}
+.e-vac{background:color-mix(in srgb,var(--V) 22%,var(--surface));color:var(--V)}
+.e-atm{background:color-mix(in srgb,var(--gA) 18%,var(--surface));color:var(--gA)}
+.e-n2{background:color-mix(in srgb,var(--P) 20%,var(--surface));color:var(--P)}
+.e-mix{background:color-mix(in srgb,var(--gC) 20%,var(--surface));color:var(--gC)}
+.eqc{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.eqc>.hd{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}
+.eqc>.hd h3{font-size:20px}
+.eqc>.hd .tags{display:flex;gap:6px;flex-wrap:wrap}
+.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.t21 div{display:grid;grid-template-columns:44px 108px 1fr;font-size:13.5px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.t21 div:nth-child(2n){border-right:0}
+.t21 div b{font-family:var(--mono);font-size:11px;color:var(--accent);padding:8px 0 8px 10px}
+.t21 div span{color:var(--muted);font-size:12.5px;padding:8px 6px}
+.t21 div p{padding:8px 10px 8px 0}
+.t21 div.hl{background:var(--tpc-soft)}
+.t21 div.hl b,.t21 div.hl span{color:var(--tpc)}
+.callout{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;font-size:13px}
+.callout div{display:flex;gap:8px;align-items:flex-start;background:var(--sunk);border-radius:3px;padding:6px 8px}
+.callout i{font-style:normal;font-family:var(--mono);font-weight:700;color:var(--tpc);min-width:18px}
+@media (max-width:900px){.t21{grid-template-columns:1fr}.t21 div{border-right:0}.t21 div{grid-template-columns:40px 92px 1fr}.order{grid-template-columns:1fr}}
+@media print{.t21 div{break-inside:avoid}.eqc{break-inside:auto}}
+
+.dot3{font-family:var(--mono);letter-spacing:1px;color:var(--tpc)}
+.mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}
+.one{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.one>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.one>div b.h{font-size:15.5px}
+.one>div .k{font-size:12px;color:var(--muted);font-weight:600}
+.visit{counter-reset:v;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.visit li{counter-increment:v;display:grid;grid-template-columns:40px 1fr;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:0}
+.visit li::before{content:counter(v);font:600 26px/1 var(--serif,serif);color:var(--ind,var(--accent))}
+.visit li b{display:block;font-size:15px}
+.visit li span{font-size:14px;color:var(--muted)}
+@media (max-width:900px){.one{grid-template-columns:1fr}}
+</style>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="grp">START</div>
+  <a href="#map"><span>01</span>한 장 지도</a>
+  <a href="#shop"><span>02</span>완성차 공장 4대 공정</a>
+  <a href="#chain"><span>03</span>가치사슬</a>
+  <a href="#mkt"><span>04</span>시장 지금</a>
+  <a href="#region"><span>05</span>담당 지역</a>
+  <a href="#tpc"><span>19</span>TPC 자동차 분류</a>
+  <a href="#road"><span></span>과정 지도 A0–A5</a>
+  <div class="grp">정리</div>
+  <a href="#sum"><span></span>핵심 정리</a>
+  <a href="#terms"><span></span>용어</a>
+  <a href="#check"><span></span>자가 점검 10</a>
+  <a href="#more"><span></span>미확인 목록</a>
+  <a href="#src"><span></span>출처</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>자동차 산업 지도</h1>
+  <p class="lede">자동차 공장은 로봇/FA에서 본 셀이 <b>가장 많이, 가장 길게</b> 깔린 곳입니다. 차체 공장 한 라인에만 로봇이 수백 대이고, 그 옆마다 차체를 붙잡는 <b>지그 클램프</b>가 있습니다. 완성차 공장의 4대 공정, 완성차–부품사–설비사의 사슬, 2026년 시장, 담당 지역의 공장, 그리고 TPC 공식 사이트의 자동차 분류를 한 장으로 봅니다.</p>
+  <dl class="tblock" aria-label="모듈 정보"><div class="code"><dt>모듈</dt><dd>A0<small>1 / 6</small></dd></div><div><dt>과정</dt><dd>STEP 6 · 자동차/부품</dd></div><div><dt>교육체계</dt><dd>01–05 · 21–24 (지도 수준)</dd></div><div><dt>학습</dt><dd>약 2h</dd></div><div><dt>기준일</dt><dd>2026-12-14</dd></div></dl>
+  <p class="notice">읽는 법: 공정 구분은 일반 지식이고, 공장 숫자는 현대차 공식 공장 소개·보도에서 가져왔습니다. KG모빌리티 평택공장 숫자는 <b>2024년 기사</b>라 지금과 다를 수 있습니다 <span class="chk">시점 주의</span>. TPC 등급은 지도 수준의 예비 판정입니다.</p>
+</header>
+
+<section id="map">
+  <div class="sh"><div class="row"><span class="num">교육체계 01</span></div><h2>한 장 지도 — 완성차 공장 · 부품사 · 설비사</h2></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 960 400" role="img" aria-label="자동차 산업 개념도: 완성차 공장 프레스·차체·도장·의장, 1·2차 부품사, 설비사·SI, 그리고 TPC가 들어가는 위치">
+        <g font-size="12">
+          <text x="30" y="26" font-weight="700" font-size="12.5">완성차 공장 — 철판이 차가 되는 4단계</text>
+          <g stroke="var(--ink)">
+            <rect x="30" y="38" width="190" height="80" rx="4" fill="color-mix(in srgb,var(--gA) 16%,var(--surface))"/>
+            <rect x="260" y="38" width="190" height="80" rx="4" fill="color-mix(in srgb,var(--tpc) 14%,var(--surface))"/>
+            <rect x="490" y="38" width="190" height="80" rx="4" fill="color-mix(in srgb,var(--gB) 16%,var(--surface))"/>
+            <rect x="720" y="38" width="210" height="80" rx="4" fill="color-mix(in srgb,var(--gC) 18%,var(--surface))"/>
+          </g>
+          <g text-anchor="middle">
+            <text x="125" y="62" font-weight="700">① 프레스</text><text x="125" y="82" font-size="11">철판을 눌러 문·지붕 모양</text><text x="125" y="100" font-size="11" class="t-m">대형 프레스 · 판 이송</text>
+            <text x="355" y="62" font-weight="700" class="t-tpc">② 차체 (BIW)</text><text x="355" y="82" font-size="11">패널을 용접해 뼈대로</text><text x="355" y="100" font-size="11" class="t-m">용접 로봇 · 지그 클램프</text>
+            <text x="585" y="62" font-weight="700">③ 도장</text><text x="585" y="82" font-size="11">전착 · 실링 · 칠</text><text x="585" y="100" font-size="11" class="t-m">도장 로봇 · 컨베이어</text>
+            <text x="825" y="62" font-weight="700">④ 의장 (조립)</text><text x="825" y="82" font-size="11">엔진·배터리·내장 장착</text><text x="825" y="100" font-size="11" class="t-m">체결 · 리프트 · 무거운 부품 장착</text>
+          </g>
+          <g stroke="var(--ink)" stroke-width="1.4" fill="none" marker-end="url(#a0a)"><path d="M222,78 H256"/><path d="M452,78 H486"/><path d="M682,78 H716"/></g>
+          <!-- suppliers -->
+          <rect x="30" y="160" width="430" height="100" rx="4" fill="var(--sunk)" stroke="var(--ink)"/>
+          <text x="46" y="184" font-weight="700">부품사 — 1차 · 2차 협력사</text>
+          <g font-size="11.5"><text x="46" y="206">모듈(섀시·운전석) · 전장 · 제동·조향 · 시트 · 타이어</text><text x="46" y="226">각 부품사 공장 안에도 조립·검사 셀이 수십 개</text><text x="46" y="246" class="t-m">완성차 4대 공정 ④로 부품이 들어감</text></g>
+          <path d="M420,158 C 520,140 700,140 790,122" fill="none" stroke="var(--ink)" stroke-width="1.4" marker-end="url(#a0a)"/>
+          <!-- equipment makers -->
+          <rect x="500" y="160" width="430" height="100" rx="4" fill="var(--surface)" stroke="var(--ink)"/>
+          <text x="516" y="184" font-weight="700">설비사 · SI — 라인을 짓는 회사</text>
+          <g font-size="11.5"><text x="516" y="206">차체 용접 라인 · 도장 설비 · 의장 컨베이어 · 물류 AMR</text><text x="516" y="226">로봇 Maker(국내외) + 지그·클램프 설계</text><text x="516" y="246" class="t-m">신차·전기차 전환 때 라인 발주</text></g>
+          <path d="M715,158 C 700,140 520,140 430,122" fill="none" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a0a)"/>
+          <!-- TPC band -->
+          <rect x="30" y="292" width="900" height="92" rx="4" fill="color-mix(in srgb,var(--tpc) 9%,var(--surface))" stroke="var(--tpc)" stroke-dasharray="5 3"/>
+          <text x="46" y="314" class="t-tpc" font-weight="700" font-size="12.5">TPC가 들어가는 자리 (공식 사이트 자동차 분류 71개 품목)</text>
+          <g font-size="11.5">
+            <text x="46" y="338" class="t-tpc" font-weight="700">차체 용접 지그</text><text x="46" y="356">클램프·핀 클램프 실린더</text><text x="46" y="372">강자계 오토스위치 · 냉각수 차단 밸브</text>
+            <text x="330" y="338" class="t-tpc" font-weight="700">라인 반송 · 의장</text><text x="330" y="356">스토퍼 · 대형·가이드 실린더 · 증압 밸브</text><text x="330" y="372">FRL · ISO 밸브 · 매니폴드 · 압력 스위치</text>
+            <text x="640" y="338" class="t-tpc" font-weight="700">부품사 조립 셀 (R3와 같은 구조)</text><text x="640" y="356">박형·가이드 실린더 · 에어척 · 전동 실린더</text><text x="640" y="372">+ 직교로봇 · 협동로봇 패키지</text>
+          </g>
+        </g>
+        <defs><marker id="a0a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>4대 공정 구분은 일반 지식(현대차 아산공장 소개의 프레스·차체조립·도장·의장 구분과 같음). TPC 품목은 공식 사이트 업종별 「자동차」 분류(cate=631, 2026-12-14 확인).</span></figcaption>
+  </figure>
+  <div class="why">
+    <p><b>현장 첫 질문</b> — “완성차 공장인가, 부품사인가, 라인을 짓는 설비사인가?” 그리고 완성차라면 <b>“4대 공정 중 어디인가?”</b> 차체 공장은 용접 지그 클램프·강자계 스위치, 의장 공장은 체결·리프트·무거운 부품 장착, 부품사는 R3에서 본 조립·검사 셀이 중심입니다.</p>
+    <p><b>앞 산업과의 차이</b> — 반도체·디스플레이는 장비 <b>한 대 안</b>의 부품이 관심사였다면, 자동차는 <b>라인 전체</b>입니다. 같은 클램프 실린더가 지그마다, 지그가 스테이션마다, 스테이션이 라인마다 반복됩니다 — 수량이 큰 산업입니다.</p>
+  </div>
+</section>
+
+<section id="shop">
+  <div class="sh"><div class="row"><span class="num">교육체계 02</span></div><h2>완성차 공장 4대 공정 — 숫자로 보는 한 공장</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>공정</th><th>하는 일</th><th>숫자 (공식·보도)</th><th>공압·TPC가 보이는 곳 <span class="est">예비</span></th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>① 프레스</b></td><td>철판을 금형으로 눌러 차체 패널을 만듦</td><td>현대차 아산: 5천 톤급 프레스, 하루 200톤, 21개 품목 동시 성형</td><td>판 이송 흡착·피더, 금형 교체 클램프 — 프레스 본체는 유압(E)</td></tr>
+      <tr><td class="nw"><b>② 차체</b></td><td>패널 수백 장을 지그에 고정하고 점용접해 뼈대(BIW)로</td><td>아산: 용접 2천여 점 · KG모빌리티 평택 차체 1라인: 로봇 188대·지그 104개, 용접·이송 100% 로봇(2024 기사)</td><td><b>지그 클램프·핀 클램프 실린더, 강자계 스위치, 용접건 냉각수 밸브</b> — 수량 최대</td></tr>
+      <tr><td class="nw"><b>③ 도장</b></td><td>전착 → 실링 → 하도·중도·상도 칠, 건조</td><td>아산: 20가지 색상 · 기아 EVO Plant: 건식 부스로 CO₂ 약 20% 감축 설계</td><td>도장 로봇·컨베이어 주변 밸브(방폭 검토 구역 있음) <span class="est">추정</span></td></tr>
+      <tr><td class="nw"><b>④ 의장</b></td><td>엔진·배터리·시트·유리·내장을 차체에 조립</td><td>아산: 54초당 1대 · KGM: 400kg 넘는 배터리 장착 자동화(2024)</td><td>리프트·스토퍼·체결 지그, 무거운 부품 장착 보조</td></tr>
+    </tbody></table></div>
+  <p class="src">현대자동차 아산공장 소개 페이지 · 위키트리 2024-04-29(KG모빌리티 평택) · CEO스코어데일리 2025-11-14(기아 EVO Plant)</p>
+</section>
+
+<section id="chain">
+  <div class="sh"><div class="row"><span class="num">교육체계 03</span></div><h2>가치사슬 — 누가 라인과 부품을 정하나</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>층</th><th>예</th><th>무엇을 사나</th><th>TPC 접근 <span class="est">추정</span></th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>완성차</b></td><td>현대차 · 기아 · KG모빌리티 · GM한국 · 르노코리아</td><td>라인(설비사 통해), 유지보수 부품(MRO)</td><td>생산기술·보전 부서 — 표준 브랜드 지정 여부가 관문</td></tr>
+      <tr><td class="nw"><b>설비사 · SI</b></td><td>차체 용접 라인 업체, HD현대로보틱스(현대차 중국 공장 차체조립 로봇 299대, 2026-08 보도), 코윈테크(현대차 울산 AMR·자동화 81억, 2026-04)</td><td>로봇·지그·클램프·밸브</td><td><b>지그 설계 단계</b> — 클램프·강자계 스위치 사양이 여기서 정해짐</td></tr>
+      <tr><td class="nw"><b>1차 부품사</b></td><td>모듈·전장·제동·조향·시트</td><td>자기 공장 조립·검사 라인</td><td>R3 조립·검사 셀 그대로 — 실린더·에어척·스토퍼</td></tr>
+      <tr><td class="nw"><b>2·3차 부품사</b></td><td>프레스·사출·가공 부품</td><td>지그·클램프·소형 자동화</td><td>대리점 경유 MRO·소형 자동화</td></tr>
+    </tbody></table></div>
+  <div class="why"><p><b>신차·전기차 전환이 발주 시점</b> — 완성차 라인은 차종이 바뀔 때 차체 지그를 새로 만들고, 전기차로 바뀔 때 배터리 장착 같은 의장 공정이 새로 생깁니다. 그래서 <b>“어느 공장에 어떤 신차가 언제 들어가나”</b>가 자동차 영업의 달력입니다.</p></div>
+</section>
+
+<section id="mkt">
+  <div class="sh"><div class="row"><span class="num">교육체계 04</span></div><h2>시장 지금 — 수출은 10년 만에 최대, 국내 생산은 보합</h2></div>
+  <div class="kv">
+    <div><b>410만 대</b><span>2026 국내 생산 추정, −0.1% — 자동차산업협회(KAMA)</span></div>
+    <div><b>281만 대</b><span>2026 수출 추정, +2.7% — 2016년 이후 최대</span></div>
+    <div><b>166만 대</b><span>2026 내수 추정, −1.3% (국산 129만 −4.8%, 수입 37만 +13.4%)</span></div>
+    <div><b>59.0%</b><span>1–10월 내수 중 친환경차 비중 (전기차 판매 +74.9%)</span></div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>항목</th><th>수치</th><th>기관 · 보도</th></tr></thead>
+    <tbody>
+      <tr><td>2026 수출액 추정</td><td>708억 달러 (−1.6%)</td><td>KAMA (아이뉴스24 2026-12-08)</td></tr>
+      <tr><td>2026 친환경차 수출 (1–10월)</td><td>88.5만 대 (+23.7%), 수출의 38.0% — 하이브리드 +33.8%, 전기차 +21.2%</td><td>같은 보도</td></tr>
+      <tr><td>2027 전망</td><td>생산 405만 (−1.2%) · 수출 275만 (−2.1%) · 내수 168만 (+1.2%)</td><td>KAMA (연합뉴스 via 코리안센터 2026-12-08) — 해외 생산 확대·기저 효과</td></tr>
+      <tr><td>2025 실적 추정</td><td>생산 408만 (−1.2%)</td><td>KAMA (헤럴드경제 2025-12-05)</td></tr>
+      <tr><td>현대차 국내</td><td>연 약 180만 대 생산(60% 수출), 2030년까지 국내 생산능력 20만 대 추가 · 2030 글로벌 555만 대 목표</td><td>현대차 CEO 인베스터 데이 (2026-08-26)</td></tr>
+      <tr><td>현대차 국내 라인 재배치</td><td>울산 EV 공장 가동 → 울산 1공장 철거 계획(2027-09), 북미향 아반떼 일부를 <b>아산</b>으로</td><td>헤럴드경제 2026-12-03 (업계 전언)</td></tr>
+    </tbody></table></div>
+  <div class="why">
+    <p><b>숫자가 말하는 것</b> — 대수는 보합이지만 <b>구성</b>이 바뀝니다. 친환경차가 내수의 59%, 수출의 38%가 됐고, 울산 EV 공장·기아 화성 PBV 공장처럼 <b>새 라인</b>이 생기며 옛 라인이 재배치됩니다. 설비 영업의 기회는 대수 증가가 아니라 <b>라인 전환</b>에서 나옵니다 <span class="est">추정</span>.</p>
+    <p><b>2026 변수</b> — 현대차 노조 10년 만의 전면 파업(업계 추산 매출 손실 2.3조 원, 2026-08)이 있었고, 2027은 해외 생산 확대로 국내 생산 −1.2%가 전망됩니다. 유지보수(MRO)는 대수에 비례하므로 안정적인 바탕입니다.</p>
+  </div>
+</section>
+
+<section id="region">
+  <div class="sh"><div class="row"><span class="num">교육체계 05</span></div><h2>담당 지역 — 완성차 공장 셋이 지역 안에</h2></div>
+  <div class="tw"><table class="co">
+    <thead><tr><th>지역</th><th>공장</th><th>내용</th><th>출처</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>아산</b> ✓</td><td>현대차 아산공장</td><td>연 30만 대 · 쏘나타·그랜저·아이오닉 6·아이오닉 9 · 1996년 완공 · 의장 54초당 1대 · 북미향 아반떼 일부 이관 보도</td><td>현대차 공식 · 헤럴드경제 2026-12-03</td></tr>
+      <tr><td class="nw"><b>화성</b> ✓</td><td>기아 오토랜드 화성 · <b>EVO Plant</b></td><td>East 준공 2025-11-14, PV5 연 약 10만 대 · West 2027 가동 계획, PV7 등 연 약 15만 대 → 합계 25만 대 PBV 허브, 투자 약 4조 원 (2026-09 르포 보도는 West 10만·합계 20만, 완공 2027-06 — <span class="chk">보도 차이</span>) · 차체 AGV 물류, 건식 도장 부스, 컨베이어+셀 혼합 조립</td><td>CEO스코어데일리 2025-11-14</td></tr>
+      <tr><td class="nw"><b>평택</b> ✓</td><td>KG모빌리티 평택공장</td><td>1979년, 약 86만㎡, 연 약 25만 대 능력, 9개 차종 · 조립 2·3라인 혼류화 500억 원, 시간당 22→30대 · 차체 1라인 로봇 188대</td><td>위키트리 2024-04-29 <span class="chk">2024 기사</span></td></tr>
+      <tr><td class="nw"><b>화성</b></td><td>현대차그룹 남양연구소</td><td>시작차·연구 라인 <span class="chk">확인 필요</span></td><td>—</td></tr>
+      <tr><td class="nw"><b>평택 · 대전 · 천안 · 청주</b></td><td>1·2차 부품사</td><td>HL만도 평택, 한국타이어 대전 등 부품 공장 <span class="chk">확인 필요</span> — A4에서 조사</td><td>—</td></tr>
+    </tbody></table></div>
+  <div class="why">
+    <p><b>지도가 말하는 것</b> — 담당 지역 안에 <b>완성차 공장 3곳</b>(현대 아산·기아 화성·KGM 평택)이 있습니다. 특히 기아 화성 EVO Plant West(2027 가동 계획)는 지금 라인을 짓는 중인 <b>신설 라인</b>이고, 아산은 아반떼 추가 생산 준비(보도)로 라인 손질이 예상됩니다 <span class="est">추정</span>.</p>
+    <p><b>R3와의 연결</b> — 화성·천안·아산은 TPC 협동로봇 대리점이 있는 곳이기도 합니다. 완성차 1·2차 부품사의 조립 셀이 그 대리점들의 수요처일 가능성이 큽니다 <span class="est">추정</span>.</p>
+  </div>
+</section>
+
+<section id="tpc">
+  <div class="sh"><div class="row"><span class="num">교육체계 19</span></div><h2>TPC 자동차 분류 — 71개 품목이 말하는 것</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>묶음</th><th>품목 (공식 사이트 자동차 분류)</th><th>어디에 <span class="est">일반 원리</span></th><th>예비 판정</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>지그 클램프</b></td><td>클램프 실린더 TCK2(집중배관형) · ACK1 · ABK(편락) · TCKP1(강자계 오토스위치 부착) · 핀 클램프 NPC</td><td>차체 용접 지그에서 패널을 누르고 기준 핀으로 위치 고정</td><td><span class="g gA2">A 후보</span></td></tr>
+      <tr><td class="nw"><b>강자계 센서</b></td><td>강자계형 오토스위치 W2C · 내강자계 W2P · WS1</td><td>점용접 대전류가 만드는 강한 자기장 속에서도 실린더 위치를 오검출하지 않게</td><td><span class="g gA2">A 후보</span></td></tr>
+      <tr><td class="nw"><b>용접건 냉각</b></td><td>냉각수 차단 밸브 TV2WC · 플로우 인디케이터 TV2WFI · 물용 디지털 유량센서 FSW</td><td>용접건·전극 냉각수 흐름 감시·차단</td><td><span class="g gA2">A 후보</span></td></tr>
+      <tr><td class="nw"><b>반송 · 정지</b></td><td>스토퍼 NSL · NST · NST2 · AST · ASTH · NSU(댐퍼)</td><td>컨베이어·팔레트 정지 (R3·P3와 같은 계열)</td><td><span class="g gA2">A 후보</span></td></tr>
+      <tr><td class="nw"><b>큰 힘</b></td><td>대형 실린더 TCS1/TCS2 · 중형 TCA2 · 증압 밸브 ABS · 플레이트 실린더 NP·NBP</td><td>리프트·푸셔·가압, 공급압이 모자랄 때 증압</td><td><span class="g gA2">A 후보</span></td></tr>
+      <tr><td class="nw"><b>공기 · 밸브</b></td><td>FRL PC3–PC5 계열 · 셧오프 PSH · 슬로우 스타터 SSV · ISO 밸브 DX1/DX2 + 매니폴드 DXM · RS4000 · 압력 스위치 SMS1000 · NAMUR 에어 오퍼레이트 SNP</td><td>라인 공압 공급·안전 배기·밸브 섬</td><td><span class="g gA2">A 후보</span></td></tr>
+      <tr><td class="nw"><b>조립 셀</b></td><td>박형 AQ2 계열 · 가이드 NGQ·TGQ · 테이블 NLGD · 에어척 NFHLD2·NFHC2 · 전동 실린더 EMC·ENGQ·EMGC</td><td>부품사 조립·검사 셀</td><td><span class="g gA2">A 후보</span></td></tr>
+    </tbody></table></div>
+  <p class="src">TPC로보틱스 공식 사이트 업종별 「자동차」 분류 cate=631, 71개 품목 (2026-12-14 확인) · 용도 설명은 품목 이름과 일반 원리에 따른 것 <span class="est">일반 원리</span></p>
+  <div class="why"><p><b>판정 읽는 법</b> — 자동차는 TPC가 <b>업종 분류를 따로 만든</b> 산업이라 출발점이 좋습니다(2차전지 2B와 비슷). 강자계 스위치·냉각수 밸브처럼 <b>차체 용접에만 있는 조건</b>에 맞춘 품목이 이미 있습니다. 다만 완성차는 표준 브랜드를 지정하는 경우가 많아, A로 가려면 <b>완성차·설비사 승인(사양 등록)</b>이 관문입니다 <span class="est">추정 — A3에서 확인</span>.</p></div>
+</section>
+
+<section id="road">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>과정 지도 — A0–A5</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>모듈</th><th>내용</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>A0</b> <span class="muted">지금</span></td><td>산업 지도 + 시장 + 담당 지역 + TPC 자동차 분류</td></tr>
+      <tr><td class="nw"><b>A1</b></td><td>제품·공정 — 차 한 대의 구조(BIW·파워트레인·EV 배터리), 4대 공정 상세, 부품사 공정</td></tr>
+      <tr><td class="nw"><b>A2</b></td><td>장비 해부 — 차체 용접 지그·스폿 용접건, 도장 라인, 의장 체결·배터리 장착, 부품 조립기 21항목</td></tr>
+      <tr><td class="nw"><b>A3</b></td><td>자동화·TPC·경쟁 — 클램프·강자계·냉각수·대형 실린더, 승인 구조, 경쟁 브랜드 대체</td></tr>
+      <tr><td class="nw"><b>A4</b></td><td>Maker·고객·투자 — 설비사·SI, 지역 1·2차 부품사, 라인 전환 일정</td></tr>
+      <tr><td class="nw"><b>A5</b></td><td>종합 — 방문 순서, 판정 최종표, 여섯 산업 비교, 종합 점검 15</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="sum">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>핵심 정리 12</h2></div>
+  <ol class="qlist">
+    <li>완성차 공장 4대 공정: 프레스 → 차체(BIW) → 도장 → 의장.</li>
+    <li>현장 첫 질문: 완성차인가·부품사인가·설비사인가, 그리고 4대 공정 중 어디인가.</li>
+    <li>차체 공장이 TPC 수량의 중심 — 지그 클램프·핀 클램프·강자계 스위치·냉각수 밸브.</li>
+    <li>같은 클램프가 지그마다, 지그가 스테이션마다, 스테이션이 라인마다 반복된다.</li>
+    <li>현대차 아산: 연 30만 대, 용접 2천여 점, 의장 54초당 1대.</li>
+    <li>KGM 평택 차체 1라인: 로봇 188대·지그 104개(2024 기사).</li>
+    <li>2026 추정: 생산 410만(−0.1%), 수출 281만(+2.7%, 2016년 이후 최대), 내수 166만(−1.3%).</li>
+    <li>친환경차 내수 비중 59%, 수출 비중 38% — 대수보다 구성이 바뀐다.</li>
+    <li>기회는 라인 전환: 울산 EV 공장, 기아 화성 EVO Plant(East 2025, West 2027), 아산 아반떼 이관(보도).</li>
+    <li>담당 지역 완성차 공장 3곳: 현대 아산·기아 화성·KGM 평택.</li>
+    <li>TPC는 자동차 업종 분류(71개 품목)를 따로 가진다 — 예비 판정 A 후보.</li>
+    <li>A로 가는 관문은 완성차·설비사의 사양 승인(표준 브랜드).</li>
+  </ol>
+</section>
+
+<section id="terms">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>용어 12</h2></div>
+  <div class="cards">
+    <div class="term"><b>BIW</b><span class="en">BODY IN WHITE</span><br>칠하기 전 용접만 끝난 차체 뼈대.</div>
+    <div class="term"><b>프레스</b><span class="en">PRESS SHOP</span><br>철판을 금형으로 눌러 패널을 만드는 공정.</div>
+    <div class="term"><b>차체 공장</b><span class="en">BODY SHOP</span><br>패널을 지그에 고정하고 용접해 BIW를 만드는 곳.</div>
+    <div class="term"><b>도장</b><span class="en">PAINT SHOP</span><br>전착·실링·칠·건조.</div>
+    <div class="term"><b>의장</b><span class="en">GENERAL ASSEMBLY</span><br>엔진·배터리·시트·내장 등을 차체에 조립.</div>
+    <div class="term"><b>지그</b><span class="en">WELDING JIG / FIXTURE</span><br>패널을 정해진 위치에 붙잡는 틀 — 클램프와 기준 핀.</div>
+    <div class="term"><b>점용접</b><span class="en">SPOT WELDING</span><br>전극으로 두 철판을 눌러 큰 전류로 한 점씩 녹여 붙임.</div>
+    <div class="term"><b>강자계 스위치</b><span class="en">WELD-FIELD RESISTANT SWITCH</span><br>용접 자기장 속에서도 오작동하지 않는 실린더 위치 센서.</div>
+    <div class="term"><b>혼류 생산</b><span class="en">MIXED-MODEL LINE</span><br>한 라인에서 여러 차종을 섞어 만드는 것.</div>
+    <div class="term"><b>PBV</b><span class="en">PURPOSE BUILT VEHICLE</span><br>목적 기반 차량 — 기아 화성 EVO Plant의 주력.</div>
+    <div class="term"><b>1차 협력사</b><span class="en">TIER 1</span><br>완성차에 직접 부품·모듈을 납품하는 회사.</div>
+    <div class="term"><b>MRO</b><span class="en">MAINTENANCE, REPAIR &amp; OPERATIONS</span><br>공장 유지보수 부품 — 대수에 비례하는 안정 수요.</div>
+  </div>
+</section>
+
+<section id="check">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>자가 점검 10</h2></div>
+  <div class="quiz" id="quizBox"></div>
+  <div class="qbar"><span class="score" id="score">0 / 10 답함</span><span style="display:flex;gap:8px"><button class="btn" id="grade">채점</button><button class="btn ghost" id="reset">다시</button></span></div>
+</section>
+
+<section id="more">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>미확인 목록</h2></div>
+  <div class="pair">
+    <div class="box"><h4>자료로 확인</h4><ul>
+      <li>기아 오토랜드 화성 전체 생산능력·차종, EVO Plant West 설비 발주 상황</li>
+      <li>현대차 아산공장 아반떼 추가 생산 시점·설비 손질 범위</li>
+      <li>KGM 평택공장 2026 현황(2024 기사 이후)</li>
+      <li>담당 지역 1·2차 부품사 목록(HL만도 평택·한국타이어 대전 등)</li>
+      <li>TPC 클램프·강자계 스위치의 완성차 승인(사양 등록) 여부</li>
+    </ul></div>
+    <div class="box"><h4>방문해서 확인</h4><ul>
+      <li>차체 지그 1개당 클램프·핀 클램프 수, 라인당 지그 수</li>
+      <li>현재 쓰는 클램프·스위치 브랜드와 교체 주기</li>
+      <li>신차 라인 발주 때 지그를 누가 설계하나(설비사·완성차 생산기술)</li>
+    </ul></div>
+  </div>
+</section>
+
+<div class="next">
+  <div><div class="eyebrow" style="color:var(--accent-soft)">다음 모듈 · A1</div><p>제품·공정: 차 한 대의 구조(BIW·파워트레인·EV 배터리팩), 4대 공정을 단계별로 열고, 부품사 공정(프레스·사출·가공·조립)이 어디서 공압을 쓰는지.</p></div>
+  <code>A1</code>
+</div>
+
+<section id="src">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>출처</h2></div>
+  <ol class="sources">
+    <li>현대자동차, 아산공장 소개 — <a href="https://www.hyundai.com/kr/ko/brand/business-network/korea/factory/asan-factory" target="_blank" rel="noopener">https://www.hyundai.com/kr/ko/brand/business-network/korea/factory/asan-factory</a></li>
+    <li>아이뉴스24, 車수출 10년 만에 최대인데…국산차 내수 4.8% 뒷걸음 (2026-12-08, KAMA) — <a href="https://inews24.com/view/2034889" target="_blank" rel="noopener">https://inews24.com/view/2034889</a></li>
+    <li>연합뉴스 via 코리안센터, 자동차산업협회 전망 2027 (2026-12-08) — <a href="https://www.koreancenter.or.kr/news/articleView.html?idxno=1450845" target="_blank" rel="noopener">https://www.koreancenter.or.kr/news/articleView.html?idxno=1450845</a></li>
+    <li>헤럴드경제, 올해 자동차생산 408만대 (2025-12-05) — <a href="https://www.heraldk.com/article/2025120514000051761" target="_blank" rel="noopener">https://www.heraldk.com/article/2025120514000051761</a></li>
+    <li>헤럴드경제, Ulsan EV factory completion triggers restructuring (2026-12-03) — <a href="https://biz.heraldcorp.com/article/10957576" target="_blank" rel="noopener">https://biz.heraldcorp.com/article/10957576</a></li>
+    <li>현대자동차, 2026 CEO Investor Day 보도자료 (2026-08-26) — <a href="https://www.hyundai.com/worldwide/en/newsroom/detail/0000001260" target="_blank" rel="noopener">https://www.hyundai.com/worldwide/en/newsroom/detail/0000001260</a></li>
+    <li>CEO스코어데일리, 화성 이보 플랜트 East 준공 (2025-11-14) — <a href="https://ceoscoredaily.com/page/view/2025111410430202755" target="_blank" rel="noopener">https://ceoscoredaily.com/page/view/2025111410430202755</a></li>
+    <li>위키트리, KG모빌리티 500억 들여 생산 공장 효율성 (2024-04-29) — <a href="https://www.wikitree.co.kr/articles/947205" target="_blank" rel="noopener">https://www.wikitree.co.kr/articles/947205</a></li>
+    <li>디지털데일리, 완성차 5개사 하투 (2026-08-30) — <a href="https://www.ddaily.co.kr/page/view/2026082816001028652" target="_blank" rel="noopener">https://www.ddaily.co.kr/page/view/2026082816001028652</a></li>
+    <li>디지털데일리, 코윈테크 현대차 울산 로봇·자동화 81억 (2026-04-30) — <a href="https://www.ddaily.co.kr/page/view/2026043009392418392" target="_blank" rel="noopener">https://www.ddaily.co.kr/page/view/2026043009392418392</a></li>
+    <li>더구루, HD현대로보틱스 현대차 中 공장 차체조립 로봇 299대 (2026-08-18) — <a href="https://www.theguru.co.kr/mobile/article.html?no=105877" target="_blank" rel="noopener">https://www.theguru.co.kr/mobile/article.html?no=105877</a></li>
+    <li>TPC로보틱스 공식 사이트 업종별 「자동차」 분류 (2026-12-14 확인) — <a href="https://www.tpcrobotics.com/main/" target="_blank" rel="noopener">https://www.tpcrobotics.com/main/</a></li>
+  </ol>
+</section>
+</main>
+</div>
+
+<script>
+const Q=[
+["완성차 공장 4대 공정의 순서는?",["도장 → 프레스 → 의장 → 차체","프레스 → 차체 → 도장 → 의장","차체 → 프레스 → 의장 → 도장","의장 → 도장 → 차체 → 프레스"],1,"철판이 차가 되는 순서."],
+["TPC 공압 부품 수량이 가장 많이 몰리는 공정은?",["프레스 본체","차체(용접 지그)","도장 오븐","출하 검사"],1,"클램프·핀 클램프가 지그마다 반복."],
+["강자계형 오토스위치가 필요한 이유는?",["방수 때문","점용접 대전류가 만드는 강한 자기장 때문","고온 때문","진공 때문"],1,"일반 스위치는 오검출 위험."],
+["냉각수 차단 밸브·물용 유량센서가 쓰이는 곳은?",["도장 건조로","용접건·전극 냉각","프레스 금형","타이어 공장 창고"],1,"TV2WC · TV2WFI · FSW."],
+["현대차 아산공장의 연간 생산능력(공식)은?",["10만 대","30만 대","60만 대","100만 대"],1,"쏘나타·그랜저·아이오닉 6·9."],
+["KAMA 2026 추정에서 2016년 이후 최대인 것은?",["내수","수출 대수(281만)","수입차 감소","생산 증가율"],1,"생산은 −0.1%로 보합."],
+["2026 1–10월 내수 중 친환경차 비중은?",["약 19%","약 38%","약 59%","약 80%"],2,"수출 중 비중은 38%."],
+["기아 화성 EVO Plant의 구성으로 맞는 것은?",["East PV5 약 10만 대(2025 준공) + West 약 15만 대(2027 계획)","East만 25만 대","울산에 위치","내연기관 전용"],0,"합계 25만 대 PBV 허브."],
+["담당 지역 안 완성차 공장 3곳은?",["울산·광주·광명","현대 아산·기아 화성·KGM 평택","부산·창원·군산","서산·당진·광명"],1,"아산·화성·평택."],
+["자동차에서 TPC가 A 판정으로 가는 관문으로 정리한 것은?",["가격만 낮추기","완성차·설비사 사양 승인(표준 브랜드 등록)","방폭 인증","클린룸 인증"],1,"A3에서 구조 확인."]
+];
+Q.forEach((q,i)=>{const k=(i*3+1)%4;const o=q[1];q[1]=o.map((_,j)=>o[(j+k)%4]);q[2]=(q[2]-k+4)%4;});
+const box=document.getElementById('quizBox');
+Q.forEach((q,i)=>{const d=document.createElement('div');d.className='qz';d.innerHTML=`<div class="q"><i>${String(i+1).padStart(2,'0')}</i>${q[0]}</div><div class="opts">${q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"><span>${o}</span></label>`).join('')}</div><div class="exp" hidden>${q[3]}</div>`;box.appendChild(d);});
+const sc=document.getElementById('score');const N=Q.length;
+box.addEventListener('change',()=>{let a=0;Q.forEach((q,i)=>{if(document.querySelector(`input[name=q${i}]:checked`))a++;});sc.textContent=`${a} / ${N} 답함`;});
+document.getElementById('grade').onclick=()=>{let r=0;Q.forEach((q,i)=>{const el=box.children[i];el.querySelectorAll('label').forEach((l,j)=>{l.classList.remove('right','wrong');if(j===q[2])l.classList.add('right');});const c=el.querySelector('input:checked');if(c){if(+c.value===q[2])r++;else c.closest('label').classList.add('wrong');}el.querySelector('.exp').hidden=false;});sc.textContent=`정답 ${r} / ${N}`+(r>=8?' — 잘 이해했습니다':' — 틀린 문항의 해설을 다시 읽어 보세요');};
+document.getElementById('reset').onclick=()=>{box.querySelectorAll('input').forEach(x=>x.checked=false);box.querySelectorAll('label').forEach(l=>l.classList.remove('right','wrong'));box.querySelectorAll('.exp').forEach(e=>e.hidden=true);sc.textContent=`0 / ${N} 답함`;};
+</script>
+<!--tpc-theme--><style id="tpc-theme">:root{--code:"A0";--ind-name:"자동차/부품";--ind-l:#B42318;--ind-ls:#FBE9E7;--ind-lk:#912018;--ind-d:#F4A39A;--ind-ds:#3A1612;--i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='M12 16v-4' /%3E %3Cpath d='M12 8h.01' /%3E %3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m16 9-5.5 5.5L8 12' /%3E %3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m15 9-6 6' /%3E %3Cpath d='m9 9 6 6' /%3E %3C/svg%3E");--i-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Cpath d='M5 12h14' /%3E %3Cpath d='m12 5 7 7-7 7' /%3E %3C/svg%3E")}
+/* ===== TPC 아카데미 테마 v3 — 카탈로그·조립도면 문법 =====
+   토큰 한 벌, 글꼴 한 계열(Pretendard), 도면 표제란 머리말.
+   페이지별 스타일 위에 덮어쓰는 마지막 층. */
+:root:root{
+  --ground:#EEF1F3; --surface:#FFFFFF; --sunk:#E5E9EC; --ink:#1D242B; --muted:#56616C; --line:#CDD4DA; --line-soft:#E1E6EA;
+  --tpc:#A35200; --tpc-soft:#FCEEE1; --tpc-line:#E9B98C;
+  --ind:var(--ind-l); --ind-soft:var(--ind-ls); --ind-ink:var(--ind-lk);
+  --accent:var(--ind); --accent-soft:var(--ind-soft);
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#9A6400; --gD:#9A4B2C; --gE:#6F7470;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans); --mono:var(--sans);
+  --r-s:4px; --r-m:8px; --r-l:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
+  --t-xs:12px; --t-s:13.5px; --t-b:16px; --t-l:18px; --t-h3:20px; --t-h2:clamp(23px,2.3vw,27px); --t-h1:clamp(34px,4.4vw,48px);
+  --measure:68ch;
+  --shadow:0 1px 2px rgba(29,36,43,.06),0 2px 8px rgba(29,36,43,.04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--ind) 35%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#12161A; --surface:#1A1F24; --sunk:#232A30; --ink:#E6EAED; --muted:#9BA6B0; --line:#313A42; --line-soft:#262E35;
+    --tpc:#F2A35A; --tpc-soft:#33230F; --tpc-line:#6B4A26;
+    --ind:var(--ind-d); --ind-soft:var(--ind-ds); --ind-ink:var(--ind-d);
+    --accent:var(--ind); --accent-soft:var(--ind-soft);
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --shadow:none;
+  }
+}
+
+/* ---------- base ---------- */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:1.75;
+  padding-left:clamp(22px,4vw,48px);font-kerning:normal;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:5px;background:var(--ind);z-index:50}
+::selection{background:color-mix(in srgb,var(--ind) 22%,transparent)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-s)}
+a{color:var(--ind-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+b,strong{font-weight:650}
+table,.kv,.score,.calcout,.calc input,.tblock,.num,.g,td.mono,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--sans);font-weight:600;letter-spacing:0}
+code{font-family:var(--sans);font-weight:600}
+
+/* type scale (1.25) — 한 계열, 굵기로 위계 */
+h1,h2,h3,h4,h5{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+h1{font-size:var(--t-h1);font-weight:750;line-height:1.18;letter-spacing:-.028em}
+h2{font-size:var(--t-h2);font-weight:700;line-height:1.32;letter-spacing:-.02em}
+h3{font-size:var(--t-h3);font-weight:680;line-height:1.4;letter-spacing:-.012em}
+h4{font-size:15px;font-weight:680;letter-spacing:-.005em}
+p,li{text-wrap:pretty}
+.eyebrow{font-family:var(--sans);font-size:var(--t-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.lede{font-size:var(--t-l);line-height:1.72;color:var(--ink);max-width:var(--measure);font-weight:420}
+.prose,.why{max-width:var(--measure)}
+p.prose{display:block}
+.muted{color:var(--muted)}
+.src{font-size:var(--t-xs);color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{max-width:1200px;gap:56px}
+main{gap:var(--sp-8)}
+section{gap:var(--sp-5)}
+main>section+section{border-top:1px solid var(--line);padding-top:var(--sp-6)}
+
+/* ---------- index tab (TOC) ---------- */
+nav.toc{padding-top:4px;font-size:13.5px}
+nav.toc::before{content:var(--code);display:block;font:750 clamp(44px,4.6vw,60px)/.9 var(--sans);letter-spacing:-.045em;color:var(--ind);margin:0 0 6px}
+nav.toc::after{content:var(--ind-name);order:-1;display:block;font-size:13px;font-weight:650;color:var(--ink);margin:0 0 12px;padding-bottom:12px;border-bottom:2px solid var(--ind)}
+@media (min-width:901px){nav.toc{display:flex;flex-direction:column}}
+nav.toc::before{order:-2}
+nav.toc .grp{font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);margin:18px 0 4px}
+nav.toc a{display:flex;gap:8px;border-radius:0;border-left:2px solid var(--line-soft);padding:5px 10px;margin-left:0;color:var(--muted);text-decoration:none;line-height:1.45;transition:color .15s,border-color .15s}
+nav.toc a span{flex:none;min-width:1.6em;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+nav.toc a span:empty{display:none}
+nav.toc a:hover{background:transparent;color:var(--ink);border-left-color:var(--muted)}
+nav.toc a.on{color:var(--ink);border-left-color:var(--ind);font-weight:650}
+nav.toc a.on span{color:var(--ind-ink)}
+
+/* ---------- header + 표제란 ---------- */
+header.top{gap:var(--sp-4);padding-bottom:var(--sp-2)}
+header.top h1{max-width:22ch}
+.tblock{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);width:fit-content;max-width:100%}
+.tblock div{flex:0 1 auto;min-width:88px;padding:9px 28px 10px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.tblock div:first-child{border-left:0;padding-left:0;flex:0 0 auto}
+.tblock dt{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.tblock dd{margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.tblock .code dd{font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--ind);line-height:1.1}
+.tblock .code dd small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .tblock{animation:tb-rule .7s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div{animation:tb-cell .5s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div:nth-child(2){animation-delay:.06s}.tblock div:nth-child(3){animation-delay:.12s}
+  .tblock div:nth-child(4){animation-delay:.18s}.tblock div:nth-child(5){animation-delay:.24s}.tblock div:nth-child(n+6){animation-delay:.3s}
+}
+@keyframes tb-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tb-cell{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 난이도 단계 (L1–L5 는 실제 순서) */
+.ladder{gap:0;margin-top:2px;display:flex;flex-wrap:wrap;counter-reset:none}
+.ladder div{position:relative;background:transparent;border:0;border-radius:0!important;margin:0;padding:12px 18px 2px 0;font-size:13px;color:var(--ink);line-height:1.4;min-width:96px;flex:0 1 auto}
+.ladder div::before{content:"";position:absolute;left:0;right:6px;top:0;height:3px;border-radius:2px;background:var(--ind)}
+.ladder b{display:block;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ind-ink);margin-bottom:1px}
+
+/* 학습 목표 */
+.goals{display:flex;flex-direction:column;gap:6px;max-width:var(--measure)}
+.goals p{margin:0;font-size:13px;font-weight:650;color:var(--muted)}
+.goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{position:relative;padding-left:28px;font-size:15px;line-height:1.6}
+.goals li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;background:var(--ind);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+
+/* 읽기 주의 — 정보 아이콘, 테두리 없음 */
+.notice{position:relative;font-size:13.5px;line-height:1.7;color:var(--muted);background:transparent;border:0;padding:0 0 0 26px;max-width:var(--measure)}
+.notice::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:var(--muted);-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+header>.note{font-size:13.5px;color:var(--muted)}
+
+/* 모듈 안 바로가기 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:5px 14px 5px 10px;font-size:13.5px;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.chips a:hover{border-color:var(--ind);background:var(--ind-soft)}
+.chips a b{font-weight:700;color:var(--ind-ink);margin-right:6px}
+
+/* 원 번호(그림·계산기 순서 참조) */
+.ring{display:inline-grid;place-items:center;width:17px;height:17px;border:1.4px solid currentColor;border-radius:50%;font-size:10.5px;font-weight:750;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;vertical-align:1px}
+nav.toc a span .ring{width:16px;height:16px;font-size:10px}
+.callout i.ring{width:20px;height:20px;font-size:11.5px;flex:none}
+
+/* ---------- section head ---------- */
+.sh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-4);row-gap:4px}
+.sh>h2,.sh>.eqhead{order:1;flex:1 1 420px;min-width:0;margin:0}
+.sh>.row{order:2;flex:0 0 auto;gap:8px}
+.sh>*:not(h2):not(.row):not(.eqhead){order:3;flex:1 1 100%}
+.sh .num,.num{font-family:var(--sans);font-size:12px;font-weight:650;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;letter-spacing:0;display:inline-block}
+.sh .num:empty{display:none}
+.lv{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);border:1px solid var(--line);color:var(--muted);padding:0 7px;background:var(--surface)}
+.sh p.muted{font-size:15px;max-width:var(--measure)}
+.eqhead .one{color:var(--muted);font-size:15px}
+h2+p,h3+p{margin-top:0}
+
+/* ---------- explanatory blocks ---------- */
+.why{background:color-mix(in srgb,var(--ind) 5%,var(--surface));border:0;border-left:3px solid var(--ind);border-radius:0 var(--r-m) var(--r-m) 0;padding:14px 20px;font-size:15px;gap:8px}
+.why b{color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;box-shadow:var(--shadow)}
+.box h4{font-family:var(--sans);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:6px}
+.box.tech h4,.box.easy h4{color:var(--ind-ink)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc-line);box-shadow:none}
+.box.sales h4{color:var(--tpc)}
+.analogy{border-radius:var(--r-m)}
+.pair{gap:var(--sp-4)}
+
+/* ---------- figures ---------- */
+.fig{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);padding:20px;box-shadow:var(--shadow)}
+.fig svg text{font-family:var(--sans)}
+figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+figcaption .kind{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);background:var(--sunk);border:0;padding:1px 7px;color:var(--muted);text-transform:none;letter-spacing:0}
+.legend,.legend2{font-size:12.5px;color:var(--muted);gap:16px;flex-wrap:wrap}
+
+/* ---------- tables ---------- */
+.tw{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);overflow:auto;
+  background-image:linear-gradient(to right,var(--surface) 30%,transparent),linear-gradient(to left,var(--surface) 30%,transparent),
+  radial-gradient(farthest-side at 0 50%,rgba(29,36,43,.14),transparent),radial-gradient(farthest-side at 100% 50%,rgba(29,36,43,.14),transparent);
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:40px 100%,40px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+table{font-size:14.5px;border-collapse:collapse}
+thead th{background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--ink);white-space:nowrap;text-align:left}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ind) 4%,transparent)}
+td.nw{white-space:nowrap}
+td.mono{color:var(--muted)}
+
+/* ---------- badges: 판정·확인·추정 ---------- */
+.g{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:11.5px;font-weight:750;line-height:19px;min-width:20px;padding:0 6px;border-radius:var(--r-s);text-align:center;color:#fff;letter-spacing:0;vertical-align:1px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g:not([class*="2"]){color:#12161A}}
+.gA2,.gB2,.gC2,.gD2,.gE2{background:transparent!important;border:1.5px solid currentColor;line-height:16px;padding:0 6px}
+.gA2{color:var(--gA)}.gB2{color:var(--gB)}.gC2{color:var(--gC)}.gD2{color:var(--gD)}.gE2{color:var(--gE)}
+.chk,.est{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;line-height:17px;border-radius:var(--r-s);padding:0 6px;background:transparent;color:var(--muted);vertical-align:1px;letter-spacing:0}
+.chk{border:1px dashed var(--muted)}
+.est{border:0;background:var(--sunk);line-height:18px}
+.tag{border-radius:var(--r-s);font-family:var(--sans);font-weight:700}
+.env{font-family:var(--sans);border-radius:var(--r-s);font-weight:600}
+
+/* ---------- cards, terms, questions ---------- */
+.cards{gap:var(--sp-3)}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px}
+.term b{font-size:15.5px;font-weight:700}
+.term .en{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}
+.kv div{border-radius:var(--r-m);border-color:var(--line);background:var(--surface)}
+.kv b{font-family:var(--sans);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.qlist{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.qlist li{padding:12px 18px;font-size:15px;border-bottom-color:var(--line-soft)}
+.qlist li::before{font-family:var(--sans);font-weight:700;color:var(--ind-ink);font-variant-numeric:tabular-nums}
+
+/* 면담 롤플레이 — 대화록 */
+.rp{gap:10px}
+.say{font-size:15px}
+.say .who{font-family:var(--sans);font-size:12.5px;font-weight:650;color:var(--muted)}
+.say p{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m) var(--r-m) var(--r-m) 2px;padding:10px 14px;margin:0}
+.say.tpc p{background:var(--tpc-soft);border-color:var(--tpc-line);border-radius:var(--r-m) var(--r-m) 2px var(--r-m)}
+.say.tpc .who{color:var(--tpc)}
+.say .note{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- 21항목 ---------- */
+.eqc{border-radius:var(--r-l);border:1px solid var(--line);border-top:3px solid var(--ind);background:var(--surface);box-shadow:var(--shadow);padding:22px 24px}
+.eqc>.hd h3{font-size:var(--t-h3)}
+.eqc>.hd h3 .num{color:var(--ind-ink);font-weight:750;margin-right:6px}
+.t21{border-radius:var(--r-m)}
+div.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border:0;border-radius:0;overflow:visible}
+div.t21>div{border-right:0!important;border-bottom:1px solid var(--line-soft);grid-template-columns:34px 100px 1fr}
+div.t21>div b{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--muted);padding-left:0}
+div.t21>div.hl{background:transparent}
+div.t21>div.hl b,div.t21>div.hl span{color:var(--tpc)}
+div.t21>div.hl p{box-shadow:inset 3px 0 0 var(--tpc);padding-left:12px}
+div.t21>h5.band{grid-column:1/-1;margin:18px 0 2px;font-size:12.5px;font-weight:700;color:var(--ind-ink);display:flex;align-items:center;gap:10px}
+div.t21>h5.band:first-child{margin-top:4px}
+div.t21>h5.band::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:760px){div.t21{grid-template-columns:1fr}div.t21>div{grid-template-columns:30px 84px 1fr}}
+.callout div{border-radius:var(--r-m);background:var(--sunk)}
+.callout i{font-style:normal;color:var(--ind-ink);font-weight:700}
+details{border-radius:var(--r-m);border-color:var(--line)}
+details summary{color:var(--ind-ink);font-weight:650;cursor:pointer}
+
+/* ---------- calculators ---------- */
+.calc{gap:var(--sp-3)}
+.calc label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.calc input,.calc select{font-family:var(--sans);font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.calc input:hover{border-color:var(--muted)}
+.calc input:focus{outline:none;border-color:var(--ind);box-shadow:var(--focus)}
+.calcout{font-family:var(--sans);font-size:14.5px;background:var(--sunk);border:0;border-left:3px solid var(--ink);border-radius:0 var(--r-m) var(--r-m) 0;padding:12px 16px}
+.calcout b{color:var(--ink);font-size:17px;font-weight:750}
+
+/* ---------- quiz ---------- */
+.quiz{gap:var(--sp-3)}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
+.qz .q{font-size:15.5px;font-weight:600;line-height:1.6}
+.qz .q i{font-style:normal;font-family:var(--sans);font-weight:700;color:var(--ind-ink);margin-right:10px;font-variant-numeric:tabular-nums}
+.opts{gap:4px}
+.opts label{border-radius:var(--r-m);border:1px solid transparent;padding:8px 12px;transition:background .12s,border-color .12s;cursor:pointer}
+.opts label:hover{background:var(--sunk)}
+.opts label:has(input:checked){border-color:var(--ind);background:var(--ind-soft)}
+.opts input{accent-color:var(--ind)}
+.opts label.right,.opts label.right:has(input:checked){border-color:var(--gA);background:color-mix(in srgb,var(--gA) 10%,var(--surface))}
+.opts label.wrong,.opts label.wrong:has(input:checked){border-color:var(--gD);background:color-mix(in srgb,var(--gD) 9%,var(--surface))}
+.opts label.right::after,.opts label.wrong::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;align-self:center}
+.opts label.right::after{background:var(--gA);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+.opts label.wrong::after{background:var(--gD);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+.exp{font-size:14px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:6px}
+.qbar{border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:0 -4px 16px rgba(29,36,43,.06)}
+.score{font-weight:650}
+button.btn{font-family:var(--sans);font-weight:650;border-radius:var(--r-m);background:var(--ink);color:var(--surface);border:1px solid var(--ink);padding:8px 16px;transition:background .15s,transform .1s;cursor:pointer}
+button.btn:hover{background:color-mix(in srgb,var(--ink) 85%,var(--ind))}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- next & sources ---------- */
+.next{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--ind);border-radius:var(--r-l);padding:22px 26px;box-shadow:var(--shadow)}
+.next .eyebrow{color:var(--muted)!important;opacity:1}
+.next p{opacity:1;color:var(--muted)}
+.next code{font-family:var(--sans);font-size:22px;font-weight:780;letter-spacing:-.03em;background:transparent;color:var(--ind);padding:0;border-radius:0}
+.next a{color:var(--ind-ink)}
+.sources{font-size:13px;line-height:1.65;color:var(--muted)}
+.sources li{padding:3px 0}
+.sources a{color:var(--muted)}
+.sources a:hover{color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body{padding-left:18px;padding-right:16px;font-size:15.5px}
+  nav.toc{display:none!important}
+  header.top::before{content:var(--ind-name);order:-1;font-size:13px;font-weight:650;color:var(--ind-ink)}
+  header.top{display:flex;flex-direction:column}
+  main{gap:56px}
+  main>section+section{padding-top:var(--sp-5)}
+  .tblock div{min-width:0;flex:1 1 40%;padding:8px 12px 9px 0;border-left:0}
+  .tblock div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .tblock .code{flex-basis:100%!important}
+  .pair{grid-template-columns:1fr}
+  .eqc{padding:18px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* ---------- print: A4 handout ---------- */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body::before,nav.toc,.qbar,.next,.chips,button,#quizBox,#check,.copyout{display:none!important}
+  body{background:#fff;color:#111;padding:0;font-size:10.5pt;line-height:1.6}
+  .layout{display:block;max-width:none}
+  main{gap:20pt}
+  main>section+section{border-top:.5pt solid #999;padding-top:12pt}
+  header.top::before{content:var(--code);font:780 36pt/.9 var(--sans);color:var(--ind)}
+  .tblock{animation:none}.tblock div{animation:none}
+  .fig,table,.why,.box,.eqc,.term,figure,.say,.qz{break-inside:avoid}
+  h2,h3,h5{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .tw,.fig,.box,.eqc,.qlist,.next{box-shadow:none!important;border-color:#bbb;background-image:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><script>(function(){
+  var toc=document.querySelector('nav.toc');
+  if(toc&&'IntersectionObserver' in window){
+    var links=[].slice.call(toc.querySelectorAll('a[href^="#"]')),map={};
+    links.forEach(function(a){var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&document.getElementById(id);if(el)map[id]=a;});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&map[e.target.id]){links.forEach(function(l){l.classList.remove('on')});map[e.target.id].classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){io.observe(document.getElementById(id));});
+  }
+  window.addEventListener('beforeprint',function(){[].forEach.call(document.querySelectorAll('details:not([open])'),function(d){d.setAttribute('open','');d.dataset.po='1';});});
+  window.addEventListener('afterprint',function(){[].forEach.call(document.querySelectorAll('details[data-po]'),function(d){d.removeAttribute('open');delete d.dataset.po;});});
+})();
+</script><!--/tpc-theme--><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body>
+</html>

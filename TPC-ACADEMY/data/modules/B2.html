@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전극 공정과 장비</title>
+
+
+<style>
+:root{
+  --ground:#EDF0EE; --surface:#F9FAF9; --sunk:#E2E7E4; --ink:#16201D; --muted:#5C6A65; --line:#CAD3CF;
+  --accent:#0B6770; --accent-soft:#D5E7E8; --tpc:#9A6200; --tpc-soft:#F5E9D2;
+  --P:#2F6FA8; --V:#7A4FA0; --M:#0B6770; --R:#A5502E;
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#A36A00; --gD:#9A4B2C; --gE:#7B7F7D;
+  --ok:#1F7A45; --bad:#B03A2E;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+    --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+    --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --ok:#5CC08A; --bad:#EE7B6E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+  --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+  --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+  --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+  --ok:#5CC08A; --bad:#EE7B6E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;margin:0;padding-inline:clamp(16px,3.5vw,40px);padding-block:28px 80px}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-0.02em}
+h2{font-size:24px;font-weight:700;letter-spacing:-0.01em}
+h3{font-size:17px;font-weight:600}
+h4{font-size:14px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:3px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b,strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+nav.toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+nav.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:24px 1fr;padding:3px 6px;border-radius:3px;line-height:1.45}
+nav.toc a span{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:1px}
+nav.toc a:hover{background:var(--sunk)}
+main{display:flex;flex-direction:column;gap:64px;min-width:0}
+header.top{display:flex;flex-direction:column;gap:14px}
+.lede{max-width:66ch;color:var(--muted)}
+.ladder{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.ladder div{padding:6px 12px;border:1px solid var(--line);margin-left:-1px;background:var(--surface);font-size:12.5px;display:flex;flex-direction:column;line-height:1.35}
+.ladder div:first-child{margin-left:0;border-radius:3px 0 0 3px}
+.ladder div:last-child{border-radius:0 3px 3px 0}
+.ladder b{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.goal div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:14px}
+.goal div b{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.notice{font-size:13px;color:var(--muted);border-left:2px solid var(--tpc);padding:2px 0 2px 12px;max-width:80ch}
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:20px}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.lv{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--muted)}
+.prose{max-width:70ch;display:flex;flex-direction:column;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.box h4{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.box.easy h4{color:var(--gA)}
+.box.tech h4{color:var(--accent)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc)}
+.box.sales h4{color:var(--tpc)}
+.box p,.box li{font-size:14.5px}
+.analogy{font-size:14.5px;padding:10px 14px;background:var(--sunk);border-radius:4px}
+.analogy b{color:var(--accent)}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+figcaption{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+figcaption .kind{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t-m{fill:var(--muted)}
+svg .t-a{fill:var(--accent)}
+svg .t-tpc{fill:var(--tpc)}
+svg .mono{font-family:var(--mono)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.photo{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:4px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:13.5px}
+.photo:hover{border-style:solid;border-color:var(--accent)}
+.photo .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.photo .s{font-size:12px;color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:500;color:var(--muted);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nw{white-space:nowrap}
+.g{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:var(--surface);line-height:18px;min-width:18px;text-align:center}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+.gA2{background:transparent;color:var(--gA);border:1px dashed var(--gA);line-height:16px}
+.chk{font-family:var(--mono);font-size:11px;color:var(--gC);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.est{font-family:var(--mono);font-size:11px;color:var(--V);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.src{font-size:12px;color:var(--muted)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:0;min-width:820px}
+.stage{display:flex;flex-direction:column;border-right:1px dashed var(--line);padding:0 8px}
+.stage:last-child{border-right:0}
+.stage .hd{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;border-radius:3px;background:var(--sunk);margin-bottom:10px;position:relative}
+.stage .hd::after{content:"";position:absolute;right:-17px;top:50%;width:0;height:0;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%);z-index:1}
+.stage:last-child .hd::after{display:none}
+.stage .hd b{font-size:15px}
+.stage .hd span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage.fab .hd{background:var(--accent);color:var(--surface)}
+.stage.fab .hd span{color:var(--accent-soft)}
+.stage.tp .hd{background:var(--tpc);color:var(--surface)}
+.stage.tp .hd span{color:var(--tpc-soft)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.steps li{margin:0;padding:4px 8px;border-left:2px solid var(--line)}
+.stage.fab .steps li{border-left-color:var(--accent)}
+.stage.tp .steps li{border-left-color:var(--tpc)}
+.meta{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+.meta div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.meta .tp{color:var(--tpc)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:13.5px}
+.term b{display:block;font-size:14.5px}
+.term .en{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.qlist li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;margin:0}
+.qlist li:last-child{border-bottom:0}
+.qlist li::before{content:counter(q,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.qlist li small{display:block;color:var(--muted);font-size:12.5px}
+.rp{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.say{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:14.5px}
+.say .who{font-size:12px;font-family:var(--mono);color:var(--muted);padding-top:3px}
+.say.tpc .who{color:var(--tpc)}
+.say .note{grid-column:2;font-size:12.5px;color:var(--accent);margin-top:-4px}
+.quiz{display:flex;flex-direction:column;gap:12px}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.qz .q{font-weight:600;font-size:14.5px}
+.qz .q i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:3px}
+.opts input{margin-top:5px;accent-color:var(--accent)}
+.opts label.right{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts label.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.exp{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.qbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:4px;padding:10px 14px}
+button.btn{font:inherit;font-size:14px;font-weight:600;background:var(--ink);color:var(--ground);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.score{font-family:var(--mono);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .inner{font-size:14px;display:flex;flex-direction:column;gap:6px}
+.test{display:flex;flex-direction:column;gap:14px}
+.tq{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tq .hd b{font-size:15px}
+.tq .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tq .scene{font-size:14px;background:var(--sunk);border-radius:3px;padding:10px 12px}
+.tq textarea{font:inherit;font-size:14px;width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);resize:vertical}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
+.grade div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--surface)}
+.grade b{font-family:var(--mono);display:block}
+.copyout{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border-radius:4px;padding:12px;max-height:260px;overflow:auto}
+.next{background:var(--ink);color:var(--ground);border-radius:4px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.next code{font-family:var(--mono);font-size:18px;font-weight:600}
+.next p{font-size:14px;opacity:.85;max-width:58ch}
+.sources{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.sources li{word-break:break-all}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:13.5px;border-radius:3px;padding:2px 4px}
+.bar-row:hover{background:var(--sunk)}
+.bar-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{height:14px;position:relative;background:var(--sunk);border-radius:0 4px 4px 0}
+.bar-row .fill{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.bar-row.cn .fill{background:var(--muted)}
+.bar-row .val{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chart h3{font-size:15px}.chart .sub{font-size:12px;color:var(--muted);margin-top:-6px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.era{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:0;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.era div{padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.era div b{font-size:15px}
+.era div span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.era .jp{background:var(--sunk)}
+.era .kr{background:var(--accent-soft)}
+.era .cn{background:var(--tpc-soft)}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-left:2px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:6px 0 10px 18px;margin:0;font-size:14px}
+.tl li::before{content:"";position:absolute;left:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.tl li.hot::before{background:var(--tpc);border-color:var(--tpc)}
+.tl li b.y{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-right:8px}
+.tl li .src{display:block}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.kpi small{font-size:11.5px;color:var(--muted)}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;max-height:none;display:none}
+  .goal,.pair,.grade,.trio{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .say{grid-template-columns:1fr;gap:0}
+  .say .note{grid-column:1}
+  .charts{grid-template-columns:1fr}.charts>*{min-width:0}
+  .bar-row{grid-template-columns:110px 1fr 52px}
+  .kpi{grid-template-columns:1fr 1fr}
+  .era{grid-template-columns:1fr}
+}
+</style>
+<!--tpc-font--><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><!--/tpc-font--></head>
+<body>
+<style>
+.st{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 6px;border-radius:2px;line-height:18px;white-space:nowrap}
+.s-ann{background:var(--sunk);color:var(--muted)}
+.s-ok{background:color-mix(in srgb,var(--P) 20%,var(--surface));color:var(--P)}
+.s-run{background:color-mix(in srgb,var(--gC) 22%,var(--surface));color:var(--gC)}
+.s-mp{background:color-mix(in srgb,var(--gA) 20%,var(--surface));color:var(--gA)}
+.why{font-size:14px;border-left:3px solid var(--accent);padding:4px 0 4px 14px;max-width:76ch;display:flex;flex-direction:column;gap:6px}
+.why b{color:var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.steps>div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.steps b{font-size:15px}
+.steps i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.steps ul{padding-left:16px;display:flex;flex-direction:column;gap:3px;list-style:disc}
+.steps ul li{border:none!important;padding:0!important;margin:0!important;background:none!important}
+.steps .dry{border-top:3px solid var(--gC)}
+.steps .atm{border-top:3px solid var(--gA)}
+.pair>*{min-width:0}
+.box li{overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kv div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.kv b{font-family:var(--mono);font-size:20px;color:var(--accent)}
+.kv span{font-size:12.5px;color:var(--muted)}
+@media (max-width:900px){.steps,.kv{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps,.kv{grid-template-columns:1fr}}
+.steps5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.eq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.eq>div{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;min-width:0}
+.eq h4{font-size:15px}
+.eq dl{display:grid;grid-template-columns:88px 1fr;gap:4px 10px;margin:0}
+.eq dt{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:2px}
+.eq dd{margin:0}
+.calc{background:var(--surface);border:1px solid var(--accent);border-radius:6px;padding:14px 16px;font-size:14px;display:flex;flex-direction:column;gap:6px;max-width:80ch}
+.calc code{font-family:var(--mono);font-size:13px}
+@media (max-width:900px){.steps5{grid-template-columns:1fr 1fr}.eq{grid-template-columns:1fr}}
+@media (max-width:560px){.steps5{grid-template-columns:1fr}}
+</style>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="grp">07–09</div>
+  <a href="#flow"><span>07</span>전극 공정 흐름</a>
+  <a href="#tech"><span>09</span>핵심 기술·품질 지표</a>
+  <div class="grp">10–13</div>
+  <a href="#r2r"><span>11</span>R2R 공통 구조</a>
+  <a href="#calc"><span></span>계산해 보기</a>
+  <a href="#eq"><span>12</span>장비 4종 해부</a>
+  <a href="#dry"><span></span>건식 전극</a>
+  <a href="#maker"><span>10</span>국내 장비사</a>
+  <a href="#verdict"><span></span>TPC 판정</a>
+  <a href="#trouble"><span></span>현장 문제</a>
+  <div class="grp">정리</div>
+  <a href="#sum"><span></span>핵심 정리</a>
+  <a href="#terms"><span></span>용어</a>
+  <a href="#check"><span></span>자가 점검 10</a>
+  <a href="#more"><span></span>더 알아볼 것</a>
+  <a href="#src"><span></span>출처</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>전극 공정과 장비 — R2R의 세계</h1>
+  <p class="lede">전극 공정은 수 km 길이의 얇은 금속박을 <b>끊지 않고, 주름 없이, 일정한 장력으로</b> 흘려 보내며 바르고·말리고·누르고·자르는 공정입니다. 장비 본체는 장비사 고유 기술이지만, 롤을 끼우고·잇고·당기고·누르는 주변 동작에 공압이 들어갑니다. 이 모듈은 R2R 장비의 공통 구조를 먼저 익힌 뒤 코터·롤프레스·슬리터·노칭기를 해부합니다.</p>
+  <dl class="tblock" aria-label="모듈 정보"><div class="code"><dt>모듈</dt><dd>B2<small>3 / 8</small></dd></div><div><dt>과정</dt><dd>STEP 3 · 2차전지</dd></div><div><dt>교육체계</dt><dd>07–13 (전극 구간)</dd></div><div><dt>학습</dt><dd>약 3h</dd></div><div><dt>기준일</dt><dd>2026-12-11</dd></div></dl>
+  <p class="notice">읽는 법: 장비 구조도는 <b>일반 구조 개념도</b>입니다(특정 제조사 장비 아님). 공정 수치 중 학습 자료(링커리어 STEM) 출처는 회사·제품마다 다를 수 있는 <b>교과서 수준 값</b>입니다. TPC 판정은 공식 사이트 2차전지 분류(cate=630)와 사이트 검색 결과를 근거로 했습니다.</p>
+</header>
+
+<section id="flow">
+  <div class="sh"><div class="row"><span class="num">교육체계 07–08</span></div><h2>전극 공정 흐름 — 5단계</h2></div>
+  <div class="steps steps5">
+    <div class="dry"><i>① 믹싱</i><b>슬러리 만들기</b>활물질·도전재·바인더·용매를 섞음<span>장비: 믹서</span><span><span class="g gD">D</span> 믹서 본체 · <span class="g gB">B</span> 원료 투입 밸브</span></div>
+    <div class="dry"><i>② 코팅·건조</i><b>바르고 말리기</b>슬롯 다이로 금속박에 일정 폭·두께로 도포 → 건조로에서 용매 제거<span>장비: 코터(슬롯 다이 + 건조로)</span><span><span class="g gE">E</span> 다이·건조로 · <span class="g gA2">A 후보</span> 롤 교체·접합 기구</span></div>
+    <div class="dry"><i>③ 롤프레스</i><b>누르기 (압연)</b>예열 롤 → 메인 롤에서 목표 두께로 압축, 밀도·접착력 상승<span>장비: 롤프레스(캘린더)</span><span><span class="g gE">E</span> 메인 롤·유압 · <span class="g gB">B</span> 장력·닙롤 가압</span></div>
+    <div class="dry"><i>④ 슬리팅</i><b>폭 맞춰 자르기</b>상·하 칼날(나이프 유닛)로 길이 방향 절단 후 권취<span>장비: 슬리터</span><span><span class="g gB">B</span> 나이프 가압·권취 장력 · <span class="g gA2">A 후보</span> 롤 교체</span></div>
+    <div class="dry"><i>⑤ 노칭</i><b>탭 따내기</b>금형 프레스 또는 레이저로 탭 모양 형성<span>장비: 노칭기</span><span><span class="g gD">D</span> 금형 프레스·레이저 · <span class="g gB">B</span> 흡착 이송·집진</span></div>
+  </div>
+  <div class="why">
+    <p><b>순서에 대해</b> — 삼성SDI는 극판 공정을 믹싱·코팅·슬리팅·프레싱 4단계로 설명하고, 노칭은 스태킹 공정의 첫 단계로 둡니다 (삼성SDI 2025-07-22, 2025-08-05). 회사·폼팩터마다 경계가 다르므로, 현장에서는 “노칭기를 어느 공정 라인에 두시나요?”로 확인합니다.</p>
+    <p>슬리팅에서는 절단 중 <b>금속 이물</b>이 생길 수 있다고 학습 자료가 설명합니다 — 2차전지가 Cu·Zn을 경계하는 이유와 같은 맥락입니다 (링커리어 STEM).</p>
+  </div>
+</section>
+
+<section id="tech">
+  <div class="sh"><div class="row"><span class="num">교육체계 09</span></div><h2>핵심 기술 — 무엇이 품질을 정하나</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>품질 지표</th><th>뜻</th><th>어디서 정해지나</th><th>참고값 (교과서 수준)</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>로딩량</b></td><td>단위 면적당 활물질 양 (mAh/cm²)</td><td>코팅 헤드 슬릿 간격</td><td>—</td></tr>
+      <tr><td class="nw"><b>합제 밀도</b></td><td>눌린 전극층의 밀도 (g/cc)</td><td>롤프레스 압연</td><td>—</td></tr>
+      <tr><td class="nw"><b>슬러리 점도·고형분</b></td><td>바르기 좋은 반죽 상태</td><td>믹싱</td><td>점도 4,500~5,000cps · 고형분 60~70%</td></tr>
+      <tr><td class="nw"><b>잔류 수분</b></td><td>전극 속 물</td><td>건조·진공 건조</td><td>양극 320ppm 이하 · 음극 200ppm 이하</td></tr>
+      <tr><td class="nw"><b>장력</b></td><td>웹을 당기는 힘</td><td>권출·댄서·권취 전 구간</td><td>코팅 100~200N · 노칭 40~100N (E+L 예시)</td></tr>
+    </tbody></table></div>
+  <p class="src">로딩량·밀도·점도·수분: 링커리어 STEM 「전지 제조 기술 – 전극 제조」 · 장력 예: Erhardt+Leimer 배터리 브로셔(2023-06)</p>
+</section>
+<section id="r2r">
+  <div class="sh"><div class="row"><span class="num">교육체계 11</span></div><h2>R2R 공통 구조 — 모든 전극 장비의 뼈대</h2>
+  <p class="muted" style="max-width:74ch">코터·롤프레스·슬리터·(R2R형) 노칭기는 가운데 공정부만 다르고, 앞뒤는 “풀고 → 잇고 → 당기고 → 곧게 하고 → 감는” 같은 구조입니다. 번호는 아래 표와 연결됩니다.</p></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 300" role="img" aria-label="롤투롤 장비 공통 구조와 공압 적용 위치 번호">
+        <defs><marker id="b2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+        <circle cx="80" cy="170" r="45" fill="color-mix(in srgb,var(--gB) 18%,var(--surface))" stroke="var(--ink)" stroke-width="1.5"/>
+        <circle cx="80" cy="170" r="10" fill="var(--sunk)" stroke="var(--ink)"/>
+        <rect x="150" y="132" width="60" height="10" fill="var(--sunk)" stroke="var(--ink)"/>
+        <circle cx="240" cy="132" r="9" fill="var(--surface)" stroke="var(--ink)"/>
+        <circle cx="320" cy="132" r="9" fill="var(--surface)" stroke="var(--ink)"/>
+        <circle cx="280" cy="230" r="15" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="268" y="252" width="24" height="36" fill="color-mix(in srgb,var(--gA) 25%,var(--surface))" stroke="var(--ink)"/>
+        <rect x="360" y="110" width="60" height="44" rx="3" fill="var(--surface)" stroke="var(--ink)"/>
+        <rect x="455" y="88" width="190" height="104" rx="6" fill="none" stroke="var(--line)" stroke-dasharray="5 4"/>
+        <circle cx="700" cy="118" r="16" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <circle cx="700" cy="152" r="16" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>
+        <rect x="688" y="52" width="24" height="44" fill="color-mix(in srgb,var(--gA) 25%,var(--surface))" stroke="var(--ink)"/>
+        <rect x="590" y="212" width="54" height="10" fill="color-mix(in srgb,var(--gC) 30%,var(--surface))" stroke="var(--ink)"/>
+        <circle cx="830" cy="170" r="45" fill="color-mix(in srgb,var(--gD) 15%,var(--surface))" stroke="var(--ink)" stroke-width="1.5"/>
+        <circle cx="830" cy="170" r="10" fill="var(--sunk)" stroke="var(--ink)"/>
+        <path d="M80,125 L231,125 L266,232 M294,232 L329,125 L455,125 M645,135 L684,135 M716,135 L830,125" fill="none" stroke="var(--accent)" stroke-width="2.2"/>
+        <g font-size="12" text-anchor="middle">
+          <text x="550" y="112" font-weight="700">공정부</text>
+          <text x="550" y="132" class="t-m" font-size="11">코팅·건조 / 압연 / 슬리팅</text>
+          <text x="390" y="137" font-size="11" font-weight="700">EPC</text>
+          <text x="80" y="236" class="t-m" font-size="11">권출 롤</text>
+          <text x="830" y="236" class="t-m" font-size="11">권취 롤</text>
+          <text x="340" y="250" class="t-m" font-size="11">댄서 롤</text>
+          <text x="617" y="240" class="t-m" font-size="11">제전 바</text>
+          <text x="180" y="160" class="t-m" font-size="11">접합대</text>
+          <text x="745" y="100" class="t-m" font-size="11">닙 롤</text>
+        </g>
+        <g font-family="var(--mono)" font-size="11" font-weight="700" text-anchor="middle">
+          <g><circle cx="80" cy="102" r="11" fill="var(--ink)"/><text x="80" y="106" style="fill:var(--surface)">1</text></g>
+          <g><circle cx="180" cy="110" r="11" fill="var(--ink)"/><text x="180" y="114" style="fill:var(--surface)">2</text></g>
+          <g><circle cx="250" cy="270" r="11" fill="var(--ink)"/><text x="250" y="274" style="fill:var(--surface)">3</text></g>
+          <g><circle cx="390" cy="90" r="11" fill="var(--ink)"/><text x="390" y="94" style="fill:var(--surface)">4</text></g>
+          <g><circle cx="670" cy="70" r="11" fill="var(--ink)"/><text x="670" y="74" style="fill:var(--surface)">5</text></g>
+          <g><circle cx="575" cy="217" r="11" fill="var(--ink)"/><text x="575" y="221" style="fill:var(--surface)">6</text></g>
+          <g><circle cx="830" cy="102" r="11" fill="var(--ink)"/><text x="830" y="106" style="fill:var(--surface)">7</text></g>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>일반적 R2R 구성. 실제 롤 배치·개수·구동 방식은 장비마다 다름</span></figcaption>
+  </figure>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>부위</th><th>하는 일</th><th>구동</th><th>공압·진공 부품</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">1</td><td><b>권출 — 에어샤프트·코어척</b></td><td>롤 코어 안쪽을 공기로 부풀리거나 양 끝을 잡아 고정</td><td>공압(팽창) + 서보·브레이크(회전)</td><td>에어샤프트 본체는 전문 부품 · 공급 밸브·커플러·레귤레이터</td></tr>
+      <tr><td class="mono">2</td><td><b>접합(스플라이스)</b></td><td>다 쓴 롤 끝과 새 롤 시작을 멈추지 않고 이음</td><td>공압</td><td>클램프·커터·압착 실린더, 진공 흡착대</td></tr>
+      <tr><td class="mono">3</td><td><b>댄서 롤</b></td><td>위아래로 움직이며 장력을 일정하게 유지</td><td>공압(저마찰) 또는 서보</td><td>저마찰 실린더 + 정밀·전공 레귤레이터</td></tr>
+      <tr><td class="mono">4</td><td><b>EPC (사행 제어)</b></td><td>웹이 좌우로 틀어지지 않게 끝단·중심을 맞춤</td><td>전동(BLDC 액추에이터)</td><td>— (전동 전문사 영역)</td></tr>
+      <tr><td class="mono">5</td><td><b>닙 롤 가압</b></td><td>두 롤로 웹을 물어 구동·압착</td><td>공압</td><td>가압 실린더 + 레귤레이터</td></tr>
+      <tr><td class="mono">6</td><td><b>제전·이물 제거</b></td><td>정전기·먼지 제거</td><td>—</td><td>이오나이저, 에어 블로우 밸브</td></tr>
+      <tr><td class="mono">7</td><td><b>권취 + 롤 교체</b></td><td>일정 장력으로 감고, 다 감은 롤을 내림</td><td>서보 + 공압</td><td>에어샤프트, 롤 리프트·푸셔 실린더</td></tr>
+    </tbody></table></div>
+  <p class="src">장력 제어에 “미끄럼 저항이 작은 실린더와 고정밀 압력 제어가 필요”: SMC 필름 공정 솔루션(Unrolling, Cutting/Rolling) · EPC는 BLDC 액추에이터: Erhardt+Leimer 배터리 브로셔(2023-06) · 에어척은 공기 충전으로 코어 양 끝을 잡음: PNEUMATIC INDUSTRIES 제품 페이지 · 슬리터 장력 제어가 권취 불량 방지: 삼성SDI 2025-07-22</p>
+  <div class="why">
+    <p><b>왜 댄서에 “저마찰” 실린더인가</b> — 댄서는 장력이 조금만 변해도 따라 움직여야 합니다. 실린더 마찰이 크면 작은 변화에는 움직이지 않다가 한꺼번에 튀어(스틱슬립), 장력이 출렁이고 주름·단선이 생깁니다. 그래서 SMC는 저마찰 실린더(MQQ 등, 최저 사용압 0.005MPa)와 전공·정밀 레귤레이터를 묶어 제안합니다.</p>
+  </div>
+</section>
+
+<section id="calc">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>계산해 보기 — 댄서 실린더 압력</h2></div>
+  <div class="calc">
+    <p><b>상황 (연습용)</b>: 코팅 장력을 150N으로 유지하려 한다. 웹이 댄서 롤을 180° 감싸고 지나간다. 댄서를 Ø40 실린더가 받친다.</p>
+    <p>① 웹이 180° 감싸면 롤에 걸리는 힘 = 장력 × 2 → <code>150 × 2 = 300 N</code></p>
+    <p>② Ø40 단면적 = π × 20² ≈ <code>1,257 mm²</code></p>
+    <p>③ 필요 압력 = 300 ÷ 1,257 ≈ <code>0.24 MPa</code> (롤·브래킷 무게, 마찰은 무시)</p>
+    <p class="src">장력 1N만 바뀌어도 압력은 약 0.0016MPa 변해야 합니다. 이렇게 작은 압력 변화를 따라가려면 <b>낮은 압력에서도 매끄럽게 움직이는 실린더</b>와 <b>미세하게 조절되는 레귤레이터</b>가 필요하다는 것이 숫자로 보입니다. 실제 설계는 롤 자중·각도·마찰을 포함해야 합니다 <span class="est">연습 계산</span>.</p>
+  </div>
+</section>
+
+<section id="eq">
+  <div class="sh"><div class="row"><span class="num">교육체계 12–13</span></div><h2>장비 4종 해부 (요약형)</h2></div>
+  <div class="eq">
+    <div><h4>코터 (Coater)</h4><dl>
+      <dt>목적</dt><dd>슬러리를 금속박에 정해진 폭·두께로 바르고 말림</dd>
+      <dt>투입 → 출력</dt><dd>금속박 롤 + 슬러리 → 코팅·건조된 전극 롤</dd>
+      <dt>구조</dt><dd>권출 → 접합 → 댄서 → 슬롯 다이 코팅 → 건조로(열풍) → 권취</dd>
+      <dt>정밀</dt><dd>슬롯 다이 간격(로딩량), 코팅 폭·위치</dd>
+      <dt>속도</dt><dd>고속 코팅 100m/min 개발(피엔티, 2017)</dd>
+      <dt>공압</dt><dd>①②③⑤⑦ + 다이 접근·후퇴</dd>
+      <dt>고장</dt><dd>장력 출렁임 → 두께 편차·주름, 접합 실패</dd>
+    </dl></div>
+    <div><h4>롤프레스 (Calender)</h4><dl>
+      <dt>목적</dt><dd>코팅층을 눌러 밀도·접착력을 높임</dd>
+      <dt>투입 → 출력</dt><dd>코팅 전극 롤 → 목표 두께의 전극 롤</dd>
+      <dt>구조</dt><dd>권출 → 예열 롤 → 메인 롤(대형, 고압) → 권취</dd>
+      <dt>힘</dt><dd>메인 롤 압하력 — 유압 등 장비 고유부</dd>
+      <dt>공압</dt><dd>①②③⑦, 롤 커버·안전 도어</dd>
+      <dt>측정</dt><dd>두께 측정·에지 가이딩(E+L)</dd>
+      <dt>고장</dt><dd>두께 편차, 전극 끊어짐, 롤 표면 손상</dd>
+    </dl></div>
+    <div><h4>슬리터 (Slitter)</h4><dl>
+      <dt>목적</dt><dd>넓은 전극을 셀 폭으로 길이 방향 절단</dd>
+      <dt>투입 → 출력</dt><dd>광폭 전극 롤 → 여러 개의 좁은 롤</dd>
+      <dt>구조</dt><dd>권출 → 상·하 칼날(나이프 유닛) → 다축 권취</dd>
+      <dt>정밀</dt><dd>칼날 간격·접촉압, 권취 장력</dd>
+      <dt>공압</dt><dd>상부 칼날 가압·후퇴, 권취 에어샤프트, 롤 배출</dd>
+      <dt>고장</dt><dd>버(burr)·금속 이물, 빗감김(장력 불량)</dd>
+    </dl></div>
+    <div><h4>노칭기 (Notching)</h4><dl>
+      <dt>목적</dt><dd>전극에서 탭 모양을 따냄</dd>
+      <dt>방식</dt><dd><b>금형</b>: 프레스 금형으로 타발, 금형 크기 교체로 대응(삼성SDI) · <b>레이저</b>: 레이저로 절단, 금형 마모·교체 없음</dd>
+      <dt>속도</dt><dd>600PPM 초고속 노칭(엠플러스 보도)</dd>
+      <dt>공압·진공</dt><dd>전극 흡착 이송, 스크랩 배출·집진 블로우, 장력부</dd>
+      <dt>실적</dt><dd>필에너지 레이저 노칭 130대 이상(2016~), 레이저 스택 일체형 운영비 금형 대비 85% 수준</dd>
+      <dt>고장</dt><dd>버·분진, 금형 마모, 탭 위치 편차</dd>
+    </dl></div>
+  </div>
+  <p class="src">삼성SDI 2025-07-22(극판), 2025-08-05(노칭 금형) · 동아일보 2024-08-12(피엔티) · 디지털데일리 2024-03-07(필에너지) · 시대 2025-05-19(엠플러스) · Erhardt+Leimer(2023-06)</p>
+</section>
+
+<section id="dry">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>건식 전극 — 건조로가 사라진다</h2></div>
+  <div class="pair">
+    <div class="box tech"><h4>무엇이 바뀌나</h4><p>용매 없이 활물질·바인더를 <b>분말 상태로 섞어 필름으로 만든 뒤</b> 집전체에 붙입니다. 습식의 코팅·건조(용매 건조·회수)가 줄어, 업계 기준 설비 투자비를 최대 30% 절감할 수 있다고 합니다. 핵심은 바인더 섬유화입니다 (비즈워치 2026-10-25, CEO스코어 2025-08-30).</p></div>
+    <div class="box tech"><h4>3사 상황</h4><ul>
+      <li><b>삼성SDI</b> — 건식 파일럿 ‘DryEV’ 라인 2024년 9월 완공, <b>천안</b> (비즈워치 2026-10-25)</li>
+      <li><b>LG엔솔</b> — <b>오창</b> 파일럿 2024년 4분기 구축, 2028 상용화 추진(CEO스코어 2025-08) / LFP 건식 2029년 양산 목표(비즈워치 2026-10) — 표현 차이</li>
+      <li><b>SK온</b> — 미국 리캡 테크놀로지와 건식 전극 개발 LOI(2025-04)</li>
+    </ul></div>
+  </div>
+  <div class="why"><p><b>장비 관점</b> — 건조로가 빠지고 <b>분말 공급·필름화(압연)·합지</b> 장비가 들어옵니다. 분말을 다루므로 분진·이물 관리가 더 중요해지고, 압착 롤 가압·장력 구간은 그대로 남습니다 <span class="est">추정</span>. 건식 파일럿이 담당 지역(천안·청주)에 있다는 점이 중요합니다.</p></div>
+</section>
+<section id="maker">
+  <div class="sh"><div class="row"><span class="num">교육체계 10</span></div><h2>국내 전극·노칭 장비사</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>회사</th><th>위치</th><th>주력</th><th>근거</th></tr></thead>
+    <tbody>
+      <tr><td><b>피엔티</b></td><td>구미(4공장) <span class="chk">본사 확인 필요</span></td><td>전극 공정 턴키 — 코팅·압연·슬리터·노칭, 고속 코팅 100m/min · 2026 상반기 수주잔고 1조 5,510억 원, 인도 고객</td><td>동아일보 2024-08-12 · IB토마토 2026-10-22</td></tr>
+      <tr><td><b>씨아이에스</b></td><td>대구</td><td>코터·캘린더(롤프레스)·슬리터, 건식 전극 코터, 전고체 전극 파일럿 설비</td><td>한국경제 2026-02-26</td></tr>
+      <tr><td><b>필에너지</b></td><td><b>오산</b> (담당 지역)</td><td>레이저 노칭(130대 이상), 스태킹, 원통형 권취기</td><td>THE VC · 디지털데일리 2024-03-07</td></tr>
+      <tr><td><b>엠플러스</b></td><td><b>청주</b> (담당 지역) · 1·2공장, 신공장 건설 중</td><td>파우치·각형 조립 — 600PPM 노칭, 스태킹, 롤프레스, 전고체·건식 설비</td><td>시대 2025-05-19</td></tr>
+      <tr><td><b>디이엔티 · 지아이텍</b></td><td><span class="chk">확인 필요</span></td><td>지아이텍 → 디이엔티 노칭 설비 69억 원 공급계약(2023)</td><td>디지털데일리 2023-09-07</td></tr>
+    </tbody></table></div>
+  <div class="why"><p><b>담당 지역 메모</b> — 오산(필에너지)과 청주(엠플러스)에 노칭·조립 장비사가 있고, 천안(삼성SDI DryEV)·청주(LG엔솔 오창)에 건식 전극 파일럿이 있습니다. 전극 R2R 턴키 장비사(피엔티·씨아이에스)는 담당 지역 밖입니다.</p></div>
+</section>
+
+<section id="verdict">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>TPC 판정 — 전극 구간</h2>
+  <p class="muted" style="max-width:74ch">근거: TPC 공식 사이트 2차전지 분류(2B 시리즈)·레귤레이터 분류·사이트 검색(“저마찰”·“에어샤프트” 결과 없음), 2026-12-11.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>부위</th><th>TPC 후보</th><th>등급</th><th>이유 · 남은 확인</th></tr></thead>
+    <tbody>
+      <tr><td>접합대 클램프·커터, 롤 교체 리프트·푸셔, 커버·도어</td><td>2B-TGQ·NGQ(가이드), 2B-AQ2(박형), 2B-ARD(중형)</td><td><span class="g gA2">A 후보</span></td><td>2B 시리즈 존재 · 하중·행정·Cu/Zn 범위 확인</td></tr>
+      <tr><td>닙 롤 가압, 슬리터 칼날 가압</td><td>2B 실린더 + 2B-EPR / PER 정밀 레귤레이터</td><td><span class="g gB">B</span></td><td>힘·정밀도 조건 확인 필요</td></tr>
+      <tr><td>댄서 장력 — 압력 제어</td><td>2B-EPR1·2·3 전공 레귤레이터, PER 정밀 레귤레이터</td><td><span class="g gB">B</span></td><td>제품 존재. 응답성·분해능을 경쟁품(ITV·IR)과 비교 필요</td></tr>
+      <tr><td>댄서 장력 — 실린더</td><td>저마찰 실린더 확인 못 함</td><td><span class="g gC">C</span></td><td>사이트 검색 결과 없음 — 일반 실린더로는 저압 응답 불리 <span class="chk">라인업 확인 필요</span></td></tr>
+      <tr><td>전극 흡착 이송(노칭), 집진 블로우</td><td>2B-EP 이젝터, PK2B 패드, 2B-DV 밸브</td><td><span class="g gB">B</span></td><td>흡착 면적·속도·분진 조건</td></tr>
+      <tr><td>제전</td><td>이오나이저(선재 제조)</td><td><span class="g gC">C</span></td><td>2B(전지 대응) 여부 미확인</td></tr>
+      <tr><td>에어샤프트·코어척 본체</td><td>—</td><td><span class="g gE">E</span></td><td>TPC 제품군에서 확인 못 함 (공급 밸브·레귤레이터는 B)</td></tr>
+      <tr><td>EPC 구동, 슬롯 다이, 건조로, 메인 압연 롤, 금형·레이저</td><td>—</td><td><span class="g gE">E</span></td><td>장비사·전문사 고유부</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="trouble">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>현장 문제 — 증상에서 부품까지</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>증상</th><th>원인 후보</th><th>확인</th><th>관련 부품</th></tr></thead>
+    <tbody>
+      <tr><td><b>주름·단선</b></td><td>장력 출렁임, 댄서 스틱슬립</td><td>댄서 위치·압력 로깅</td><td>저마찰 실린더, 정밀·전공 레귤레이터</td></tr>
+      <tr><td><b>사행(좌우 틀어짐)</b></td><td>롤 평행도, 장력 불균일</td><td>EPC 보정량 추이</td><td>EPC(전동), 롤 정렬</td></tr>
+      <tr><td><b>빗감김</b></td><td>권취 장력 불량</td><td>권취 장력·속도</td><td>권취 텐션 제어</td></tr>
+      <tr><td><b>버·금속 이물</b></td><td>칼날 마모·간격, 금형 마모</td><td>단면 검사, 칼날 교체 주기</td><td>칼날 가압 실린더, 집진, (Cu·Zn 제한 부품)</td></tr>
+      <tr><td><b>접합 실패</b></td><td>클램프·커터 타이밍, 흡착 불량</td><td>접합부 사진, 실린더 응답</td><td>클램프 실린더, 진공 흡착대, 스피드 컨트롤러</td></tr>
+    </tbody></table></div>
+  <p class="src">빗감김·금속 이물: 링커리어 STEM · 장력 제어와 권취 불량: 삼성SDI 2025-07-22 · 나머지는 일반 원리 <span class="chk">현장 확인</span></p>
+</section>
+
+<section id="sum">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>핵심 정리 12</h2></div>
+  <ol class="qlist">
+    <li>전극 공정: 믹싱 → 코팅·건조 → 롤프레스 → 슬리팅 → 노칭(회사에 따라 조립 쪽).</li>
+    <li>로딩량은 코팅 슬릿 간격, 밀도는 롤프레스 압연이 정한다.</li>
+    <li>모든 전극 장비는 R2R 뼈대: 권출 → 접합 → 댄서 → EPC → 공정부 → 닙 롤 → 권취.</li>
+    <li>공압이 많이 들어가는 곳: 에어샤프트·접합 클램프·댄서·닙 롤 가압·롤 교체.</li>
+    <li>EPC는 전동(BLDC) — TPC 영역 아님.</li>
+    <li>댄서 장력 제어에는 저마찰 실린더 + 정밀·전공 레귤레이터가 필요하다(SMC).</li>
+    <li>180° 감긴 댄서 롤에는 장력의 2배 힘이 걸린다 → Ø40, 150N이면 약 0.24MPa.</li>
+    <li>슬리팅은 칼날 + 권취 장력이 핵심이고, 버·금속 이물이 생길 수 있다.</li>
+    <li>노칭은 금형(교체로 크기 대응)과 레이저(마모 없음) 두 방식.</li>
+    <li>건식 전극은 용매·건조로를 없애 설비비 최대 30% 절감(업계 기준) — 삼성SDI 천안·LG엔솔 오창 파일럿.</li>
+    <li>담당 지역 장비사: 필에너지(오산, 레이저 노칭), 엠플러스(청주, 노칭·스태킹·롤프레스).</li>
+    <li>TPC: 접합·롤 교체 기구는 A 후보, 가압·장력 압력 제어는 B, 댄서 저마찰 실린더는 C, 에어샤프트 본체는 E.</li>
+  </ol>
+</section>
+
+<section id="terms">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>용어 14</h2></div>
+  <div class="cards">
+    <div class="term"><b>웹</b><span class="en">WEB</span><br>연속으로 흐르는 얇은 띠(금속박·전극).</div>
+    <div class="term"><b>권출 / 권취</b><span class="en">UNWIND / REWIND</span><br>롤을 풀어 보냄 / 다시 감음.</div>
+    <div class="term"><b>에어샤프트</b><span class="en">AIR SHAFT</span><br>공기로 부풀어 코어를 잡는 축.</div>
+    <div class="term"><b>코어척</b><span class="en">CORE CHUCK</span><br>코어 양 끝을 잡는 척.</div>
+    <div class="term"><b>스플라이스</b><span class="en">SPLICE</span><br>롤 끝과 새 롤을 잇는 접합.</div>
+    <div class="term"><b>댄서 롤</b><span class="en">DANCER</span><br>움직이며 장력을 일정하게 유지.</div>
+    <div class="term"><b>EPC</b><span class="en">EDGE POSITION CONTROL</span><br>사행 제어 — 웹 위치 보정.</div>
+    <div class="term"><b>닙 롤</b><span class="en">NIP ROLL</span><br>두 롤이 웹을 물어 누르는 부위.</div>
+    <div class="term"><b>슬롯 다이</b><span class="en">SLOT DIE</span><br>틈으로 슬러리를 일정하게 토출하는 코팅 헤드.</div>
+    <div class="term"><b>로딩량</b><span class="en">LOADING</span><br>면적당 활물질 양(mAh/cm²).</div>
+    <div class="term"><b>캘린더링</b><span class="en">CALENDERING</span><br>롤프레스 압연.</div>
+    <div class="term"><b>버</b><span class="en">BURR</span><br>절단면에 생긴 거스러미.</div>
+    <div class="term"><b>빗감김</b><span class="en">TELESCOPING</span><br>권취 롤이 비스듬히 밀려 감김.</div>
+    <div class="term"><b>건식 전극</b><span class="en">DRY ELECTRODE</span><br>용매 없이 분말로 만드는 전극.</div>
+  </div>
+</section>
+
+<section id="check">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>자가 점검 10</h2></div>
+  <div class="quiz" id="quizBox"></div>
+  <div class="qbar"><span class="score" id="score">0 / 10 답함</span><span style="display:flex;gap:8px"><button class="btn" id="grade">채점</button><button class="btn ghost" id="reset">다시</button></span></div>
+</section>
+
+<section id="more">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>더 알아볼 것 (미확인 목록)</h2></div>
+  <ul class="prose">
+    <li>TPC 저마찰(댄서용) 실린더 유무 — 카탈로그·본사 확인</li>
+    <li>TPC 2B-EPR 응답성·분해능 vs SMC ITV, PER vs SMC IR</li>
+    <li>이오나이저의 2차전지(Cu·Zn) 대응 사양 여부</li>
+    <li>피엔티 본사 위치, 디이엔티·지아이텍 소재지</li>
+    <li>LG엔솔 건식 전극 일정 표현 차이(2028 상용화 vs LFP 2029 양산)</li>
+    <li>전극 장비 1대당 공압 부품 수량 — 현장 BOM으로 교정 필요</li>
+  </ul>
+</section>
+
+<div class="next">
+  <div><div class="eyebrow" style="color:var(--accent-soft)">다음 모듈 · B3</div><p>조립 공정·장비: 와인딩(원통·각형)·스태킹(파우치)·탭 용접·캔 삽입·주액·실링. 고속 픽앤플레이스와 진공 흡착, 드라이룸·방폭 조건.</p></div>
+  <code>B3</code>
+</div>
+
+<section id="src">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>출처</h2></div>
+  <ol class="sources">
+    <li>삼성SDI, [Battery Manufacturing] Electrode Process, 2025-07-22 — <a href="https://news.samsungsdi.com/global/articleView?seq=293" target="_blank" rel="noopener">https://news.samsungsdi.com/global/articleView?seq=293</a></li>
+    <li>삼성SDI, [Battery Manufacturing] Stacking Process, 2025-08-05 — <a href="https://news.samsungsdi.com/global/articleView?seq=298" target="_blank" rel="noopener">https://news.samsungsdi.com/global/articleView?seq=298</a></li>
+    <li>링커리어 STEM, PART 3 전지 제조 기술 – 전극 제조 — <a href="https://linkareer.com/stem/learn/study/theory/6249" target="_blank" rel="noopener">https://linkareer.com/stem/learn/study/theory/6249</a></li>
+    <li>SMC, Film industry solution – Unrolling (MQQ/MQM/MQP) — <a href="https://www.smcworld.com/products/subject/en-jp/film/post/05/mqq_mqm_mqp.html" target="_blank" rel="noopener">https://www.smcworld.com/products/subject/en-jp/film/post/05/mqq_mqm_mqp.html</a></li>
+    <li>SMC, Film industry solution – Cutting/Rolling — <a href="https://www.smcworld.com/products/subject/en-jp/film/post/08.html" target="_blank" rel="noopener">https://www.smcworld.com/products/subject/en-jp/film/post/08.html</a></li>
+    <li>Erhardt+Leimer, 배터리 산업을 위한 측정 및 제어 기술, 2023-06 — <a href="https://www.erhardt-leimer.com/" target="_blank" rel="noopener">https://www.erhardt-leimer.com/</a> (배터리 브로셔 KO)</li>
+    <li>PNEUMATIC INDUSTRIES, Air Chuck (Shaftless Air Core Chuck) — <a href="https://pr.mono.ipros.com/en/pneumatic/product/detail/2000526634" target="_blank" rel="noopener">https://pr.mono.ipros.com/en/pneumatic/product/detail/2000526634</a></li>
+    <li>비즈워치, 배터리를 마른 반죽으로 만든다고?, 2026-10-25 — <a href="https://news.bizwatch.co.kr/article/industry/2026/10/22/0039" target="_blank" rel="noopener">https://news.bizwatch.co.kr/article/industry/2026/10/22/0039</a></li>
+    <li>CEO스코어데일리, 배터리 3사 건식 전극 공정 개발, 2025-08-30 — <a href="https://ceoscoredaily.com/page/view/2025082816135201783" target="_blank" rel="noopener">https://ceoscoredaily.com/page/view/2025082816135201783</a></li>
+    <li>더구루, SK온 건식전극공정 도입, 2025-04-10 — <a href="https://www.theguru.co.kr/news/article.html?no=85708" target="_blank" rel="noopener">https://www.theguru.co.kr/news/article.html?no=85708</a></li>
+    <li>디지털데일리, 필에너지 레이저 노칭·4680 와인더, 2024-03-07 — <a href="https://www.ddaily.co.kr/page/view/2024030716201782299" target="_blank" rel="noopener">https://www.ddaily.co.kr/page/view/2024030716201782299</a></li>
+    <li>디지털데일리, 지아이텍 디이엔티에 노칭 장비 납품, 2023-09-07 — <a href="https://www.ddaily.co.kr/page/view/2023090718100096814" target="_blank" rel="noopener">https://www.ddaily.co.kr/page/view/2023090718100096814</a></li>
+    <li>동아일보(다음), 전극 공정 강자 피엔티, 2024-08-12 — <a href="https://v.daum.net/v/20240812030505427" target="_blank" rel="noopener">https://v.daum.net/v/20240812030505427</a></li>
+    <li>시대, 엠플러스, 2025-05-19 — <a href="https://www.sidae.com/article/2025051901083531668" target="_blank" rel="noopener">https://www.sidae.com/article/2025051901083531668</a></li>
+    <li>THE VC, 필에너지 — <a href="https://thevc.kr/philenergy" target="_blank" rel="noopener">https://thevc.kr/philenergy</a></li>
+    <li>한국경제, 씨아이에스, 2026-02-26 — <a href="https://www.hankyung.com/article/2026022662421" target="_blank" rel="noopener">https://www.hankyung.com/article/2026022662421</a></li>
+    <li>IB토마토, 피엔티, 2026-10-22 — <a href="https://newstomato.com/ReadNews.aspx?no=1317397" target="_blank" rel="noopener">https://newstomato.com/ReadNews.aspx?no=1317397</a></li>
+    <li>TPC로보틱스 공식 사이트 — 2차전지 cate=630, 레귤레이터 cate=591, 특수형 cate=563, 사이트 검색 — <a href="https://www.tpcrobotics.com/" target="_blank" rel="noopener">https://www.tpcrobotics.com/</a></li>
+  </ol>
+</section>
+</main>
+</div>
+
+<script>
+const Q=[
+["전극의 로딩량을 주로 정하는 곳은?",["롤프레스 압연","코팅 헤드 슬릿 간격","슬리터 칼날","노칭 금형"],1,"밀도는 압연이 정함."],
+["R2R 장비에서 웹이 좌우로 틀어지지 않게 하는 장치는?",["댄서","EPC","닙 롤","에어샤프트"],1,"EPC는 주로 전동(BLDC) 구동."],
+["댄서 실린더에 저마찰 사양이 필요한 이유는?",["가격","작은 장력 변화에도 매끄럽게 따라 움직여야 해서","무게","색상"],1,"마찰이 크면 스틱슬립 → 장력 출렁임."],
+["180° 감긴 댄서 롤에 걸리는 힘은 장력의 몇 배?",["0.5배","1배","2배","4배"],2,"양쪽에서 같은 장력이 당김."],
+["장력 150N, 180° 감김, Ø40 실린더일 때 필요 압력에 가장 가까운 값은?",["약 0.05MPa","약 0.24MPa","약 0.5MPa","약 1.0MPa"],1,"300N ÷ 1,257mm² ≈ 0.24MPa."],
+["슬리팅 공정에서 생길 수 있는 품질 문제로 학습 자료가 언급한 것은?",["SEI 형성","금속 이물·빗감김","증착 불량","정전척 파손"],1,"칼날 마모·장력 관리."],
+["레이저 노칭이 금형 노칭보다 유리한 점은?",["더 무겁다","금형 마모·교체가 없다","공압이 더 많이 필요","진공 챔버 필요"],1,"필에너지 기사: 운영비 금형 대비 85% 수준."],
+["건식 전극이 없애는 공정은?",["롤프레스","용매 건조(건조로)","노칭","권취"],1,"설비비 최대 30% 절감(업계 기준)."],
+["담당 지역에 있는 전극·노칭 관련 장비사 조합은?",["피엔티(구미)·씨아이에스(대구)","필에너지(오산)·엠플러스(청주)","캐논토키·선익","세메스·한미반도체"],1,"피엔티·씨아이에스는 담당 지역 밖."],
+["에어샤프트 본체에 대한 TPC 판정은?",["A","B","C","E"],3,"제품군 확인 못 함. 공급 밸브·레귤레이터는 B."]
+];
+Q.forEach((q,i)=>{const k=(i*3+1)%4;const o=q[1];q[1]=o.map((_,j)=>o[(j+k)%4]);q[2]=(q[2]-k+4)%4;});
+const box=document.getElementById('quizBox');
+Q.forEach((q,i)=>{const d=document.createElement('div');d.className='qz';d.innerHTML=`<div class="q"><i>${String(i+1).padStart(2,'0')}</i>${q[0]}</div><div class="opts">${q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"><span>${o}</span></label>`).join('')}</div><div class="exp" hidden>${q[3]}</div>`;box.appendChild(d);});
+const sc=document.getElementById('score');
+box.addEventListener('change',()=>{let a=0;Q.forEach((q,i)=>{if(document.querySelector(`input[name=q${i}]:checked`))a++;});sc.textContent=`${a} / 10 답함`;});
+document.getElementById('grade').onclick=()=>{let r=0;Q.forEach((q,i)=>{const el=box.children[i];el.querySelectorAll('label').forEach((l,j)=>{l.classList.remove('right','wrong');if(j===q[2])l.classList.add('right');});const c=el.querySelector('input:checked');if(c){if(+c.value===q[2])r++;else c.closest('label').classList.add('wrong');}el.querySelector('.exp').hidden=false;});sc.textContent=`정답 ${r} / 10`;};
+document.getElementById('reset').onclick=()=>{box.querySelectorAll('input').forEach(x=>x.checked=false);box.querySelectorAll('label').forEach(l=>l.classList.remove('right','wrong'));box.querySelectorAll('.exp').forEach(e=>e.hidden=true);sc.textContent='0 / 10 답함';};
+</script>
+<!--tpc-theme--><style id="tpc-theme">:root{--code:"B2";--ind-name:"2차전지";--ind-l:#0B7285;--ind-ls:#E0F1F4;--ind-lk:#095C6B;--ind-d:#62C7D9;--ind-ds:#0E2C32;--i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='M12 16v-4' /%3E %3Cpath d='M12 8h.01' /%3E %3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m16 9-5.5 5.5L8 12' /%3E %3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m15 9-6 6' /%3E %3Cpath d='m9 9 6 6' /%3E %3C/svg%3E");--i-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Cpath d='M5 12h14' /%3E %3Cpath d='m12 5 7 7-7 7' /%3E %3C/svg%3E")}
+/* ===== TPC 아카데미 테마 v3 — 카탈로그·조립도면 문법 =====
+   토큰 한 벌, 글꼴 한 계열(Pretendard), 도면 표제란 머리말.
+   페이지별 스타일 위에 덮어쓰는 마지막 층. */
+:root:root{
+  --ground:#EEF1F3; --surface:#FFFFFF; --sunk:#E5E9EC; --ink:#1D242B; --muted:#56616C; --line:#CDD4DA; --line-soft:#E1E6EA;
+  --tpc:#A35200; --tpc-soft:#FCEEE1; --tpc-line:#E9B98C;
+  --ind:var(--ind-l); --ind-soft:var(--ind-ls); --ind-ink:var(--ind-lk);
+  --accent:var(--ind); --accent-soft:var(--ind-soft);
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#9A6400; --gD:#9A4B2C; --gE:#6F7470;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans); --mono:var(--sans);
+  --r-s:4px; --r-m:8px; --r-l:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
+  --t-xs:12px; --t-s:13.5px; --t-b:16px; --t-l:18px; --t-h3:20px; --t-h2:clamp(23px,2.3vw,27px); --t-h1:clamp(34px,4.4vw,48px);
+  --measure:68ch;
+  --shadow:0 1px 2px rgba(29,36,43,.06),0 2px 8px rgba(29,36,43,.04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--ind) 35%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#12161A; --surface:#1A1F24; --sunk:#232A30; --ink:#E6EAED; --muted:#9BA6B0; --line:#313A42; --line-soft:#262E35;
+    --tpc:#F2A35A; --tpc-soft:#33230F; --tpc-line:#6B4A26;
+    --ind:var(--ind-d); --ind-soft:var(--ind-ds); --ind-ink:var(--ind-d);
+    --accent:var(--ind); --accent-soft:var(--ind-soft);
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --shadow:none;
+  }
+}
+
+/* ---------- base ---------- */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:1.75;
+  padding-left:clamp(22px,4vw,48px);font-kerning:normal;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:5px;background:var(--ind);z-index:50}
+::selection{background:color-mix(in srgb,var(--ind) 22%,transparent)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-s)}
+a{color:var(--ind-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+b,strong{font-weight:650}
+table,.kv,.score,.calcout,.calc input,.tblock,.num,.g,td.mono,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--sans);font-weight:600;letter-spacing:0}
+code{font-family:var(--sans);font-weight:600}
+
+/* type scale (1.25) — 한 계열, 굵기로 위계 */
+h1,h2,h3,h4,h5{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+h1{font-size:var(--t-h1);font-weight:750;line-height:1.18;letter-spacing:-.028em}
+h2{font-size:var(--t-h2);font-weight:700;line-height:1.32;letter-spacing:-.02em}
+h3{font-size:var(--t-h3);font-weight:680;line-height:1.4;letter-spacing:-.012em}
+h4{font-size:15px;font-weight:680;letter-spacing:-.005em}
+p,li{text-wrap:pretty}
+.eyebrow{font-family:var(--sans);font-size:var(--t-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.lede{font-size:var(--t-l);line-height:1.72;color:var(--ink);max-width:var(--measure);font-weight:420}
+.prose,.why{max-width:var(--measure)}
+p.prose{display:block}
+.muted{color:var(--muted)}
+.src{font-size:var(--t-xs);color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{max-width:1200px;gap:56px}
+main{gap:var(--sp-8)}
+section{gap:var(--sp-5)}
+main>section+section{border-top:1px solid var(--line);padding-top:var(--sp-6)}
+
+/* ---------- index tab (TOC) ---------- */
+nav.toc{padding-top:4px;font-size:13.5px}
+nav.toc::before{content:var(--code);display:block;font:750 clamp(44px,4.6vw,60px)/.9 var(--sans);letter-spacing:-.045em;color:var(--ind);margin:0 0 6px}
+nav.toc::after{content:var(--ind-name);order:-1;display:block;font-size:13px;font-weight:650;color:var(--ink);margin:0 0 12px;padding-bottom:12px;border-bottom:2px solid var(--ind)}
+@media (min-width:901px){nav.toc{display:flex;flex-direction:column}}
+nav.toc::before{order:-2}
+nav.toc .grp{font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);margin:18px 0 4px}
+nav.toc a{display:flex;gap:8px;border-radius:0;border-left:2px solid var(--line-soft);padding:5px 10px;margin-left:0;color:var(--muted);text-decoration:none;line-height:1.45;transition:color .15s,border-color .15s}
+nav.toc a span{flex:none;min-width:1.6em;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+nav.toc a span:empty{display:none}
+nav.toc a:hover{background:transparent;color:var(--ink);border-left-color:var(--muted)}
+nav.toc a.on{color:var(--ink);border-left-color:var(--ind);font-weight:650}
+nav.toc a.on span{color:var(--ind-ink)}
+
+/* ---------- header + 표제란 ---------- */
+header.top{gap:var(--sp-4);padding-bottom:var(--sp-2)}
+header.top h1{max-width:22ch}
+.tblock{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);width:fit-content;max-width:100%}
+.tblock div{flex:0 1 auto;min-width:88px;padding:9px 28px 10px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.tblock div:first-child{border-left:0;padding-left:0;flex:0 0 auto}
+.tblock dt{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.tblock dd{margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.tblock .code dd{font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--ind);line-height:1.1}
+.tblock .code dd small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .tblock{animation:tb-rule .7s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div{animation:tb-cell .5s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div:nth-child(2){animation-delay:.06s}.tblock div:nth-child(3){animation-delay:.12s}
+  .tblock div:nth-child(4){animation-delay:.18s}.tblock div:nth-child(5){animation-delay:.24s}.tblock div:nth-child(n+6){animation-delay:.3s}
+}
+@keyframes tb-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tb-cell{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 난이도 단계 (L1–L5 는 실제 순서) */
+.ladder{gap:0;margin-top:2px;display:flex;flex-wrap:wrap;counter-reset:none}
+.ladder div{position:relative;background:transparent;border:0;border-radius:0!important;margin:0;padding:12px 18px 2px 0;font-size:13px;color:var(--ink);line-height:1.4;min-width:96px;flex:0 1 auto}
+.ladder div::before{content:"";position:absolute;left:0;right:6px;top:0;height:3px;border-radius:2px;background:var(--ind)}
+.ladder b{display:block;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ind-ink);margin-bottom:1px}
+
+/* 학습 목표 */
+.goals{display:flex;flex-direction:column;gap:6px;max-width:var(--measure)}
+.goals p{margin:0;font-size:13px;font-weight:650;color:var(--muted)}
+.goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{position:relative;padding-left:28px;font-size:15px;line-height:1.6}
+.goals li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;background:var(--ind);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+
+/* 읽기 주의 — 정보 아이콘, 테두리 없음 */
+.notice{position:relative;font-size:13.5px;line-height:1.7;color:var(--muted);background:transparent;border:0;padding:0 0 0 26px;max-width:var(--measure)}
+.notice::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:var(--muted);-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+header>.note{font-size:13.5px;color:var(--muted)}
+
+/* 모듈 안 바로가기 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:5px 14px 5px 10px;font-size:13.5px;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.chips a:hover{border-color:var(--ind);background:var(--ind-soft)}
+.chips a b{font-weight:700;color:var(--ind-ink);margin-right:6px}
+
+/* 원 번호(그림·계산기 순서 참조) */
+.ring{display:inline-grid;place-items:center;width:17px;height:17px;border:1.4px solid currentColor;border-radius:50%;font-size:10.5px;font-weight:750;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;vertical-align:1px}
+nav.toc a span .ring{width:16px;height:16px;font-size:10px}
+.callout i.ring{width:20px;height:20px;font-size:11.5px;flex:none}
+
+/* ---------- section head ---------- */
+.sh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-4);row-gap:4px}
+.sh>h2,.sh>.eqhead{order:1;flex:1 1 420px;min-width:0;margin:0}
+.sh>.row{order:2;flex:0 0 auto;gap:8px}
+.sh>*:not(h2):not(.row):not(.eqhead){order:3;flex:1 1 100%}
+.sh .num,.num{font-family:var(--sans);font-size:12px;font-weight:650;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;letter-spacing:0;display:inline-block}
+.sh .num:empty{display:none}
+.lv{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);border:1px solid var(--line);color:var(--muted);padding:0 7px;background:var(--surface)}
+.sh p.muted{font-size:15px;max-width:var(--measure)}
+.eqhead .one{color:var(--muted);font-size:15px}
+h2+p,h3+p{margin-top:0}
+
+/* ---------- explanatory blocks ---------- */
+.why{background:color-mix(in srgb,var(--ind) 5%,var(--surface));border:0;border-left:3px solid var(--ind);border-radius:0 var(--r-m) var(--r-m) 0;padding:14px 20px;font-size:15px;gap:8px}
+.why b{color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;box-shadow:var(--shadow)}
+.box h4{font-family:var(--sans);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:6px}
+.box.tech h4,.box.easy h4{color:var(--ind-ink)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc-line);box-shadow:none}
+.box.sales h4{color:var(--tpc)}
+.analogy{border-radius:var(--r-m)}
+.pair{gap:var(--sp-4)}
+
+/* ---------- figures ---------- */
+.fig{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);padding:20px;box-shadow:var(--shadow)}
+.fig svg text{font-family:var(--sans)}
+figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+figcaption .kind{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);background:var(--sunk);border:0;padding:1px 7px;color:var(--muted);text-transform:none;letter-spacing:0}
+.legend,.legend2{font-size:12.5px;color:var(--muted);gap:16px;flex-wrap:wrap}
+
+/* ---------- tables ---------- */
+.tw{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);overflow:auto;
+  background-image:linear-gradient(to right,var(--surface) 30%,transparent),linear-gradient(to left,var(--surface) 30%,transparent),
+  radial-gradient(farthest-side at 0 50%,rgba(29,36,43,.14),transparent),radial-gradient(farthest-side at 100% 50%,rgba(29,36,43,.14),transparent);
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:40px 100%,40px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+table{font-size:14.5px;border-collapse:collapse}
+thead th{background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--ink);white-space:nowrap;text-align:left}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ind) 4%,transparent)}
+td.nw{white-space:nowrap}
+td.mono{color:var(--muted)}
+
+/* ---------- badges: 판정·확인·추정 ---------- */
+.g{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:11.5px;font-weight:750;line-height:19px;min-width:20px;padding:0 6px;border-radius:var(--r-s);text-align:center;color:#fff;letter-spacing:0;vertical-align:1px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g:not([class*="2"]){color:#12161A}}
+.gA2,.gB2,.gC2,.gD2,.gE2{background:transparent!important;border:1.5px solid currentColor;line-height:16px;padding:0 6px}
+.gA2{color:var(--gA)}.gB2{color:var(--gB)}.gC2{color:var(--gC)}.gD2{color:var(--gD)}.gE2{color:var(--gE)}
+.chk,.est{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;line-height:17px;border-radius:var(--r-s);padding:0 6px;background:transparent;color:var(--muted);vertical-align:1px;letter-spacing:0}
+.chk{border:1px dashed var(--muted)}
+.est{border:0;background:var(--sunk);line-height:18px}
+.tag{border-radius:var(--r-s);font-family:var(--sans);font-weight:700}
+.env{font-family:var(--sans);border-radius:var(--r-s);font-weight:600}
+
+/* ---------- cards, terms, questions ---------- */
+.cards{gap:var(--sp-3)}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px}
+.term b{font-size:15.5px;font-weight:700}
+.term .en{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}
+.kv div{border-radius:var(--r-m);border-color:var(--line);background:var(--surface)}
+.kv b{font-family:var(--sans);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.qlist{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.qlist li{padding:12px 18px;font-size:15px;border-bottom-color:var(--line-soft)}
+.qlist li::before{font-family:var(--sans);font-weight:700;color:var(--ind-ink);font-variant-numeric:tabular-nums}
+
+/* 면담 롤플레이 — 대화록 */
+.rp{gap:10px}
+.say{font-size:15px}
+.say .who{font-family:var(--sans);font-size:12.5px;font-weight:650;color:var(--muted)}
+.say p{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m) var(--r-m) var(--r-m) 2px;padding:10px 14px;margin:0}
+.say.tpc p{background:var(--tpc-soft);border-color:var(--tpc-line);border-radius:var(--r-m) var(--r-m) 2px var(--r-m)}
+.say.tpc .who{color:var(--tpc)}
+.say .note{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- 21항목 ---------- */
+.eqc{border-radius:var(--r-l);border:1px solid var(--line);border-top:3px solid var(--ind);background:var(--surface);box-shadow:var(--shadow);padding:22px 24px}
+.eqc>.hd h3{font-size:var(--t-h3)}
+.eqc>.hd h3 .num{color:var(--ind-ink);font-weight:750;margin-right:6px}
+.t21{border-radius:var(--r-m)}
+div.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border:0;border-radius:0;overflow:visible}
+div.t21>div{border-right:0!important;border-bottom:1px solid var(--line-soft);grid-template-columns:34px 100px 1fr}
+div.t21>div b{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--muted);padding-left:0}
+div.t21>div.hl{background:transparent}
+div.t21>div.hl b,div.t21>div.hl span{color:var(--tpc)}
+div.t21>div.hl p{box-shadow:inset 3px 0 0 var(--tpc);padding-left:12px}
+div.t21>h5.band{grid-column:1/-1;margin:18px 0 2px;font-size:12.5px;font-weight:700;color:var(--ind-ink);display:flex;align-items:center;gap:10px}
+div.t21>h5.band:first-child{margin-top:4px}
+div.t21>h5.band::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:760px){div.t21{grid-template-columns:1fr}div.t21>div{grid-template-columns:30px 84px 1fr}}
+.callout div{border-radius:var(--r-m);background:var(--sunk)}
+.callout i{font-style:normal;color:var(--ind-ink);font-weight:700}
+details{border-radius:var(--r-m);border-color:var(--line)}
+details summary{color:var(--ind-ink);font-weight:650;cursor:pointer}
+
+/* ---------- calculators ---------- */
+.calc{gap:var(--sp-3)}
+.calc label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.calc input,.calc select{font-family:var(--sans);font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.calc input:hover{border-color:var(--muted)}
+.calc input:focus{outline:none;border-color:var(--ind);box-shadow:var(--focus)}
+.calcout{font-family:var(--sans);font-size:14.5px;background:var(--sunk);border:0;border-left:3px solid var(--ink);border-radius:0 var(--r-m) var(--r-m) 0;padding:12px 16px}
+.calcout b{color:var(--ink);font-size:17px;font-weight:750}
+
+/* ---------- quiz ---------- */
+.quiz{gap:var(--sp-3)}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
+.qz .q{font-size:15.5px;font-weight:600;line-height:1.6}
+.qz .q i{font-style:normal;font-family:var(--sans);font-weight:700;color:var(--ind-ink);margin-right:10px;font-variant-numeric:tabular-nums}
+.opts{gap:4px}
+.opts label{border-radius:var(--r-m);border:1px solid transparent;padding:8px 12px;transition:background .12s,border-color .12s;cursor:pointer}
+.opts label:hover{background:var(--sunk)}
+.opts label:has(input:checked){border-color:var(--ind);background:var(--ind-soft)}
+.opts input{accent-color:var(--ind)}
+.opts label.right,.opts label.right:has(input:checked){border-color:var(--gA);background:color-mix(in srgb,var(--gA) 10%,var(--surface))}
+.opts label.wrong,.opts label.wrong:has(input:checked){border-color:var(--gD);background:color-mix(in srgb,var(--gD) 9%,var(--surface))}
+.opts label.right::after,.opts label.wrong::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;align-self:center}
+.opts label.right::after{background:var(--gA);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+.opts label.wrong::after{background:var(--gD);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+.exp{font-size:14px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:6px}
+.qbar{border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:0 -4px 16px rgba(29,36,43,.06)}
+.score{font-weight:650}
+button.btn{font-family:var(--sans);font-weight:650;border-radius:var(--r-m);background:var(--ink);color:var(--surface);border:1px solid var(--ink);padding:8px 16px;transition:background .15s,transform .1s;cursor:pointer}
+button.btn:hover{background:color-mix(in srgb,var(--ink) 85%,var(--ind))}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- next & sources ---------- */
+.next{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--ind);border-radius:var(--r-l);padding:22px 26px;box-shadow:var(--shadow)}
+.next .eyebrow{color:var(--muted)!important;opacity:1}
+.next p{opacity:1;color:var(--muted)}
+.next code{font-family:var(--sans);font-size:22px;font-weight:780;letter-spacing:-.03em;background:transparent;color:var(--ind);padding:0;border-radius:0}
+.next a{color:var(--ind-ink)}
+.sources{font-size:13px;line-height:1.65;color:var(--muted)}
+.sources li{padding:3px 0}
+.sources a{color:var(--muted)}
+.sources a:hover{color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body{padding-left:18px;padding-right:16px;font-size:15.5px}
+  nav.toc{display:none!important}
+  header.top::before{content:var(--ind-name);order:-1;font-size:13px;font-weight:650;color:var(--ind-ink)}
+  header.top{display:flex;flex-direction:column}
+  main{gap:56px}
+  main>section+section{padding-top:var(--sp-5)}
+  .tblock div{min-width:0;flex:1 1 40%;padding:8px 12px 9px 0;border-left:0}
+  .tblock div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .tblock .code{flex-basis:100%!important}
+  .pair{grid-template-columns:1fr}
+  .eqc{padding:18px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* ---------- print: A4 handout ---------- */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body::before,nav.toc,.qbar,.next,.chips,button,#quizBox,#check,.copyout{display:none!important}
+  body{background:#fff;color:#111;padding:0;font-size:10.5pt;line-height:1.6}
+  .layout{display:block;max-width:none}
+  main{gap:20pt}
+  main>section+section{border-top:.5pt solid #999;padding-top:12pt}
+  header.top::before{content:var(--code);font:780 36pt/.9 var(--sans);color:var(--ind)}
+  .tblock{animation:none}.tblock div{animation:none}
+  .fig,table,.why,.box,.eqc,.term,figure,.say,.qz{break-inside:avoid}
+  h2,h3,h5{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .tw,.fig,.box,.eqc,.qlist,.next{box-shadow:none!important;border-color:#bbb;background-image:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><script>(function(){
+  var toc=document.querySelector('nav.toc');
+  if(toc&&'IntersectionObserver' in window){
+    var links=[].slice.call(toc.querySelectorAll('a[href^="#"]')),map={};
+    links.forEach(function(a){var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&document.getElementById(id);if(el)map[id]=a;});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&map[e.target.id]){links.forEach(function(l){l.classList.remove('on')});map[e.target.id].classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){io.observe(document.getElementById(id));});
+  }
+  window.addEventListener('beforeprint',function(){[].forEach.call(document.querySelectorAll('details:not([open])'),function(d){d.setAttribute('open','');d.dataset.po='1';});});
+  window.addEventListener('afterprint',function(){[].forEach.call(document.querySelectorAll('details[data-po]'),function(d){d.removeAttribute('open');delete d.dataset.po;});});
+})();
+</script><!--/tpc-theme--><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body>
+</html>

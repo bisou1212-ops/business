@@ -1,0 +1,364 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>본사 요청 목록</title><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><style>
+:root{--ground:#EEF1F3;--surface:#FFFFFF;--sunk:#E5E9EC;--ink:#1D242B;--muted:#56616C;--line:#CDD4DA;--line-soft:#E1E6EA;--tpc:#A35200}
+@media (prefers-color-scheme:dark){:root{--ground:#12161A;--surface:#1A1F24;--sunk:#232A30;--ink:#E6EAED;--muted:#9BA6B0;--line:#313A42;--line-soft:#262E35;--tpc:#F2A35A}}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:"Pretendard TPC","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:15px;line-height:1.7;padding:32px clamp(16px,4vw,48px) 64px;word-break:keep-all;border-left:5px solid var(--tpc)}
+main{max-width:1100px;margin:0 auto}
+h1{font-size:34px;font-weight:750;letter-spacing:-.025em;margin:0 0 12px} h2{font-size:20px;font-weight:700;margin:40px 0 12px;padding-top:24px;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:14px;display:block;overflow-x:auto;font-variant-numeric:tabular-nums}
+th,td{padding:10px 14px;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--muted);white-space:nowrap;border-bottom:1px solid var(--ink)}
+td:first-child{font-weight:700;color:var(--muted)}
+ul{padding-left:1.2em} a{color:var(--tpc)}
+</style></head><body><main><h1>TPC 본사 요청 목록 (누적)</h1>
+<ul>
+<li>운영 방식: 산업 과정마다 나오는 요청을 여기에 계속 추가하고, <strong>전 과정이 끝난 뒤 사용자가 한 번에 정리해 본사에 요청</strong> (사용자 결정, 2026-12-11)</li>
+<li>상태 표기: 대기 / 요청함 / 회신 / 반영</li>
+</ul>
+<h2>2차전지 (B0–B7에서 도출) — 6항목</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>요청</th>
+<th>왜 필요한가</th>
+<th>원하는 형식</th>
+<th>관련 모듈</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>2B 재질 정의서</strong></td>
+<td>고객의 "25A와 같은 수준인가" 질문에 답할 근거. A 승격 4관문 ② 사양의 전제</td>
+<td>SMC 25A 공통 사양서 형식: Cu·Zn 주성분 금속 사용 여부, 도금(구리 하지 전해 Ni·Zn 도금 여부), 예외 부품(코일·커넥터·리드선·자석 등), 그리스, 저노점 대응</td>
+<td>B5 정의 비교</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>2B ↔ SMC 25A 치수 비교표</strong></td>
+<td>4관문 ③ 호환 — 장비사 대체 제안의 핵심 자료</td>
+<td>품번 대 품번: 장착 치수·포트·센서 홈·행정. 우선 스토퍼(25A-RSQ·RSH ↔ 2B-AST·NST·NSL), 박형(25A-CQ2 ↔ 2B-AQ2), 가이드(25A-MGP ↔ 2B-NGQ·TGQ), 에어척(25A-MHZ2 ↔ 2B-NF 계열)</td>
+<td>B5 대응표 · B6 첫 카드</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>2B 수명·응답 데이터</strong></td>
+<td>SMC 25A "내구성 2배·응답 1/2"(자체 시험) 주장에 대응. 고속 스태킹·노칭 장비에서 필수</td>
+<td>시험 조건 명시한 수명 사이클, 응답 시간, 스토퍼 허용 흡수 에너지</td>
+<td>B3 · B5</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>방폭 개발 요청</strong></td>
+<td>표준 라인업 없음·아이템별 개발 가능(사용자 확인). 주액기·디개싱기 주변 수요</td>
+<td>B3 「방폭 사양 — 개발 요청용 상세 스펙」 11항목: 적용 부위 / Zone / 가스군 / 온도등급 / EPL / 보호방식(밸브 Ex ia·db·mb, 실린더 Ex h) / 마킹 / 인증(KCs·ATEX·IECEx) / 2B 동시 / 기본 사양 / 수량·일정 — 고객 요구 수집 후 제출</td>
+<td>B3</td>
+<td>대기 (고객 요구 수집 필요)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>저마찰(댄서용) 실린더 라인업 확인</strong></td>
+<td>전극 R2R 장력 제어의 공백 — 사이트 검색 "저마찰" 결과 없음</td>
+<td>보유 여부 / 없으면 신규 개발 요청(경쟁품 SMC MQQ·MQM·MQP, 최저 사용압 0.005MPa급)</td>
+<td>B2</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>2B 확장 품목 확인</strong></td>
+<td>드라이룸 공기 품질·제전·유량 관리</td>
+<td>에어 드라이어(노점 −40/−60°C급, 경쟁 25A-IDG), 이오나이저, 유량센서의 2B 대응 여부</td>
+<td>B5 공백표</td>
+<td>대기</td>
+</tr>
+</tbody>
+</table>
+<h2>디스플레이 (D0–D7에서 도출)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>요청</th>
+<th>관련 모듈</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7</td>
+<td>FPD 분류 제품(스토퍼 NST2·AST·ASTH·NSU·NSL, 에어쿠션 NGQ, 가이드 TGQ·NLCD·NLGD)의 수치 사양 — 카탈로그 추출</td>
+<td>D5 · D7</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>8</td>
+<td>이오나이저·비접촉 패드(COP/COPS)의 제전 성능·클린도 데이터</td>
+<td>D5</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>9</td>
+<td>리니어모터 모바일 디스플레이 장비 공급 사례 — 영업 인용 가능 범위(고객명 공개 여부)</td>
+<td>D5 · D7</td>
+<td>대기</td>
+</tr>
+</tbody>
+</table>
+<h2>반도체 (M0–M11에서 도출)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>요청</th>
+<th>관련 모듈</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>반도체 분류(cate=633) 후보 시리즈 수치 사양 — DPSA·PER3·AQ·TGM2·VG/VGV</td>
+<td>M8</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>11</td>
+<td>피커 실린더 개발 검토 품목 진행 상황</td>
+<td>M8 · M11</td>
+<td>대기</td>
+</tr>
+</tbody>
+</table>
+<h2>PCB/전자부품 (P0–P3에서 도출)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>요청</th>
+<th>왜 필요한가</th>
+<th>관련 모듈</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12</td>
+<td><strong>PCB·전자 업종 대응 제품 정리</strong> — 업종 분류 신설 또는 추천 목록(스토퍼 NSL·NSU 등, 박형·가이드 실린더, RA 흡착 자국 방지 패드, COPS 비접촉 패드, 이오나이저, 약액 밸브)</td>
+<td>공식 사이트 업종별 분류에 PCB·전자 없음(2026-12-13 확인) — 고객에게 보여줄 목록 부재</td>
+<td>P0 · P3</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>소형 2포트·5포트 밸브 응답 시간·수명 데이터</strong>(ms·회)</td>
+<td>MLCC 고속 분류: 최신 선별기 트랙당 한 개 약 24ms → 응답 근거 필요</td>
+<td>P2 · P3</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>취급 약액 밸브(HCTV PTFE 공기압 작동 밸브·HPV406 핀치 밸브) 약액 호환표·제조사 사양서 + RA 패드 자국 방지 원리·시험 자료</strong></td>
+<td>습식 라인 약액 밸브(C)·박판 흡착(B) 제안의 사양 관문</td>
+<td>P3</td>
+<td>대기</td>
+</tr>
+</tbody>
+</table>
+<h2>로봇/FA (R0–R4에서 도출)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>요청</th>
+<th>왜 필요한가</th>
+<th>관련 모듈</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15</td>
+<td><strong>직교로봇·리니어모터·서보 감속기 수치 사양 정리표</strong> — 시리즈별 가반하중·스트로크·반복정밀도·최고속도 / 리니어모터 F·G·2B 연속·피크 추력 / AB/ABR·AE/AER·P□ 형식·백래시</td>
+<td>사이트 상세가 이미지라 사양 비교·선정 대화가 막힘. 자사 제조(인천 서구 표기) 축이 로봇/FA 영업의 1순위</td>
+<td>R1</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>16</td>
+<td><strong>볼스크류·LM 가이드·볼스플라인 제조 구분과 정밀도 등급</strong> — 자사 제조인지 취급품인지, 원제조사, 등급(C 등급·예압)</td>
+<td>낱개 판매 시 THK·HIWIN과 비교 근거</td>
+<td>R1</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>17</td>
+<td><strong>로봇 취급 브랜드 계약 형태</strong> — TECHMAN·Epson·INOVANCE·현대로보틱스·HCFA별 총판/대리점 여부, AS·재고 체계, 자사 표기 산업용 스카라(#2117) 원제조사</td>
+<td>고객이 로봇 구매 때 먼저 묻는 AS·재고 질문 대응</td>
+<td>R0 · R1</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>18</td>
+<td><strong>로봇 손 수치 자료</strong> — 에어척 NF 계열 파지력 그래프·허용 모멘트(리뉴얼 변경점 포함), 전동 그리퍼 EGH·EWF·EFS·E3G 파지력·스트로크·통신, 로터리 실린더 토크·허용 관성, 이젝터 흡착·응답 / TM용 RNFH2·REP7 연결 방식, SFG·SCB 제조사, Stäubli 취급 범위</td>
+<td>손이 로봇/FA 첫 카드 — A 후보를 A로 올릴 근거</td>
+<td>R2</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>19</td>
+<td><strong>셀 안전·파지 유지 사양 확인</strong> — 정전·공기 차단 때 파지를 유지하는 그리퍼(스프링 내장·체크 밸브) 보유 여부, 협동로봇 셀 위험성 평가(ISO 10218-2:2025)에 대응할 그리퍼 파지력 제한·인증 자료 / 지역 협동로봇 대리점 8곳의 셀 실적 공유 가능 여부</td>
+<td>협동로봇 셀 SI가 위험성 평가 단계에서 묻는 항목</td>
+<td>R3</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>20</td>
+<td><strong>휴머노이드 액추에이터 7종 사양서·샘플 정책</strong> — 모델명, 토크·추력·속도·무게·크기, 감속 방식(하모닉·유성·롤러 스크류), 엔코더·통신·드라이버, 가격대 / Frameless·Coreless 모터 단품 판매 여부 / 샘플·공동 평가 조건 / HCBOT 2단계(부분 국산화·공동 연구소) 진행과 2027 국내 생산 일정</td>
+<td>휴머노이드는 디자인 인 시장 — 사양서·샘플 없이는 평가 대상에도 못 오름</td>
+<td>R4</td>
+<td>대기</td>
+</tr>
+</tbody>
+</table>
+<h2>자동차 (A0–A3에서 도출)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>요청</th>
+<th>왜 필요한가</th>
+<th>관련 모듈</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>21</td>
+<td><strong>자동차 차체용 품목 수치 사양</strong> — 클램프 실린더 TCK2·ACK1·ABK·TCKP1의 클램프 모멘트·개방 각도·토글 잠금(공기 차단 시 유지)·무게, 핀 클램프 NPC, 강자계 스위치 W2C·W2P·WS1 내자계 등급(용접 전류·거리)·스패터 케이블, 냉각수 밸브 TV2WC 유량·응답, 증압 밸브 ABS 증압비</td>
+<td>지그 설계자는 보어가 아니라 모멘트·각도로 말함 — 사양 없이는 설비사 대화 불가</td>
+<td>A2 · A3</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>22</td>
+<td><strong>경쟁품 비교표·표준 등록</strong> — 파워 클램프(SMC CKZ3N·CKZ3T·CKZT, TÜNKERS, DESTACO) ↔ TCK2·ACK1·ABK, 강자계 스위치(SMC D-P3DW) ↔ W2C·W2P·WS1 치수·성능 비교 / 현대·기아·KGM 설비 표준 공압 브랜드 등록 여부·절차</td>
+<td>대체·승인 단계의 필수 자료</td>
+<td>A3</td>
+<td>대기</td>
+</tr>
+</tbody>
+</table>
+<h2>물류자동화 (L0–L2에서 도출)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>요청</th>
+<th>왜 필요한가</th>
+<th>관련 모듈</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>23</td>
+<td><strong>스토퍼 실린더 6종 선정 데이터</strong> — NSL·NST·NST2·AST·ASTH·NSU의 질량–속도 선정 도표(μ 조건), 충격 흡수 방식(유압 업소버·고무)·교체 방법, 레버 락 동작, 허용 충격력 / SMC RSH·RS2H·RSQ·RSG, Festo DFST 대비 장착 치수 비교표</td>
+<td>팔레트 라인은 무게·속도·마찰로 사이즈를 정함 — 도표 없이는 제안 불가</td>
+<td>L1 · L2</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>24</td>
+<td><strong>물류 업종 대응 정리</strong> — 물류 업종 분류 또는 추천 목록, 물류 SI·운영사 납품 실적, 고빈도(분당 45회급) 푸셔용 실린더·밸브 수명, 층 그리퍼용 폼 흡착 판·대유량 진공 대응 여부</td>
+<td>공식 사이트에 물류 업종 분류 없음(2026-12-15 확인) — A 후보를 A로 올릴 근거</td>
+<td>L0 · L2</td>
+<td>대기</td>
+</tr>
+</tbody>
+</table>
+<h2>기계/금속/공작기계 (G0–G5에서 도출)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>요청</th>
+<th>왜 필요한가</th>
+<th>관련 모듈</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>25</td>
+<td><strong>유압 실린더 9종 사양서</strong> — THS·THP·THPM·THSM·THC·THCO·THO1-3·THT·THR의 압력 등급, 규격(ISO 6020·6022 등) 대응, 보어·로드·스트로크, 씰 재질·내열, 쿠션, 위치 센서 내장 옵션, 리빌드 서비스 / Danfoss(Vickers) EM·IM, Parker MMB 대비 치수 비교</td>
+<td>제철·금형 유압 교체 시장 진입의 전제</td>
+<td>G0 · G3</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>26</td>
+<td><strong>머신 텐딩 패키지 구성표 + 특수형 5종 사양</strong> — SAH·NBU·ACU·ARM·SE 사양·적용 사례, 직교/TM 협동로봇 + 그리퍼 + NBU + ACU + FRL 추천 구성, 가공 공장 납품 실적</td>
+<td>가공 공장은 “셀 하나”를 원함 — 대리점·SI 대화 자료</td>
+<td>G3 · G4</td>
+<td>대기</td>
+</tr>
+</tbody>
+</table>
+<h2>식품/제약/포장 (F0–F3에서 도출)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>요청</th>
+<th>왜 필요한가</th>
+<th>관련 모듈</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>27</td>
+<td><strong>식품 위생 대응 라인 확인·개발 검토</strong> — 스테인리스 실린더, H1 그리스, FDA·EU 적합 씰·튜브, IP69K 피팅·밸브 보유 여부 / 없으면 개발 검토 / 식품·제약 업종 추천 목록</td>
+<td>공식 사이트에 위생 사양 품목·업종 분류 없음(2026-12-16) — 식품 구역 C의 원인</td>
+<td>F0 · F3</td>
+<td>대기</td>
+</tr>
+<tr>
+<td>28</td>
+<td><strong>제약 GMP 대응 자료</strong> — 클린룸형 CV/CR 발진(클래스) 데이터, 재질 성적서·RoHS, 밸리데이션 지원 범위 / 정밀 정량 토출밸브 RNZ5524 사양·적용 사례</td>
+<td>오송·오창 제약 투자(셀트리온제약·HK이노엔·GC녹십자) 대응</td>
+<td>F3 · F4</td>
+<td>대기</td>
+</tr>
+</tbody>
+</table>
+<h2>에너지/태양광/ESS (N0–N2에서 도출)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>요청</th>
+<th>왜 필요한가</th>
+<th>관련 모듈</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>29</td>
+<td><strong>에너지 업종 대응 정리</strong> — ESS 모듈·랙 라인 2B 적용 실적·추천 목록, 태양광 대형 유리·셀 흡착 패드 추천, 연료전지 얇은 막용 소구경 흡착·정전기 대응, 수소 구역 방폭 개발 가능 범위</td>
+<td>에너지 업종 분류 없음 — 요청 1·2·4·23과 묶어 처리</td>
+<td>N2</td>
+<td>대기</td>
+</tr>
+</tbody>
+</table>
+<h2>정리 메모</h2>
+<ul>
+<li>전 과정(산업 10 + 핸드북 2) 완료 2026-12-16 — 사용자가 이 목록을 한 번에 정리해 본사에 요청</li>
+</ul></main><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body></html>

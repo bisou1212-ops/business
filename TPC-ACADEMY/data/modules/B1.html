@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2차전지 시장·고객과 제품 구조</title>
+
+
+<style>
+:root{
+  --ground:#EDF0EE; --surface:#F9FAF9; --sunk:#E2E7E4; --ink:#16201D; --muted:#5C6A65; --line:#CAD3CF;
+  --accent:#0B6770; --accent-soft:#D5E7E8; --tpc:#9A6200; --tpc-soft:#F5E9D2;
+  --P:#2F6FA8; --V:#7A4FA0; --M:#0B6770; --R:#A5502E;
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#A36A00; --gD:#9A4B2C; --gE:#7B7F7D;
+  --ok:#1F7A45; --bad:#B03A2E;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+    --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+    --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --ok:#5CC08A; --bad:#EE7B6E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+  --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+  --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+  --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+  --ok:#5CC08A; --bad:#EE7B6E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;margin:0;padding-inline:clamp(16px,3.5vw,40px);padding-block:28px 80px}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-0.02em}
+h2{font-size:24px;font-weight:700;letter-spacing:-0.01em}
+h3{font-size:17px;font-weight:600}
+h4{font-size:14px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:3px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b,strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+nav.toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+nav.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:24px 1fr;padding:3px 6px;border-radius:3px;line-height:1.45}
+nav.toc a span{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:1px}
+nav.toc a:hover{background:var(--sunk)}
+main{display:flex;flex-direction:column;gap:64px;min-width:0}
+header.top{display:flex;flex-direction:column;gap:14px}
+.lede{max-width:66ch;color:var(--muted)}
+.ladder{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.ladder div{padding:6px 12px;border:1px solid var(--line);margin-left:-1px;background:var(--surface);font-size:12.5px;display:flex;flex-direction:column;line-height:1.35}
+.ladder div:first-child{margin-left:0;border-radius:3px 0 0 3px}
+.ladder div:last-child{border-radius:0 3px 3px 0}
+.ladder b{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.goal div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:14px}
+.goal div b{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.notice{font-size:13px;color:var(--muted);border-left:2px solid var(--tpc);padding:2px 0 2px 12px;max-width:80ch}
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:20px}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.lv{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--muted)}
+.prose{max-width:70ch;display:flex;flex-direction:column;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.box h4{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.box.easy h4{color:var(--gA)}
+.box.tech h4{color:var(--accent)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc)}
+.box.sales h4{color:var(--tpc)}
+.box p,.box li{font-size:14.5px}
+.analogy{font-size:14.5px;padding:10px 14px;background:var(--sunk);border-radius:4px}
+.analogy b{color:var(--accent)}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+figcaption{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+figcaption .kind{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t-m{fill:var(--muted)}
+svg .t-a{fill:var(--accent)}
+svg .t-tpc{fill:var(--tpc)}
+svg .mono{font-family:var(--mono)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.photo{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:4px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:13.5px}
+.photo:hover{border-style:solid;border-color:var(--accent)}
+.photo .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.photo .s{font-size:12px;color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:500;color:var(--muted);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nw{white-space:nowrap}
+.g{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:var(--surface);line-height:18px;min-width:18px;text-align:center}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+.gA2{background:transparent;color:var(--gA);border:1px dashed var(--gA);line-height:16px}
+.chk{font-family:var(--mono);font-size:11px;color:var(--gC);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.est{font-family:var(--mono);font-size:11px;color:var(--V);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.src{font-size:12px;color:var(--muted)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:0;min-width:820px}
+.stage{display:flex;flex-direction:column;border-right:1px dashed var(--line);padding:0 8px}
+.stage:last-child{border-right:0}
+.stage .hd{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;border-radius:3px;background:var(--sunk);margin-bottom:10px;position:relative}
+.stage .hd::after{content:"";position:absolute;right:-17px;top:50%;width:0;height:0;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%);z-index:1}
+.stage:last-child .hd::after{display:none}
+.stage .hd b{font-size:15px}
+.stage .hd span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage.fab .hd{background:var(--accent);color:var(--surface)}
+.stage.fab .hd span{color:var(--accent-soft)}
+.stage.tp .hd{background:var(--tpc);color:var(--surface)}
+.stage.tp .hd span{color:var(--tpc-soft)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.steps li{margin:0;padding:4px 8px;border-left:2px solid var(--line)}
+.stage.fab .steps li{border-left-color:var(--accent)}
+.stage.tp .steps li{border-left-color:var(--tpc)}
+.meta{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+.meta div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.meta .tp{color:var(--tpc)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:13.5px}
+.term b{display:block;font-size:14.5px}
+.term .en{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.qlist li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;margin:0}
+.qlist li:last-child{border-bottom:0}
+.qlist li::before{content:counter(q,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.qlist li small{display:block;color:var(--muted);font-size:12.5px}
+.rp{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.say{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:14.5px}
+.say .who{font-size:12px;font-family:var(--mono);color:var(--muted);padding-top:3px}
+.say.tpc .who{color:var(--tpc)}
+.say .note{grid-column:2;font-size:12.5px;color:var(--accent);margin-top:-4px}
+.quiz{display:flex;flex-direction:column;gap:12px}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.qz .q{font-weight:600;font-size:14.5px}
+.qz .q i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:3px}
+.opts input{margin-top:5px;accent-color:var(--accent)}
+.opts label.right{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts label.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.exp{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.qbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:4px;padding:10px 14px}
+button.btn{font:inherit;font-size:14px;font-weight:600;background:var(--ink);color:var(--ground);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.score{font-family:var(--mono);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .inner{font-size:14px;display:flex;flex-direction:column;gap:6px}
+.test{display:flex;flex-direction:column;gap:14px}
+.tq{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tq .hd b{font-size:15px}
+.tq .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tq .scene{font-size:14px;background:var(--sunk);border-radius:3px;padding:10px 12px}
+.tq textarea{font:inherit;font-size:14px;width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);resize:vertical}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
+.grade div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--surface)}
+.grade b{font-family:var(--mono);display:block}
+.copyout{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border-radius:4px;padding:12px;max-height:260px;overflow:auto}
+.next{background:var(--ink);color:var(--ground);border-radius:4px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.next code{font-family:var(--mono);font-size:18px;font-weight:600}
+.next p{font-size:14px;opacity:.85;max-width:58ch}
+.sources{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.sources li{word-break:break-all}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:13.5px;border-radius:3px;padding:2px 4px}
+.bar-row:hover{background:var(--sunk)}
+.bar-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{height:14px;position:relative;background:var(--sunk);border-radius:0 4px 4px 0}
+.bar-row .fill{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.bar-row.cn .fill{background:var(--muted)}
+.bar-row .val{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chart h3{font-size:15px}.chart .sub{font-size:12px;color:var(--muted);margin-top:-6px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.era{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:0;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.era div{padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.era div b{font-size:15px}
+.era div span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.era .jp{background:var(--sunk)}
+.era .kr{background:var(--accent-soft)}
+.era .cn{background:var(--tpc-soft)}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-left:2px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:6px 0 10px 18px;margin:0;font-size:14px}
+.tl li::before{content:"";position:absolute;left:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.tl li.hot::before{background:var(--tpc);border-color:var(--tpc)}
+.tl li b.y{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-right:8px}
+.tl li .src{display:block}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.kpi small{font-size:11.5px;color:var(--muted)}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;max-height:none;display:none}
+  .goal,.pair,.grade,.trio{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .say{grid-template-columns:1fr;gap:0}
+  .say .note{grid-column:1}
+  .charts{grid-template-columns:1fr}.charts>*{min-width:0}
+  .bar-row{grid-template-columns:110px 1fr 52px}
+  .kpi{grid-template-columns:1fr 1fr}
+  .era{grid-template-columns:1fr}
+}
+</style>
+<!--tpc-font--><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><!--/tpc-font--></head>
+<body>
+<style>
+.st{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 6px;border-radius:2px;line-height:18px;white-space:nowrap}
+.s-ann{background:var(--sunk);color:var(--muted)}
+.s-ok{background:color-mix(in srgb,var(--P) 20%,var(--surface));color:var(--P)}
+.s-run{background:color-mix(in srgb,var(--gC) 22%,var(--surface));color:var(--gC)}
+.s-mp{background:color-mix(in srgb,var(--gA) 20%,var(--surface));color:var(--gA)}
+.why{font-size:14px;border-left:3px solid var(--accent);padding:4px 0 4px 14px;max-width:76ch;display:flex;flex-direction:column;gap:6px}
+.why b{color:var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.steps>div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.steps b{font-size:15px}
+.steps i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.steps ul{padding-left:16px;display:flex;flex-direction:column;gap:3px;list-style:disc}
+.steps ul li{border:none!important;padding:0!important;margin:0!important;background:none!important}
+.steps .dry{border-top:3px solid var(--gC)}
+.steps .atm{border-top:3px solid var(--gA)}
+.pair>*{min-width:0}
+.box li{overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kv div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.kv b{font-family:var(--mono);font-size:20px;color:var(--accent)}
+.kv span{font-size:12.5px;color:var(--muted)}
+@media (max-width:900px){.steps,.kv{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps,.kv{grid-template-columns:1fr}}
+</style>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="grp">01–04</div>
+  <a href="#s01"><span>01</span>산업 개요</a>
+  <a href="#s02"><span>02</span>역사</a>
+  <a href="#s03"><span>03</span>시장구조</a>
+  <a href="#s04"><span>04</span>최종 고객</a>
+  <div class="grp">05–06</div>
+  <a href="#s05"><span>05</span>화학 4종</a>
+  <a href="#s06"><span>06</span>폼팩터 3종</a>
+  <a href="#impact"><span></span>제품 → 장비</a>
+  <div class="grp">정리</div>
+  <a href="#sum"><span></span>핵심 정리</a>
+  <a href="#terms"><span></span>용어</a>
+  <a href="#check"><span></span>자가 점검 10</a>
+  <a href="#more"><span></span>더 알아볼 것</a>
+  <a href="#src"><span></span>출처</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>2차전지 시장·고객과 제품 구조</h1>
+  <p class="lede">배터리는 <b>완성차·ESS 고객과 장기 계약을 맺고 나서 공장을 짓는 수주 산업</b>입니다. 그래서 고객 관계가 바뀌면 공장과 장비가 바뀝니다. 이 모듈은 셀 3사와 고객의 관계가 2025–2026년에 어떻게 재편됐는지, 그리고 화학(NCM·LFP·나트륨·전고체)과 모양(원통·각형·파우치)이 장비를 어떻게 바꾸는지를 봅니다.</p>
+  <dl class="tblock" aria-label="모듈 정보"><div class="code"><dt>모듈</dt><dd>B1<small>2 / 8</small></dd></div><div><dt>과정</dt><dd>STEP 3 · 2차전지</dd></div><div><dt>교육체계</dt><dd>01 개요 · 02 역사 · 03 시장구조 · 04 고객 · 05 제품 · 06 구조</dd></div><div><dt>학습</dt><dd>약 2h</dd></div><div><dt>기준일</dt><dd>2026-12-11</dd></div></dl>
+  <p class="notice">읽는 법: 합작·투자는 <span class="st s-ann">발표</span> <span class="st s-ok">합의·계약</span> <span class="st s-run">진행</span> <span class="st s-mp">양산</span>으로 상태를 구분했습니다. 화학·폼팩터의 원리 설명 중 출처가 없는 부분은 <b>일반 지식</b>으로 표시했습니다.</p>
+</header>
+
+<section id="s01">
+  <div class="sh"><div class="row"><span class="num">교육체계 01</span></div><h2>산업 개요 — 수주가 먼저, 공장은 나중</h2></div>
+  <div class="pair">
+    <div class="box easy"><h4>쉬운 설명</h4><p>배터리 회사는 완성차 회사와 “몇 년 동안 몇 GWh를 공급한다”는 계약을 먼저 맺고, 그 물량에 맞춰 공장을 짓습니다. 반도체 메모리처럼 먼저 만들어 시장에 파는 구조와 다릅니다.</p></div>
+    <div class="box tech"><h4>장비 영업에 주는 의미</h4><p>수주 → 공장 건설 → 장비 발주 순서라, <b>고객 계약 뉴스가 장비 수요의 가장 이른 신호</b>입니다. 반대로 고객 계획이 줄면 합작이 해체되고 라인이 다른 용도(ESS 등)로 바뀝니다. 2025–2026년이 바로 그 시기입니다(04).</p></div>
+  </div>
+</section>
+
+<section id="s02">
+  <div class="sh"><div class="row"><span class="num">교육체계 02</span></div><h2>역사 — 한국 배터리 산업의 주요 장면</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>연도</th><th>사건</th><th>출처</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">1991</td><td>소니, 리튬이온 배터리 상용화</td><td>일반 지식</td></tr>
+      <tr><td class="mono">1999</td><td>LG화학, 원통형 리튬이온 전지 양산 시작 (1992년 연구 시작)</td><td>LG엔솔 연혁</td></tr>
+      <tr><td class="mono">2009</td><td>LG화학, GM 볼트(Volt)에 전기차 배터리 공급</td><td>LG엔솔 연혁</td></tr>
+      <tr><td class="mono">2020-12</td><td>LG화학 배터리 사업 물적분할 → LG에너지솔루션 출범 (2020-09-17 이사회 의결, 12-01 출범 예정)</td><td>LG 보도자료 2020-09-17</td></tr>
+      <tr><td class="mono">2021</td><td>SK이노베이션 배터리 사업 분할 → SK온 출범</td><td>일반 지식</td></tr>
+      <tr><td class="mono">2022</td><td>LG에너지솔루션 코스피 상장</td><td>LG엔솔 연혁</td></tr>
+      <tr><td class="mono">2025-03</td><td>삼성SDI, 46파이 탭리스 원통형 양산 시작</td><td>삼성SDI 2025-05-27</td></tr>
+      <tr><td class="mono">2025-12</td><td>SK온–포드 합작(블루오벌SK) 분리 합의</td><td>디지털데일리 2025-12-19</td></tr>
+      <tr><td class="mono">2026</td><td>3사 북미 합작 정리 → 단독 운영·ESS 전환 · BMW 46시리즈 수주(11월)</td><td>CEO스코어 2026-08-13 · 지디넷 2026-11-10</td></tr>
+    </tbody></table></div>
+  <div class="why"><p><b>흐름 한 줄</b> — 소형 원통형(IT 기기)에서 시작해 → 전기차용 대형 셀과 북미 합작 공장으로 커졌고 → 전기차 둔화 이후 ESS·46시리즈·차세대 화학으로 방향을 바꾸는 중입니다.</p></div>
+</section>
+<section id="s03">
+  <div class="sh"><div class="row"><span class="num">교육체계 03</span></div><h2>시장구조 — 소재 → 셀 → 완성차·ESS</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>층</th><th>하는 일</th><th>한국 대표 기업 (예시)</th><th>장비·부품 관점</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>소재</b></td><td>양극재·음극재·분리막·전해액·동박</td><td>에코프로비엠·포스코퓨처엠·엘앤에프(양극재) 등</td><td>소성로·분쇄·이송 등 화학 공정 장비 — 별도 시장</td></tr>
+      <tr><td class="nw"><b>셀</b></td><td>전극 → 조립 → 화성</td><td>LG에너지솔루션 · SK온 · 삼성SDI</td><td><b>B2–B4의 주 무대</b> — 셀 공정 장비</td></tr>
+      <tr><td class="nw"><b>모듈·팩</b></td><td>셀을 묶어 BMS·냉각 장착</td><td>셀사 또는 완성차·부품사</td><td>조립 자동화 — 일반 FA에 가까움</td></tr>
+      <tr><td class="nw"><b>고객</b></td><td>전기차 · ESS · 소형 기기 · 로봇</td><td>완성차 · 전력·ESS 사업자</td><td>고객 계약이 장비 발주의 출발점</td></tr>
+    </tbody></table></div>
+  <p class="src">소재사 예시는 아카데미 Master Map 기준(대표 예시). 시장 점유율 수치는 B0 참조 — 중국 제외 2026년 1–10월 한국 3사 25.5%(SNE리서치, 지디넷 2026-12-04).</p>
+</section>
+
+<section id="s04">
+  <div class="sh"><div class="row"><span class="num">교육체계 04</span></div><h2>최종 고객 — 북미 합작의 재편 (2025–2026)</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>셀사</th><th>합작·고객</th><th>2026년 상태</th><th>출처</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="3" class="nw"><b>LG에너지솔루션</b></td><td>GM — 얼티엄셀즈 (미시간 랜싱)</td><td>랜싱 건물 등 자산 소유권 이전 → 올해 ESS용 파우치, 내년 각형 LFP 생산 예정 <span class="st s-run">전환</span></td><td>CEO스코어 2026-08-13</td></tr>
+      <tr><td>스텔란티스 — 넥스트스타에너지 (캐나다)</td><td>지분 전량 인수, 2025-11 ESS 양산 시작, 3개월 만에 100만 셀 <span class="st s-mp">양산</span></td><td>CEO스코어 2026-08-13</td></tr>
+      <tr><td>BMW · 벤츠 · 리비안 · 체리 (46시리즈)</td><td>BMW 4695·46120 공급사로 추가 선정(2026-11), 벤츠 150GWh·리비안 67GWh·체리 8GWh 수주 · 애리조나 연내 양산 <span class="st s-ok">수주</span></td><td>지디넷 2026-11-10</td></tr>
+      <tr><td rowspan="2" class="nw"><b>SK온</b></td><td>포드 — 블루오벌SK</td><td>분리: SK온 테네시 스탠튼 45GWh(2026년부터 양산 예정), 포드 켄터키 37GWh · JV 계획 127 → 82GWh <span class="st s-ok">합의</span></td><td>디지털데일리 2025-12-19</td></tr>
+      <tr><td>ESS</td><td>조지아 공장 ESS용 LFP 셀 2027년부터 공급 · 테네시 공장 ESS 활용 검토 <span class="st s-ann">계획</span></td><td>지디넷 2026-12-04 · CEO스코어 2026-08-13</td></tr>
+      <tr><td rowspan="2" class="nw"><b>삼성SDI</b></td><td>GM — 시너지셀즈</td><td>GM 지분 49.99% 인수, 연산 27GWh 건설 중, ESS 라인 구축 계획 <span class="st s-run">전환</span></td><td>CEO스코어 2026-08-13</td></tr>
+      <tr><td>스텔란티스 — 스타플러스에너지 · BMW(46)</td><td>스타플러스 합작 유지 · BMW 46시리즈 공급사 추가 선정, 헝가리 괴드 2028 양산 목표</td><td>CEO스코어 · 지디넷 2026-11-10</td></tr>
+    </tbody></table></div>
+  <div class="why">
+    <p><b>왜 합작이 풀렸나</b> — 북미 전기차 수요가 예상보다 줄면서 완성차가 배터리 물량을 줄였고, 셀사는 공장을 혼자 운영하며 <b>ESS 등 다른 고객 물량</b>을 넣는 쪽을 택했습니다 (디지털데일리 2025-12-19, CEO스코어 2026-08-13).</p>
+    <p><b>장비에 주는 의미</b> — 전기차용 라인을 ESS용(파우치·각형 LFP)으로 바꾸려면 화학·폼팩터에 맞춰 장비 일부를 바꾸거나 새로 넣어야 합니다. 신규 증설보다 작지만 <b>라인 전환·개조 수요</b>가 생기고, 그 장비 상당수는 국내 장비사가 만들어 보냅니다 <span class="est">추정</span>.</p>
+  </div>
+</section>
+
+<section id="s05">
+  <div class="sh"><div class="row"><span class="num">교육체계 05</span></div><h2>제품 — 화학 4종</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>화학</th><th>특징 (일반 지식)</th><th>지금의 위치</th><th>장비·부품에 주는 변화</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>NCM (삼원계)</b></td><td>니켈·코발트·망간 양극. 에너지 밀도 높음, 원료비 높음</td><td>한국 3사 전기차용 주력. 46시리즈도 삼원계 중심</td><td>기존 라인의 기준</td></tr>
+      <tr><td class="nw"><b>LFP</b></td><td>리튬인산철 양극. 싸고 안정적, 에너지 밀도 낮음</td><td>중국 제외 시장 비중 29.6%(1–10월, 전년 16.6%) · 한국 3사 ESS용 LFP 라인 전환 중</td><td>전극·조립 흐름은 같음. ESS용 대형 각형·파우치로 라인 전환</td></tr>
+      <tr><td class="nw"><b>나트륨이온</b></td><td>리튬 대신 나트륨. 원료 풍부, 에너지 밀도 낮음 · 음극 집전체를 구리 대신 알루미늄 사용</td><td>CATL 하이퍼스트롱 60GWh(3년) 협약 · LG엔솔 연내 ESS 샘플, 내년 북미 출하 계획 · SK온 내년 시제품 · 중국 생산능력 발표 370GWh 이상</td><td>기존 리튬이온 장비 흐름 활용 가능성 <span class="est">추정</span> · Cu 박이 빠지면 Cu·Zn 제한 기준이 달라지는지 <span class="chk">확인 필요</span></td></tr>
+      <tr><td class="nw"><b>전고체 (황화물계)</b></td><td>액체 전해액 대신 고체 전해질. 화재 위험 낮음, 고에너지 목표</td><td>삼성SDI 울산 전용 양산 거점, 2027년 하반기 양산 목표(수원 파일럿 S라인 데이터 이식) · LG엔솔 오창 파일럿 · SK온 대전 파일럿</td><td><b>주액 공정이 없어짐</b> · 노점 −65°C 수준 드라이룸 · 황화수소 배기·필터 · 대형 가압 장치(WIP → 양산형 롤 프레스)</td></tr>
+    </tbody></table></div>
+  <p class="src">LFP 비중: 지디넷 2026-12-04 · 나트륨: MTN 2026-12-04, CRU 2026-03-06(“음극 집전체에 구리 대신 알루미늄”) · 전고체: 디지털데일리 2026-08-10, 지디넷 2026-07-20(노점 −65°C, 황화수소, 가압 장치), 디지털데일리 2025-11-25(파일럿)</p>
+  <div class="why">
+    <p><b>전고체가 장비를 크게 바꾸는 이유</b> — 황화물계 고체 전해질은 물과 반응해 <b>황화수소(독성·폭발 위험)</b>를 만듭니다. 그래서 드라이룸을 기존보다 더 건조하게(노점 −65°C 수준) 유지해야 하고, 설비 유지비가 일반 배터리의 4~5배라는 업계 발언이 있습니다 (지디넷 2026-07-20). 또 고체끼리 붙어야 이온이 통하므로 <b>강하게 누르는 공정</b>이 필요합니다. 파일럿에서 쓰던 WIP(온간 정수압 프레스)는 한 번에 한 묶음씩 처리하는 배치 방식이라, 양산에는 연속으로 누르는 정밀 롤 프레스를 검증 중입니다 (디지털데일리 2026-08-10).</p>
+    <p><b>TPC 관점</b> — 극저노점·가스 배기 환경의 공압 부품(그리스·씰·방폭) 조건이 더 엄격해질 가능성이 있습니다 <span class="est">추정</span>. 담당 지역(수원·대전·청주)의 전고체 파일럿 라인이 이 조건이 처음 정해지는 곳입니다.</p>
+  </div>
+</section>
+<section id="s06">
+  <div class="sh"><div class="row"><span class="num">교육체계 06</span></div><h2>제품 구조 — 폼팩터 3종</h2></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 270" role="img" aria-label="원통형, 각형, 파우치형 셀 외형 개념도">
+        <g stroke="var(--ink)" stroke-width="1.5">
+          <rect x="110" y="50" width="80" height="150" fill="color-mix(in srgb,var(--gB) 18%,var(--surface))"/>
+          <ellipse cx="150" cy="200" rx="40" ry="10" fill="color-mix(in srgb,var(--gB) 18%,var(--surface))"/>
+          <rect x="111" y="190" width="78" height="10" fill="color-mix(in srgb,var(--gB) 18%,var(--surface))" stroke="none"/>
+          <ellipse cx="150" cy="50" rx="40" ry="10" fill="color-mix(in srgb,var(--gB) 30%,var(--surface))"/>
+          <g stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3"><path d="M130,62 V188 M150,62 V188 M170,62 V188"/></g>
+        </g>
+        <g stroke="var(--ink)" stroke-width="1.5">
+          <rect x="380" y="70" width="140" height="130" fill="color-mix(in srgb,var(--gC) 15%,var(--surface))"/>
+          <rect x="380" y="58" width="140" height="12" fill="color-mix(in srgb,var(--gC) 30%,var(--surface))"/>
+          <rect x="400" y="46" width="18" height="12" fill="var(--sunk)"/>
+          <rect x="482" y="46" width="18" height="12" fill="var(--sunk)"/>
+        </g>
+        <g stroke="var(--ink)" stroke-width="1.5">
+          <rect x="690" y="60" width="140" height="140" rx="6" fill="color-mix(in srgb,var(--gD) 10%,var(--surface))" stroke-dasharray="6 3"/>
+          <rect x="702" y="74" width="116" height="114" rx="3" fill="color-mix(in srgb,var(--gD) 22%,var(--surface))"/>
+          <rect x="726" y="38" width="16" height="22" fill="var(--sunk)"/>
+          <rect x="778" y="38" width="16" height="22" fill="var(--sunk)"/>
+        </g>
+        <g font-size="13" text-anchor="middle">
+          <text x="150" y="232" font-weight="700">원통형</text>
+          <text x="150" y="252" class="t-m" font-size="11.5">와인딩 · 금속 캔 · 2170 → 46시리즈</text>
+          <text x="450" y="232" font-weight="700">각형</text>
+          <text x="450" y="252" class="t-m" font-size="11.5">와인딩 또는 스태킹 · 알루미늄 캔 · 캡 용접</text>
+          <text x="760" y="232" font-weight="700">파우치형</text>
+          <text x="760" y="252" class="t-m" font-size="11.5">스태킹 · 알루미늄 필름 · 가장자리 실링</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>외형 비율은 실제와 다름. 조립 방식은 일반적 경향(일반 지식) — 회사·제품별로 다를 수 있음</span></figcaption>
+  </figure>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>원통형</th><th>각형</th><th>파우치형</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>전극 넣는 법</b></td><td>길게 말기(와인딩, 젤리롤)</td><td>말아서 납작하게 / 또는 쌓기</td><td>낱장으로 쌓기(스태킹)</td></tr>
+      <tr><td class="nw"><b>외장</b></td><td>금속 캔 + 뚜껑</td><td>알루미늄 캔 + 캡</td><td>알루미늄 라미네이트 필름</td></tr>
+      <tr><td class="nw"><b>최근 변화</b></td><td>46시리즈(4680·4695·46120) · <b>탭리스</b> — 전극 자체를 전류 통로로 써 내부저항 50% 이상 감소(삼성SDI)</td><td>ESS·LFP 전환에서 대형 각형 확대(LG엔솔 랜싱 2027 각형 LFP)</td><td>ESS용 파우치(LG엔솔 랜싱 2026) · 전고체 첫 제품은 파우치 전망</td></tr>
+      <tr><td class="nw"><b>장점 (일반 지식)</b></td><td>표준화·고속 생산</td><td>단단함·대형화</td><td>모양 자유·공간 효율</td></tr>
+    </tbody></table></div>
+  <p class="src">46시리즈 라인업: LG 보도자료 2025-02-24 · 탭리스: 삼성SDI 2025-05-27(“전극 자체를 전자 흐름의 통로로 사용”) · 와인딩이 생산 속도를 높인다는 설명: 삼성SDI 2025-01-07 · 전환 계획: CEO스코어 2026-08-13 · 전고체 파우치: 디지털데일리 2026-08-10</p>
+</section>
+
+<section id="impact">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>제품이 장비를 바꾼다 — B2–B4를 읽는 기준</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>제품 선택</th><th>바뀌는 장비</th><th>공압·진공이 많이 쓰일 곳 <span class="est">추정</span></th></tr></thead>
+    <tbody>
+      <tr><td><b>원통형(46시리즈)</b></td><td>와인더 · 캔 삽입 · 탭리스 용접 · 고속 반송</td><td>캔·셀 고속 반송 스토퍼·푸셔, 그리퍼</td></tr>
+      <tr><td><b>각형</b></td><td>와인더 또는 스태커 · 캡 용접 · 주액</td><td>셀 클램프·반전, 용접 지그 가압</td></tr>
+      <tr><td><b>파우치</b></td><td>스태커 · 파우치 성형·실링 · 디개싱</td><td>전극 시트 진공 흡착 픽업, 실링 바 가압, 디개싱 지그</td></tr>
+      <tr><td><b>LFP·ESS 전환</b></td><td>기존 라인 개조 · 대형 셀 반송</td><td>대형 셀용 그리퍼·리프트 — 개조 수요</td></tr>
+      <tr><td><b>전고체</b></td><td>주액기 없음 · 고체 전해질 막 코팅·합지 · 가압(롤 프레스)</td><td>극저노점·가스 환경 부품 — 사양 조건 확인이 먼저</td></tr>
+    </tbody></table></div>
+  <div class="why"><p><b>현장에서 먼저 물을 것</b> — “이 장비는 어떤 폼팩터·어떤 화학용인가요?” 답에 따라 와인딩/스태킹, 주액 유무, 드라이룸 수준이 결정되고, 그게 공압·진공 부품의 종류와 사양을 정합니다.</p></div>
+</section>
+
+<section id="sum">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>핵심 정리 12</h2></div>
+  <ol class="qlist">
+    <li>배터리는 고객 계약 → 공장 → 장비 순서의 수주 산업이다. 고객 계약 뉴스가 가장 이른 신호다.</li>
+    <li>LG화학 1999년 원통형 양산 → 2009년 GM 볼트 공급 → 2020년 LG에너지솔루션 분할.</li>
+    <li>2025–2026년 3사 북미 합작이 정리되고 단독 운영·ESS 전환으로 바뀌었다.</li>
+    <li>LG엔솔: 랜싱(얼티엄) 자산 이전 → ESS 파우치(2026)·각형 LFP(2027), 넥스트스타 지분 전량 인수.</li>
+    <li>SK온–포드 분리: SK온 테네시 45GWh, 포드 켄터키 37GWh.</li>
+    <li>삼성SDI: GM 시너지셀즈 GM 지분 49.99% 인수(27GWh), ESS 라인 계획.</li>
+    <li>46시리즈: BMW가 LG엔솔·삼성SDI 추가 선정(2026-11). 탭리스는 전극 자체를 전류 통로로 쓴다.</li>
+    <li>LFP는 싸고 안정적 — 중국 제외 시장 비중 29.6%(2026년 1–10월).</li>
+    <li>나트륨이온은 음극 집전체로 구리 대신 알루미늄을 쓴다(CRU).</li>
+    <li>전고체(황화물)는 주액이 없고, 노점 −65°C 수준 드라이룸·황화수소 배기·대형 가압 장치가 필요하다.</li>
+    <li>삼성SDI 전고체: 울산 전용 거점, 2027년 하반기 양산 목표, 수원 파일럿 S라인 데이터 이식.</li>
+    <li>현장 첫 질문: “어떤 폼팩터·어떤 화학용 장비인가?”</li>
+  </ol>
+</section>
+
+<section id="terms">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>용어 12</h2></div>
+  <div class="cards">
+    <div class="term"><b>GWh</b><span class="en">GIGAWATT-HOUR</span><br>배터리 용량·생산능력 단위.</div>
+    <div class="term"><b>합작법인</b><span class="en">JV</span><br>셀사와 완성차가 함께 세운 공장 법인.</div>
+    <div class="term"><b>ESS</b><span class="en">ENERGY STORAGE SYSTEM</span><br>전력을 저장하는 대형 배터리 시스템.</div>
+    <div class="term"><b>젤리롤</b><span class="en">JELLY ROLL</span><br>양극·분리막·음극을 말아 놓은 형태.</div>
+    <div class="term"><b>탭 / 탭리스</b><span class="en">TAB / TABLESS</span><br>전류를 꺼내는 돌기 / 전극 전체를 통로로 사용.</div>
+    <div class="term"><b>46시리즈</b><span class="en">4680·4695·46120</span><br>지름 46mm 원통형. 뒤 숫자는 높이.</div>
+    <div class="term"><b>LFP</b><span class="en">LITHIUM IRON PHOSPHATE</span><br>리튬인산철 양극 — 저가·안정.</div>
+    <div class="term"><b>NCM</b><span class="en">NICKEL COBALT MANGANESE</span><br>삼원계 양극 — 고에너지.</div>
+    <div class="term"><b>나트륨이온</b><span class="en">SODIUM-ION</span><br>리튬 대신 나트륨. 음극 집전체 Al.</div>
+    <div class="term"><b>황화물계</b><span class="en">SULFIDE SSE</span><br>전고체 전해질 한 종류 — 수분과 반응해 H₂S.</div>
+    <div class="term"><b>WIP</b><span class="en">WARM ISOSTATIC PRESS</span><br>온간 정수압 프레스 — 배치식 가압.</div>
+    <div class="term"><b>무음극</b><span class="en">ANODELESS</span><br>음극 활물질 없이 만드는 전고체 설계.</div>
+  </div>
+</section>
+
+<section id="check">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>자가 점검 10</h2></div>
+  <div class="quiz" id="quizBox"></div>
+  <div class="qbar"><span class="score" id="score">0 / 10 답함</span><span style="display:flex;gap:8px"><button class="btn" id="grade">채점</button><button class="btn ghost" id="reset">다시</button></span></div>
+</section>
+
+<section id="more">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>더 알아볼 것 (미확인 목록)</h2></div>
+  <ul class="prose">
+    <li>현대차그룹–LG엔솔·SK온 조지아 합작 공장의 2026년 상태</li>
+    <li>나트륨이온 라인에서 Cu·Zn 제한 기준이 바뀌는지</li>
+    <li>46시리즈 실제 치수·탭리스 용접 방식의 장비 차이 (B3)</li>
+    <li>전고체 양산 장비 Maker (롤 프레스·전해질막 코팅·합지) — 씨아이에스는 건식 전극 코터·전고체 전극 파일럿 설비 보도(한국경제 2026-02-26)</li>
+    <li>SK온 출범일 등 연표의 일반 지식 항목 1차 출처</li>
+    <li>ESS 전환 라인 개조를 맡는 국내 장비사 (B6)</li>
+  </ul>
+</section>
+
+<div class="next">
+  <div><div class="eyebrow" style="color:var(--accent-soft)">다음 모듈 · B2</div><p>전극 공정·장비: 믹싱 → 코팅·건조 → 롤프레스 → 슬리팅 → 노칭. R2R 장비 구조(권출·텐션·EPC·권취)와 공압이 들어가는 곳(에어샤프트·코어척·스플라이스·닙롤 가압).</p></div>
+  <code>B2</code>
+</div>
+
+<section id="src">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>출처</h2></div>
+  <ol class="sources">
+    <li>CEO스코어데일리, LG·삼성·SK 북미 ESS 승부수…합작사업 접고 독자경영 전환, 2026-08-13 — <a href="https://ceoscoredaily.com/page/view/2026081316205796739" target="_blank" rel="noopener">https://ceoscoredaily.com/page/view/2026081316205796739</a></li>
+    <li>디지털데일리, 테네시 45GWh…SK온-포드 합작 해체가 남긴 숙제, 2025-12-19 — <a href="https://www.ddaily.co.kr/page/view/2025121913372500827" target="_blank" rel="noopener">https://www.ddaily.co.kr/page/view/2025121913372500827</a></li>
+    <li>지디넷코리아, K배터리 북미 사용량 반토막, 2026-12-04 — <a href="https://zdnet.co.kr/view/?no=20261204100709" target="_blank" rel="noopener">https://zdnet.co.kr/view/?no=20261204100709</a></li>
+    <li>지디넷코리아, LG엔솔·삼성SDI BMW 46시리즈 동반 수주, 2026-11-10 — <a href="https://zdnet.co.kr/view?no=20261110102020" target="_blank" rel="noopener">https://zdnet.co.kr/view?no=20261110102020</a></li>
+    <li>지디넷코리아, 전고체 현실성 있나?…배터리 업계 반고체로 곁눈질, 2026-07-20 — <a href="https://zdnet.co.kr/view/?no=20260720154355" target="_blank" rel="noopener">https://zdnet.co.kr/view/?no=20260720154355</a></li>
+    <li>디지털데일리, 구호 넘어 실체화되는 삼성SDI 전고체…2027년 양산, 2026-08-10 — <a href="https://www.ddaily.co.kr/page/view/2026081015150216348" target="_blank" rel="noopener">https://www.ddaily.co.kr/page/view/2026081015150216348</a></li>
+    <li>디지털데일리, K-배터리 전고체 상용화 속도, 2025-11-25 — <a href="https://www.ddaily.co.kr/page/view/2025112418094168331" target="_blank" rel="noopener">https://www.ddaily.co.kr/page/view/2025112418094168331</a></li>
+    <li>한국경제, 씨아이에스 건식·전고체 배터리, 2026-02-26 — <a href="https://www.hankyung.com/article/2026022662421" target="_blank" rel="noopener">https://www.hankyung.com/article/2026022662421</a></li>
+    <li>MTN, 中 앞서가는 소금 배터리…K배터리도 개발 경쟁, 2026-12-04 — <a href="https://news.mtn.co.kr/article/2026120414093087830" target="_blank" rel="noopener">https://news.mtn.co.kr/article/2026120414093087830</a></li>
+    <li>CRU, Sodium-ion battery technology gains traction in 2026, 2026-03-06 — <a href="https://www.crugroup.com/en/communities/thought-leadership/2026/Sodium-ion-battery-technology-gains-traction-in-2026" target="_blank" rel="noopener">https://www.crugroup.com/en/communities/thought-leadership/2026/Sodium-ion-battery-technology-gains-traction-in-2026</a></li>
+    <li>LG에너지솔루션 연혁 — <a href="https://lgensol.com/en/company-history" target="_blank" rel="noopener">https://lgensol.com/en/company-history</a></li>
+    <li>LG, LG화학 배터리 사업 분사, 2020-09-17 — <a href="https://www.lg.co.kr/media/release/22437" target="_blank" rel="noopener">https://www.lg.co.kr/media/release/22437</a></li>
+    <li>LG, 46시리즈 공개 인터배터리 2025, 2025-02-24 — <a href="https://www.lg.co.kr/media/release/28683" target="_blank" rel="noopener">https://www.lg.co.kr/media/release/28683</a></li>
+    <li>삼성SDI, Cylindrical Batteries Evolve Into 46-phi, 2025-01-07 — <a href="https://news.samsungsdi.com/global/articleView?seq=215" target="_blank" rel="noopener">https://news.samsungsdi.com/global/articleView?seq=215</a></li>
+    <li>삼성SDI, Tabless Technology, 2025-05-27 — <a href="https://news.samsungsdi.com/global/articleView?seq=276" target="_blank" rel="noopener">https://news.samsungsdi.com/global/articleView?seq=276</a></li>
+  </ol>
+</section>
+</main>
+</div>
+
+<script>
+const Q=[
+["배터리 산업에서 장비 수요의 가장 이른 신호는?",["셀 출하 뉴스","고객(완성차·ESS)과의 공급 계약","주가 상승","소재 가격"],1,"수주 → 공장 → 장비 순서."],
+["LG화학이 원통형 리튬이온 전지 양산을 시작한 해는?",["1991","1999","2009","2020"],1,"1991은 소니 상용화, 2009는 GM 볼트 공급."],
+["SK온–포드 합작 분리 후 SK온이 맡은 공장은?",["켄터키 37GWh","테네시 스탠튼 45GWh","미시간 랜싱","캐나다 윈저"],1,"포드는 켄터키."],
+["LG엔솔이 얼티엄셀즈 랜싱 공장에서 2027년 생산할 예정인 것은?",["원통형 2170","각형 LFP","전고체","나트륨"],1,"2026년은 ESS용 파우치."],
+["삼성SDI가 GM 지분 49.99%를 인수한 합작은?",["스타플러스에너지","시너지셀즈","넥스트스타","블루오벌SK"],1,"연산 27GWh 건설 중."],
+["탭리스 구조의 핵심은?",["탭을 두 개로 늘림","전극 자체를 전류 통로로 사용","캔을 없앰","전해액을 없앰"],1,"내부저항 50% 이상 감소(삼성SDI)."],
+["나트륨이온 배터리의 음극 집전체로 쓰는 금속은?",["구리","알루미늄","니켈","철"],1,"CRU: 리튬이온의 구리 대신 알루미늄."],
+["황화물계 전고체 공정에서 드라이룸을 더 건조하게 하는 이유는?",["색 변화","수분과 반응해 황화수소가 생겨서","무게 증가","전기 요금"],1,"노점 −65°C 수준 언급(지디넷)."],
+["전고체 양산에서 WIP 대신 검증 중인 가압 방식은?",["진공 증착","연속 정밀 롤 프레스","스핀 코팅","레이저 용접"],1,"WIP는 배치식이라 양산 한계(디지털데일리)."],
+["파우치형 셀 조립에서 전극을 넣는 일반적 방식은?",["와인딩","스태킹","몰딩","다이싱"],1,"원통형은 와인딩."]
+];
+Q.forEach((q,i)=>{const k=(i*3+1)%4;const o=q[1];q[1]=o.map((_,j)=>o[(j+k)%4]);q[2]=(q[2]-k+4)%4;});
+const box=document.getElementById('quizBox');
+Q.forEach((q,i)=>{const d=document.createElement('div');d.className='qz';d.innerHTML=`<div class="q"><i>${String(i+1).padStart(2,'0')}</i>${q[0]}</div><div class="opts">${q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"><span>${o}</span></label>`).join('')}</div><div class="exp" hidden>${q[3]}</div>`;box.appendChild(d);});
+const sc=document.getElementById('score');
+box.addEventListener('change',()=>{let a=0;Q.forEach((q,i)=>{if(document.querySelector(`input[name=q${i}]:checked`))a++;});sc.textContent=`${a} / 10 답함`;});
+document.getElementById('grade').onclick=()=>{let r=0;Q.forEach((q,i)=>{const el=box.children[i];el.querySelectorAll('label').forEach((l,j)=>{l.classList.remove('right','wrong');if(j===q[2])l.classList.add('right');});const c=el.querySelector('input:checked');if(c){if(+c.value===q[2])r++;else c.closest('label').classList.add('wrong');}el.querySelector('.exp').hidden=false;});sc.textContent=`정답 ${r} / 10`;};
+document.getElementById('reset').onclick=()=>{box.querySelectorAll('input').forEach(x=>x.checked=false);box.querySelectorAll('label').forEach(l=>l.classList.remove('right','wrong'));box.querySelectorAll('.exp').forEach(e=>e.hidden=true);sc.textContent='0 / 10 답함';};
+</script>
+<!--tpc-theme--><style id="tpc-theme">:root{--code:"B1";--ind-name:"2차전지";--ind-l:#0B7285;--ind-ls:#E0F1F4;--ind-lk:#095C6B;--ind-d:#62C7D9;--ind-ds:#0E2C32;--i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='M12 16v-4' /%3E %3Cpath d='M12 8h.01' /%3E %3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m16 9-5.5 5.5L8 12' /%3E %3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m15 9-6 6' /%3E %3Cpath d='m9 9 6 6' /%3E %3C/svg%3E");--i-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Cpath d='M5 12h14' /%3E %3Cpath d='m12 5 7 7-7 7' /%3E %3C/svg%3E")}
+/* ===== TPC 아카데미 테마 v3 — 카탈로그·조립도면 문법 =====
+   토큰 한 벌, 글꼴 한 계열(Pretendard), 도면 표제란 머리말.
+   페이지별 스타일 위에 덮어쓰는 마지막 층. */
+:root:root{
+  --ground:#EEF1F3; --surface:#FFFFFF; --sunk:#E5E9EC; --ink:#1D242B; --muted:#56616C; --line:#CDD4DA; --line-soft:#E1E6EA;
+  --tpc:#A35200; --tpc-soft:#FCEEE1; --tpc-line:#E9B98C;
+  --ind:var(--ind-l); --ind-soft:var(--ind-ls); --ind-ink:var(--ind-lk);
+  --accent:var(--ind); --accent-soft:var(--ind-soft);
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#9A6400; --gD:#9A4B2C; --gE:#6F7470;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans); --mono:var(--sans);
+  --r-s:4px; --r-m:8px; --r-l:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
+  --t-xs:12px; --t-s:13.5px; --t-b:16px; --t-l:18px; --t-h3:20px; --t-h2:clamp(23px,2.3vw,27px); --t-h1:clamp(34px,4.4vw,48px);
+  --measure:68ch;
+  --shadow:0 1px 2px rgba(29,36,43,.06),0 2px 8px rgba(29,36,43,.04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--ind) 35%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#12161A; --surface:#1A1F24; --sunk:#232A30; --ink:#E6EAED; --muted:#9BA6B0; --line:#313A42; --line-soft:#262E35;
+    --tpc:#F2A35A; --tpc-soft:#33230F; --tpc-line:#6B4A26;
+    --ind:var(--ind-d); --ind-soft:var(--ind-ds); --ind-ink:var(--ind-d);
+    --accent:var(--ind); --accent-soft:var(--ind-soft);
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --shadow:none;
+  }
+}
+
+/* ---------- base ---------- */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:1.75;
+  padding-left:clamp(22px,4vw,48px);font-kerning:normal;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:5px;background:var(--ind);z-index:50}
+::selection{background:color-mix(in srgb,var(--ind) 22%,transparent)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-s)}
+a{color:var(--ind-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+b,strong{font-weight:650}
+table,.kv,.score,.calcout,.calc input,.tblock,.num,.g,td.mono,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--sans);font-weight:600;letter-spacing:0}
+code{font-family:var(--sans);font-weight:600}
+
+/* type scale (1.25) — 한 계열, 굵기로 위계 */
+h1,h2,h3,h4,h5{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+h1{font-size:var(--t-h1);font-weight:750;line-height:1.18;letter-spacing:-.028em}
+h2{font-size:var(--t-h2);font-weight:700;line-height:1.32;letter-spacing:-.02em}
+h3{font-size:var(--t-h3);font-weight:680;line-height:1.4;letter-spacing:-.012em}
+h4{font-size:15px;font-weight:680;letter-spacing:-.005em}
+p,li{text-wrap:pretty}
+.eyebrow{font-family:var(--sans);font-size:var(--t-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.lede{font-size:var(--t-l);line-height:1.72;color:var(--ink);max-width:var(--measure);font-weight:420}
+.prose,.why{max-width:var(--measure)}
+p.prose{display:block}
+.muted{color:var(--muted)}
+.src{font-size:var(--t-xs);color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{max-width:1200px;gap:56px}
+main{gap:var(--sp-8)}
+section{gap:var(--sp-5)}
+main>section+section{border-top:1px solid var(--line);padding-top:var(--sp-6)}
+
+/* ---------- index tab (TOC) ---------- */
+nav.toc{padding-top:4px;font-size:13.5px}
+nav.toc::before{content:var(--code);display:block;font:750 clamp(44px,4.6vw,60px)/.9 var(--sans);letter-spacing:-.045em;color:var(--ind);margin:0 0 6px}
+nav.toc::after{content:var(--ind-name);order:-1;display:block;font-size:13px;font-weight:650;color:var(--ink);margin:0 0 12px;padding-bottom:12px;border-bottom:2px solid var(--ind)}
+@media (min-width:901px){nav.toc{display:flex;flex-direction:column}}
+nav.toc::before{order:-2}
+nav.toc .grp{font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);margin:18px 0 4px}
+nav.toc a{display:flex;gap:8px;border-radius:0;border-left:2px solid var(--line-soft);padding:5px 10px;margin-left:0;color:var(--muted);text-decoration:none;line-height:1.45;transition:color .15s,border-color .15s}
+nav.toc a span{flex:none;min-width:1.6em;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+nav.toc a span:empty{display:none}
+nav.toc a:hover{background:transparent;color:var(--ink);border-left-color:var(--muted)}
+nav.toc a.on{color:var(--ink);border-left-color:var(--ind);font-weight:650}
+nav.toc a.on span{color:var(--ind-ink)}
+
+/* ---------- header + 표제란 ---------- */
+header.top{gap:var(--sp-4);padding-bottom:var(--sp-2)}
+header.top h1{max-width:22ch}
+.tblock{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);width:fit-content;max-width:100%}
+.tblock div{flex:0 1 auto;min-width:88px;padding:9px 28px 10px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.tblock div:first-child{border-left:0;padding-left:0;flex:0 0 auto}
+.tblock dt{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.tblock dd{margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.tblock .code dd{font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--ind);line-height:1.1}
+.tblock .code dd small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .tblock{animation:tb-rule .7s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div{animation:tb-cell .5s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div:nth-child(2){animation-delay:.06s}.tblock div:nth-child(3){animation-delay:.12s}
+  .tblock div:nth-child(4){animation-delay:.18s}.tblock div:nth-child(5){animation-delay:.24s}.tblock div:nth-child(n+6){animation-delay:.3s}
+}
+@keyframes tb-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tb-cell{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 난이도 단계 (L1–L5 는 실제 순서) */
+.ladder{gap:0;margin-top:2px;display:flex;flex-wrap:wrap;counter-reset:none}
+.ladder div{position:relative;background:transparent;border:0;border-radius:0!important;margin:0;padding:12px 18px 2px 0;font-size:13px;color:var(--ink);line-height:1.4;min-width:96px;flex:0 1 auto}
+.ladder div::before{content:"";position:absolute;left:0;right:6px;top:0;height:3px;border-radius:2px;background:var(--ind)}
+.ladder b{display:block;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ind-ink);margin-bottom:1px}
+
+/* 학습 목표 */
+.goals{display:flex;flex-direction:column;gap:6px;max-width:var(--measure)}
+.goals p{margin:0;font-size:13px;font-weight:650;color:var(--muted)}
+.goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{position:relative;padding-left:28px;font-size:15px;line-height:1.6}
+.goals li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;background:var(--ind);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+
+/* 읽기 주의 — 정보 아이콘, 테두리 없음 */
+.notice{position:relative;font-size:13.5px;line-height:1.7;color:var(--muted);background:transparent;border:0;padding:0 0 0 26px;max-width:var(--measure)}
+.notice::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:var(--muted);-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+header>.note{font-size:13.5px;color:var(--muted)}
+
+/* 모듈 안 바로가기 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:5px 14px 5px 10px;font-size:13.5px;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.chips a:hover{border-color:var(--ind);background:var(--ind-soft)}
+.chips a b{font-weight:700;color:var(--ind-ink);margin-right:6px}
+
+/* 원 번호(그림·계산기 순서 참조) */
+.ring{display:inline-grid;place-items:center;width:17px;height:17px;border:1.4px solid currentColor;border-radius:50%;font-size:10.5px;font-weight:750;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;vertical-align:1px}
+nav.toc a span .ring{width:16px;height:16px;font-size:10px}
+.callout i.ring{width:20px;height:20px;font-size:11.5px;flex:none}
+
+/* ---------- section head ---------- */
+.sh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-4);row-gap:4px}
+.sh>h2,.sh>.eqhead{order:1;flex:1 1 420px;min-width:0;margin:0}
+.sh>.row{order:2;flex:0 0 auto;gap:8px}
+.sh>*:not(h2):not(.row):not(.eqhead){order:3;flex:1 1 100%}
+.sh .num,.num{font-family:var(--sans);font-size:12px;font-weight:650;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;letter-spacing:0;display:inline-block}
+.sh .num:empty{display:none}
+.lv{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);border:1px solid var(--line);color:var(--muted);padding:0 7px;background:var(--surface)}
+.sh p.muted{font-size:15px;max-width:var(--measure)}
+.eqhead .one{color:var(--muted);font-size:15px}
+h2+p,h3+p{margin-top:0}
+
+/* ---------- explanatory blocks ---------- */
+.why{background:color-mix(in srgb,var(--ind) 5%,var(--surface));border:0;border-left:3px solid var(--ind);border-radius:0 var(--r-m) var(--r-m) 0;padding:14px 20px;font-size:15px;gap:8px}
+.why b{color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;box-shadow:var(--shadow)}
+.box h4{font-family:var(--sans);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:6px}
+.box.tech h4,.box.easy h4{color:var(--ind-ink)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc-line);box-shadow:none}
+.box.sales h4{color:var(--tpc)}
+.analogy{border-radius:var(--r-m)}
+.pair{gap:var(--sp-4)}
+
+/* ---------- figures ---------- */
+.fig{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);padding:20px;box-shadow:var(--shadow)}
+.fig svg text{font-family:var(--sans)}
+figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+figcaption .kind{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);background:var(--sunk);border:0;padding:1px 7px;color:var(--muted);text-transform:none;letter-spacing:0}
+.legend,.legend2{font-size:12.5px;color:var(--muted);gap:16px;flex-wrap:wrap}
+
+/* ---------- tables ---------- */
+.tw{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);overflow:auto;
+  background-image:linear-gradient(to right,var(--surface) 30%,transparent),linear-gradient(to left,var(--surface) 30%,transparent),
+  radial-gradient(farthest-side at 0 50%,rgba(29,36,43,.14),transparent),radial-gradient(farthest-side at 100% 50%,rgba(29,36,43,.14),transparent);
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:40px 100%,40px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+table{font-size:14.5px;border-collapse:collapse}
+thead th{background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--ink);white-space:nowrap;text-align:left}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ind) 4%,transparent)}
+td.nw{white-space:nowrap}
+td.mono{color:var(--muted)}
+
+/* ---------- badges: 판정·확인·추정 ---------- */
+.g{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:11.5px;font-weight:750;line-height:19px;min-width:20px;padding:0 6px;border-radius:var(--r-s);text-align:center;color:#fff;letter-spacing:0;vertical-align:1px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g:not([class*="2"]){color:#12161A}}
+.gA2,.gB2,.gC2,.gD2,.gE2{background:transparent!important;border:1.5px solid currentColor;line-height:16px;padding:0 6px}
+.gA2{color:var(--gA)}.gB2{color:var(--gB)}.gC2{color:var(--gC)}.gD2{color:var(--gD)}.gE2{color:var(--gE)}
+.chk,.est{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;line-height:17px;border-radius:var(--r-s);padding:0 6px;background:transparent;color:var(--muted);vertical-align:1px;letter-spacing:0}
+.chk{border:1px dashed var(--muted)}
+.est{border:0;background:var(--sunk);line-height:18px}
+.tag{border-radius:var(--r-s);font-family:var(--sans);font-weight:700}
+.env{font-family:var(--sans);border-radius:var(--r-s);font-weight:600}
+
+/* ---------- cards, terms, questions ---------- */
+.cards{gap:var(--sp-3)}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px}
+.term b{font-size:15.5px;font-weight:700}
+.term .en{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}
+.kv div{border-radius:var(--r-m);border-color:var(--line);background:var(--surface)}
+.kv b{font-family:var(--sans);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.qlist{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.qlist li{padding:12px 18px;font-size:15px;border-bottom-color:var(--line-soft)}
+.qlist li::before{font-family:var(--sans);font-weight:700;color:var(--ind-ink);font-variant-numeric:tabular-nums}
+
+/* 면담 롤플레이 — 대화록 */
+.rp{gap:10px}
+.say{font-size:15px}
+.say .who{font-family:var(--sans);font-size:12.5px;font-weight:650;color:var(--muted)}
+.say p{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m) var(--r-m) var(--r-m) 2px;padding:10px 14px;margin:0}
+.say.tpc p{background:var(--tpc-soft);border-color:var(--tpc-line);border-radius:var(--r-m) var(--r-m) 2px var(--r-m)}
+.say.tpc .who{color:var(--tpc)}
+.say .note{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- 21항목 ---------- */
+.eqc{border-radius:var(--r-l);border:1px solid var(--line);border-top:3px solid var(--ind);background:var(--surface);box-shadow:var(--shadow);padding:22px 24px}
+.eqc>.hd h3{font-size:var(--t-h3)}
+.eqc>.hd h3 .num{color:var(--ind-ink);font-weight:750;margin-right:6px}
+.t21{border-radius:var(--r-m)}
+div.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border:0;border-radius:0;overflow:visible}
+div.t21>div{border-right:0!important;border-bottom:1px solid var(--line-soft);grid-template-columns:34px 100px 1fr}
+div.t21>div b{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--muted);padding-left:0}
+div.t21>div.hl{background:transparent}
+div.t21>div.hl b,div.t21>div.hl span{color:var(--tpc)}
+div.t21>div.hl p{box-shadow:inset 3px 0 0 var(--tpc);padding-left:12px}
+div.t21>h5.band{grid-column:1/-1;margin:18px 0 2px;font-size:12.5px;font-weight:700;color:var(--ind-ink);display:flex;align-items:center;gap:10px}
+div.t21>h5.band:first-child{margin-top:4px}
+div.t21>h5.band::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:760px){div.t21{grid-template-columns:1fr}div.t21>div{grid-template-columns:30px 84px 1fr}}
+.callout div{border-radius:var(--r-m);background:var(--sunk)}
+.callout i{font-style:normal;color:var(--ind-ink);font-weight:700}
+details{border-radius:var(--r-m);border-color:var(--line)}
+details summary{color:var(--ind-ink);font-weight:650;cursor:pointer}
+
+/* ---------- calculators ---------- */
+.calc{gap:var(--sp-3)}
+.calc label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.calc input,.calc select{font-family:var(--sans);font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.calc input:hover{border-color:var(--muted)}
+.calc input:focus{outline:none;border-color:var(--ind);box-shadow:var(--focus)}
+.calcout{font-family:var(--sans);font-size:14.5px;background:var(--sunk);border:0;border-left:3px solid var(--ink);border-radius:0 var(--r-m) var(--r-m) 0;padding:12px 16px}
+.calcout b{color:var(--ink);font-size:17px;font-weight:750}
+
+/* ---------- quiz ---------- */
+.quiz{gap:var(--sp-3)}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
+.qz .q{font-size:15.5px;font-weight:600;line-height:1.6}
+.qz .q i{font-style:normal;font-family:var(--sans);font-weight:700;color:var(--ind-ink);margin-right:10px;font-variant-numeric:tabular-nums}
+.opts{gap:4px}
+.opts label{border-radius:var(--r-m);border:1px solid transparent;padding:8px 12px;transition:background .12s,border-color .12s;cursor:pointer}
+.opts label:hover{background:var(--sunk)}
+.opts label:has(input:checked){border-color:var(--ind);background:var(--ind-soft)}
+.opts input{accent-color:var(--ind)}
+.opts label.right,.opts label.right:has(input:checked){border-color:var(--gA);background:color-mix(in srgb,var(--gA) 10%,var(--surface))}
+.opts label.wrong,.opts label.wrong:has(input:checked){border-color:var(--gD);background:color-mix(in srgb,var(--gD) 9%,var(--surface))}
+.opts label.right::after,.opts label.wrong::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;align-self:center}
+.opts label.right::after{background:var(--gA);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+.opts label.wrong::after{background:var(--gD);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+.exp{font-size:14px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:6px}
+.qbar{border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:0 -4px 16px rgba(29,36,43,.06)}
+.score{font-weight:650}
+button.btn{font-family:var(--sans);font-weight:650;border-radius:var(--r-m);background:var(--ink);color:var(--surface);border:1px solid var(--ink);padding:8px 16px;transition:background .15s,transform .1s;cursor:pointer}
+button.btn:hover{background:color-mix(in srgb,var(--ink) 85%,var(--ind))}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- next & sources ---------- */
+.next{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--ind);border-radius:var(--r-l);padding:22px 26px;box-shadow:var(--shadow)}
+.next .eyebrow{color:var(--muted)!important;opacity:1}
+.next p{opacity:1;color:var(--muted)}
+.next code{font-family:var(--sans);font-size:22px;font-weight:780;letter-spacing:-.03em;background:transparent;color:var(--ind);padding:0;border-radius:0}
+.next a{color:var(--ind-ink)}
+.sources{font-size:13px;line-height:1.65;color:var(--muted)}
+.sources li{padding:3px 0}
+.sources a{color:var(--muted)}
+.sources a:hover{color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body{padding-left:18px;padding-right:16px;font-size:15.5px}
+  nav.toc{display:none!important}
+  header.top::before{content:var(--ind-name);order:-1;font-size:13px;font-weight:650;color:var(--ind-ink)}
+  header.top{display:flex;flex-direction:column}
+  main{gap:56px}
+  main>section+section{padding-top:var(--sp-5)}
+  .tblock div{min-width:0;flex:1 1 40%;padding:8px 12px 9px 0;border-left:0}
+  .tblock div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .tblock .code{flex-basis:100%!important}
+  .pair{grid-template-columns:1fr}
+  .eqc{padding:18px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* ---------- print: A4 handout ---------- */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body::before,nav.toc,.qbar,.next,.chips,button,#quizBox,#check,.copyout{display:none!important}
+  body{background:#fff;color:#111;padding:0;font-size:10.5pt;line-height:1.6}
+  .layout{display:block;max-width:none}
+  main{gap:20pt}
+  main>section+section{border-top:.5pt solid #999;padding-top:12pt}
+  header.top::before{content:var(--code);font:780 36pt/.9 var(--sans);color:var(--ind)}
+  .tblock{animation:none}.tblock div{animation:none}
+  .fig,table,.why,.box,.eqc,.term,figure,.say,.qz{break-inside:avoid}
+  h2,h3,h5{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .tw,.fig,.box,.eqc,.qlist,.next{box-shadow:none!important;border-color:#bbb;background-image:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><script>(function(){
+  var toc=document.querySelector('nav.toc');
+  if(toc&&'IntersectionObserver' in window){
+    var links=[].slice.call(toc.querySelectorAll('a[href^="#"]')),map={};
+    links.forEach(function(a){var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&document.getElementById(id);if(el)map[id]=a;});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&map[e.target.id]){links.forEach(function(l){l.classList.remove('on')});map[e.target.id].classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){io.observe(document.getElementById(id));});
+  }
+  window.addEventListener('beforeprint',function(){[].forEach.call(document.querySelectorAll('details:not([open])'),function(d){d.setAttribute('open','');d.dataset.po='1';});});
+  window.addEventListener('afterprint',function(){[].forEach.call(document.querySelectorAll('details[data-po]'),function(d){d.removeAttribute('open');delete d.dataset.po;});});
+})();
+</script><!--/tpc-theme--><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body>
+</html>

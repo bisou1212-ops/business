@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>디스플레이 종합</title>
+
+
+<style>
+:root{
+  --ground:#EDF0EE; --surface:#F9FAF9; --sunk:#E2E7E4; --ink:#16201D; --muted:#5C6A65; --line:#CAD3CF;
+  --accent:#0B6770; --accent-soft:#D5E7E8; --tpc:#9A6200; --tpc-soft:#F5E9D2;
+  --P:#2F6FA8; --V:#7A4FA0; --M:#0B6770; --R:#A5502E;
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#A36A00; --gD:#9A4B2C; --gE:#7B7F7D;
+  --ok:#1F7A45; --bad:#B03A2E;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+    --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+    --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --ok:#5CC08A; --bad:#EE7B6E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+  --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+  --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+  --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+  --ok:#5CC08A; --bad:#EE7B6E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;margin:0;padding-inline:clamp(16px,3.5vw,40px);padding-block:28px 80px}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-0.02em}
+h2{font-size:24px;font-weight:700;letter-spacing:-0.01em}
+h3{font-size:17px;font-weight:600}
+h4{font-size:14px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:3px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b,strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+nav.toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+nav.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:24px 1fr;padding:3px 6px;border-radius:3px;line-height:1.45}
+nav.toc a span{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:1px}
+nav.toc a:hover{background:var(--sunk)}
+main{display:flex;flex-direction:column;gap:64px;min-width:0}
+header.top{display:flex;flex-direction:column;gap:14px}
+.lede{max-width:66ch;color:var(--muted)}
+.ladder{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.ladder div{padding:6px 12px;border:1px solid var(--line);margin-left:-1px;background:var(--surface);font-size:12.5px;display:flex;flex-direction:column;line-height:1.35}
+.ladder div:first-child{margin-left:0;border-radius:3px 0 0 3px}
+.ladder div:last-child{border-radius:0 3px 3px 0}
+.ladder b{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.goal div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:14px}
+.goal div b{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.notice{font-size:13px;color:var(--muted);border-left:2px solid var(--tpc);padding:2px 0 2px 12px;max-width:80ch}
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:20px}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.lv{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--muted)}
+.prose{max-width:70ch;display:flex;flex-direction:column;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.box h4{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.box.easy h4{color:var(--gA)}
+.box.tech h4{color:var(--accent)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc)}
+.box.sales h4{color:var(--tpc)}
+.box p,.box li{font-size:14.5px}
+.analogy{font-size:14.5px;padding:10px 14px;background:var(--sunk);border-radius:4px}
+.analogy b{color:var(--accent)}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+figcaption{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+figcaption .kind{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t-m{fill:var(--muted)}
+svg .t-a{fill:var(--accent)}
+svg .t-tpc{fill:var(--tpc)}
+svg .mono{font-family:var(--mono)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.photo{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:4px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:13.5px}
+.photo:hover{border-style:solid;border-color:var(--accent)}
+.photo .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.photo .s{font-size:12px;color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:500;color:var(--muted);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nw{white-space:nowrap}
+.g{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:var(--surface);line-height:18px;min-width:18px;text-align:center}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+.gA2{background:transparent;color:var(--gA);border:1px dashed var(--gA);line-height:16px}
+.chk{font-family:var(--mono);font-size:11px;color:var(--gC);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.est{font-family:var(--mono);font-size:11px;color:var(--V);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.src{font-size:12px;color:var(--muted)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:0;min-width:820px}
+.stage{display:flex;flex-direction:column;border-right:1px dashed var(--line);padding:0 8px}
+.stage:last-child{border-right:0}
+.stage .hd{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;border-radius:3px;background:var(--sunk);margin-bottom:10px;position:relative}
+.stage .hd::after{content:"";position:absolute;right:-17px;top:50%;width:0;height:0;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%);z-index:1}
+.stage:last-child .hd::after{display:none}
+.stage .hd b{font-size:15px}
+.stage .hd span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage.fab .hd{background:var(--accent);color:var(--surface)}
+.stage.fab .hd span{color:var(--accent-soft)}
+.stage.tp .hd{background:var(--tpc);color:var(--surface)}
+.stage.tp .hd span{color:var(--tpc-soft)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.steps li{margin:0;padding:4px 8px;border-left:2px solid var(--line)}
+.stage.fab .steps li{border-left-color:var(--accent)}
+.stage.tp .steps li{border-left-color:var(--tpc)}
+.meta{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+.meta div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.meta .tp{color:var(--tpc)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:13.5px}
+.term b{display:block;font-size:14.5px}
+.term .en{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.qlist li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;margin:0}
+.qlist li:last-child{border-bottom:0}
+.qlist li::before{content:counter(q,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.qlist li small{display:block;color:var(--muted);font-size:12.5px}
+.rp{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.say{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:14.5px}
+.say .who{font-size:12px;font-family:var(--mono);color:var(--muted);padding-top:3px}
+.say.tpc .who{color:var(--tpc)}
+.say .note{grid-column:2;font-size:12.5px;color:var(--accent);margin-top:-4px}
+.quiz{display:flex;flex-direction:column;gap:12px}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.qz .q{font-weight:600;font-size:14.5px}
+.qz .q i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:3px}
+.opts input{margin-top:5px;accent-color:var(--accent)}
+.opts label.right{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts label.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.exp{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.qbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:4px;padding:10px 14px}
+button.btn{font:inherit;font-size:14px;font-weight:600;background:var(--ink);color:var(--ground);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.score{font-family:var(--mono);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .inner{font-size:14px;display:flex;flex-direction:column;gap:6px}
+.test{display:flex;flex-direction:column;gap:14px}
+.tq{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tq .hd b{font-size:15px}
+.tq .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tq .scene{font-size:14px;background:var(--sunk);border-radius:3px;padding:10px 12px}
+.tq textarea{font:inherit;font-size:14px;width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);resize:vertical}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
+.grade div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--surface)}
+.grade b{font-family:var(--mono);display:block}
+.copyout{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border-radius:4px;padding:12px;max-height:260px;overflow:auto}
+.next{background:var(--ink);color:var(--ground);border-radius:4px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.next code{font-family:var(--mono);font-size:18px;font-weight:600}
+.next p{font-size:14px;opacity:.85;max-width:58ch}
+.sources{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.sources li{word-break:break-all}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:13.5px;border-radius:3px;padding:2px 4px}
+.bar-row:hover{background:var(--sunk)}
+.bar-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{height:14px;position:relative;background:var(--sunk);border-radius:0 4px 4px 0}
+.bar-row .fill{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.bar-row.cn .fill{background:var(--muted)}
+.bar-row .val{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chart h3{font-size:15px}.chart .sub{font-size:12px;color:var(--muted);margin-top:-6px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.era{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:0;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.era div{padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.era div b{font-size:15px}
+.era div span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.era .jp{background:var(--sunk)}
+.era .kr{background:var(--accent-soft)}
+.era .cn{background:var(--tpc-soft)}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-left:2px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:6px 0 10px 18px;margin:0;font-size:14px}
+.tl li::before{content:"";position:absolute;left:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.tl li.hot::before{background:var(--tpc);border-color:var(--tpc)}
+.tl li b.y{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-right:8px}
+.tl li .src{display:block}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.kpi small{font-size:11.5px;color:var(--muted)}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;max-height:none;display:none}
+  .goal,.pair,.grade,.trio{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .say{grid-template-columns:1fr;gap:0}
+  .say .note{grid-column:1}
+  .charts{grid-template-columns:1fr}.charts>*{min-width:0}
+  .bar-row{grid-template-columns:110px 1fr 52px}
+  .kpi{grid-template-columns:1fr 1fr}
+  .era{grid-template-columns:1fr}
+}
+</style>
+<!--tpc-font--><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><!--/tpc-font--></head>
+<body>
+<style>
+.st{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 6px;border-radius:2px;line-height:18px;white-space:nowrap}
+.s-ann{background:var(--sunk);color:var(--muted)}
+.s-ok{background:color-mix(in srgb,var(--P) 20%,var(--surface));color:var(--P)}
+.s-run{background:color-mix(in srgb,var(--gC) 22%,var(--surface));color:var(--gC)}
+.s-mp{background:color-mix(in srgb,var(--gA) 20%,var(--surface));color:var(--gA)}
+.why{font-size:14px;border-left:3px solid var(--accent);padding:4px 0 4px 14px;max-width:76ch;display:flex;flex-direction:column;gap:6px}
+.why b{color:var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.steps div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.steps b{font-size:14px}
+.steps i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.steps .vac{border-top:3px solid var(--gD)}
+.steps .atm{border-top:3px solid var(--gA)}
+.case{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.case h4{font-size:15px}
+.case ol{padding-left:20px;display:flex;flex-direction:column;gap:4px}
+@media (max-width:900px){.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}}
+</style>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="grp">START</div>
+  <a href="#one"><span></span>디스플레이 한 장 요약</a>
+  <div class="grp">25–28 · 30</div>
+  <a href="#s25"><span>25</span>누가 어떻게 결정하나</a>
+  <a href="#s27"><span>27</span>현장 문제와 원인</a>
+  <a href="#s28"><span>28</span>생각 연습 2</a>
+  <a href="#s30"><span>30</span>담당 지역 전략</a>
+  <div class="grp">종합</div>
+  <a href="#cmp"><span></span>반도체와 비교</a>
+  <a href="#verdict"><span></span>TPC 판정 최종표</a>
+  <a href="#sum"><span></span>핵심 정리 20</a>
+  <a href="#terms"><span></span>용어</a>
+  <a href="#check"><span></span>종합 점검 15</a>
+  <a href="#more"><span></span>더 알아볼 것</a>
+  <a href="#src"><span></span>출처</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>디스플레이 종합 — 현장 문제 · 담당 지역 전략 · 전체 정리</h1>
+  <p class="lede">D0–D6에서 쌓은 공정·장비·부품·회사 지식을 <b>하나의 판단 체계</b>로 묶습니다. 부품을 누가 고르는지, 장비에서 무엇이 왜 고장 나는지, 담당 지역 안에서 언제 무엇을 할지를 정리하고, 디스플레이 과정 전체를 15문항으로 점검합니다.</p>
+  <dl class="tblock" aria-label="모듈 정보"><div class="code"><dt>모듈</dt><dd>D7<small>8 / 8</small></dd></div><div><dt>과정</dt><dd>STEP 2 · 디스플레이</dd></div><div><dt>교육체계</dt><dd>25 영업 포인트 · 27 현장 문제 · 28 사례 · 30 전략 + 종합</dd></div><div><dt>학습</dt><dd>약 3h</dd></div><div><dt>기준일</dt><dd>2026-12-11</dd></div><div><dt>담당 지역</dt><dd>수원·오산·화성·평택·천안·대전·청주·아산</dd></div></dl>
+  <p class="notice">읽는 법: 회사·일정은 보도·공시 기준이며 날짜를 붙였습니다. 현장 문제 표는 <b>일반 원리</b>(공압·진공·정전기)와 보도 사례를 묶은 것이라, 실제 장비의 원인은 <span class="chk">현장 확인</span>이 필요합니다. 생각 연습의 회사·수치는 가상입니다.</p>
+</header>
+
+<section id="one">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>디스플레이 한 장 요약 — 공정 · 환경 · TPC 위치</h2></div>
+  <div class="steps">
+    <div class="vac"><i>① FAB · 진공/클린</i><b>TFT 백플레인</b>세정–증착–포토–식각–박리를 층마다 반복. ELA로 LTPS 결정화.<span><span class="g gA2">A 후보</span> 장비 입출구 반송·리프트·스토퍼</span></div>
+    <div class="vac"><i>② FAB · 고진공</i><b>EL 증착</b>유기물을 FMM으로 증발 증착. 클러스터 + 진공 로봇.<span><span class="g gD">D</span> 챔버 내부 · <span class="g gA2">A 후보</span> 대기측 반송</span></div>
+    <div class="vac"><i>③ FAB · 진공</i><b>봉지(TFE)</b>무기–유기–무기 박막으로 수분 차단.<span><span class="g gD">D</span> 챔버 내부 · <span class="g gC">C</span> 챔버 주변 고진공 부품</span></div>
+    <div class="atm"><i>④ 대기압</i><b>셀</b>LLO로 유리에서 PI 분리, 레이저 셀 커팅.<span><span class="g gB">B</span> 분리·반전 기구 · <span class="g gC">C</span> 필름 흡착</span></div>
+    <div class="atm"><i>⑤ 대기압 · 주로 베트남</i><b>모듈</b>편광·라미·COF 본딩·점등 검사.<span><span class="g gB">B</span> 가압·레귤레이터 · <span class="g gA">A</span> 리니어모터 실적</span></div>
+  </div>
+  <div class="why">
+    <p><b>왜 이 그림 하나로 충분한가</b> — TPC 제안 가능성은 공정 이름보다 <b>그 부품이 어떤 환경에 놓이는가</b>로 결정됩니다. 진공 챔버 안은 전용 진공 부품의 영역이라 낮고(D), 같은 장비라도 대기 쪽 반송·리프트는 범용 공압의 영역이라 높습니다(A 후보). 대기압 공정인 셀·모듈은 가압·흡착·정전기 같은 조건이 붙어 B~C가 됩니다.</p>
+    <p>그리고 <b>장소</b>가 하나 더 붙습니다. FAB 공정(①–③)은 아산에, 모듈 후공정(⑤)은 주로 베트남에 있습니다. 그래서 국내 영업은 “아산 FAB의 설비·장비”와 “베트남으로 나가는 모듈 장비를 만드는 국내 Maker” 두 갈래가 됩니다 (D6, 지디넷 2026-08-18).</p>
+  </div>
+</section>
+
+<section id="s25">
+  <div class="sh"><div class="row"><span class="num">교육체계 25</span></div><h2>누가, 어떤 이유로 부품을 고르나</h2>
+  <p class="muted" style="max-width:74ch">같은 실린더라도 누가 고르는지에 따라 결정 기준과 시점이 완전히 다릅니다. 디스플레이 생태계의 결정자는 네 층입니다.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>결정자</th><th>담당 지역 예</th><th>왜 그렇게 고르나</th><th>중요하게 보는 것</th><th>TPC가 내밀 근거</th><th>시점</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>① 패널사 설비·보전팀</b></td><td>SDC 아산캠퍼스</td><td>양산 라인은 바꾸면 수율 위험 → <b>변경 통제</b>가 엄격. 같은 품번 교체가 기본</td><td>호환(치수·배관), 납기, 고장 이력</td><td>대기측 반송·리프트·스토퍼의 치수 호환 비교표, 재고·납기</td><td>상시 (PM·고장)</td></tr>
+      <tr><td class="nw"><b>② 대형 장비 Maker</b></td><td>에스에프에이(아산), AP시스템(화성) 외 필옵틱스·케이씨텍·로체시스템즈 등</td><td>신규 장비 BOM을 <b>설계 단계</b>에서 확정. 패널사 지정 브랜드가 있으면 따름</td><td>패널사 승인 여부, 사양 문서, 장비 수량 대응</td><td>시리즈·사양 자료, 샘플, 기존 디스플레이 실적</td><td>발주 전 사양 협의 — A7은 2027년 전망 (딜사이트 2026-10-06)</td></tr>
+      <tr><td class="nw"><b>③ 모듈·검사 장비 Maker</b></td><td>파인텍(천안) 외 영우디에스피·HB솔루션 등</td><td>SDC 베트남 등 <b>해외 모듈 라인</b>에 반복 수주 → 같은 설계를 여러 대 복제</td><td>원가, 반복 공급 안정성, 해외 A/S</td><td>TPC 리니어모터 모바일 디스플레이 장비 공급 실적(베트남 수출)</td><td>수주 공시 직후 (D6)</td></tr>
+      <tr><td class="nw"><b>④ 지역 자동화·하위 유닛 업체</b></td><td>아산·천안 자동화 업체 15곳(2024 충남 리스트)</td><td>대형 Maker의 유닛·전용기를 제작. <b>설계자가 곧 결정권자</b>인 경우가 많음 <span class="est">추정</span></td><td>설계 편의(CAD·선정 지원), 납기, 가격</td><td>CAD·선정 계산 지원, 빠른 샘플</td><td>상시 — 프로젝트 단위</td></tr>
+    </tbody></table></div>
+  <div class="why">
+    <p><b>왜 ④층이 중요한가</b> — ②의 대형 Maker는 패널사 승인 브랜드를 쓰는 경향이 강해 진입 장벽이 높습니다. 반면 그 Maker가 외주로 맡기는 반송 유닛·지그·전용기는 ④층의 설계자가 부품을 고릅니다. 디스플레이 장비 한 대에 들어가는 공압 부품의 상당수가 이런 하위 유닛(반송·리프트·스토퍼)에 있다는 점에서, ④층은 수량이 나오는 곳입니다 <span class="est">추정</span> (D4 E2 반송 유닛 분석).</p>
+    <p><b>①과 ②는 순서가 있다</b> — 신규 라인에서 ②가 고른 부품은 양산 후 ①의 교체 품번이 됩니다. 신규 스펙인 한 번이 이후 수년의 MRO로 이어지는 구조라, A7처럼 <b>새 라인이 설계되는 시기</b>가 가장 큰 기회입니다.</p>
+  </div>
+  <p class="src">담당 지역 업체 소재지: THE VC(AP시스템), 아이팩토리허브 충남 자동화설비 제작공장 리스트(2024-05-18), D6. 모듈 장비 수주: 파이낸셜뉴스 2026-08-10. TPC 리니어모터: 아시아경제·이데일리 2026-09-02.</p>
+</section>
+<section id="s27">
+  <div class="sh"><div class="row"><span class="num">교육체계 27</span></div><h2>현장에서 자주 생기는 문제 — 증상에서 부품까지</h2>
+  <p class="muted" style="max-width:74ch">디스플레이 장비의 대기압 구간에서 공압·진공·정전기와 관련해 생기는 대표 증상입니다. 원인을 <b>공기 → 밸브 → 배관 → 액추에이터 → 부하·환경</b> 순서로 좁히는 방법은 반도체 M10과 같습니다.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>증상</th><th>원인 후보 (왜 생기나)</th><th>확인 방법</th><th>관련 부품</th><th>TPC</th></tr></thead>
+    <tbody>
+      <tr><td><b>대형 원장 흡착 알람·흡착 지연</b></td><td>패드 마모·경화로 누설, 배관이 길어 진공이 늦게 섬, 이젝터 흡입 유량 부족</td><td>패드 근처와 진공원의 진공도 2점 비교. 차이가 크면 그 사이 구간 문제. 응답 시간 ≈ 배관 용적 ÷ 흡입 유량</td><td>진공 패드·피팅·이젝터·진공 스위치</td><td><span class="g gB">B</span></td></tr>
+      <tr><td><b>흡착 자국·얼룩</b></td><td>패드 재질 성분이 표면에 옮겨 붙음, 필요 이상 강한 흡착</td><td>자국 위치가 패드 배열과 같은지, 패드 재질·흡착 압력 확인</td><td>저전사 패드, 비접촉(베르누이·초음파) 패드</td><td><span class="g gC">C</span></td></tr>
+      <tr><td><b>보호필름 박리 후 정전기 불량</b></td><td>필름이 떨어질 때 전하가 분리되는 <b>박리대전</b>. 정전기는 TFT 손상·파티클 부착으로 이어짐</td><td>박리 직후 표면 전위 측정, 이오나이저 위치·제전 시간 확인</td><td>이오나이저(바·블로워)</td><td><span class="g gC">C</span></td></tr>
+      <tr><td><b>원장 처짐·모서리 파손</b></td><td>리프트핀 높이·속도가 서로 달라 한쪽이 먼저 닿음, 하강 끝 충격, 지지 간격이 넓음</td><td>핀별 상승 타이밍·높이 편차, 실린더 속도·쿠션 설정</td><td>리프트 실린더(쿠션·가이드), 스피드 컨트롤러</td><td><span class="g gA2">A 후보</span></td></tr>
+      <tr><td><b>컨베이어 정지 시 기판 밀림·튕김</b></td><td>스토퍼가 충격을 다 흡수하지 못함, 반송 속도 증가</td><td>정지 위치 편차, 스토퍼 종류(쿠션 유무)</td><td>스토퍼 실린더(에어쿠션형 NGQ 등)</td><td><span class="g gA2">A 후보</span></td></tr>
+      <tr><td><b>파티클 증가</b></td><td>실린더 로드 마찰·배기에서 발진, 배기가 클린 공간으로 바로 나감</td><td>파티클 카운터로 부품 주변 측정, 배기 처리 방식</td><td>클린 사양 실린더, 집중 배기 배관</td><td><span class="g gC">C</span></td></tr>
+      <tr><td><b>본딩·라미 가압력 편차</b></td><td>레귤레이터 압력 헌팅, 1차 공급압 변동, 실린더 마찰 변화</td><td>압력 로깅(공급압·2차압 동시), 마찰이 작은 실린더 여부</td><td>정밀 레귤레이터·전공 레귤레이터(EPR), 저마찰 실린더</td><td><span class="g gB">B</span></td></tr>
+      <tr><td><b>실린더 속도 저하·스틱슬립</b></td><td>압축공기 수분·오일, 그리스 소실, 필터 막힘</td><td>FRL 드레인·필터 차압, 공기 품질(ISO 8573-1)</td><td>FRL(필터·레귤레이터)</td><td><span class="g gB">B</span></td></tr>
+    </tbody></table></div>
+  <div class="pair">
+    <div class="box tech"><h4>보도로 확인된 대형 원장 문제</h4><p>SDC A6 8.6세대 라인은 2025년 말까지 <b>정전척(ESC)</b> 탈·부착 문제를 겪었고 유리 원장 파손 사례가 있었다는 보도가 있습니다. 헬륨 압력·정전력·온도 균일성을 조정해 수율이 70%대로 올라왔다고 합니다. SDC는 일정 차질설을 부인했습니다 (딜사이트 2026-03-25).</p><p class="src">ESC는 진공 챔버 안에서 정전기로 기판을 잡는 장치 — TPC 영역 아님(<span class="g gE">E</span>). 다만 <b>원장이 커질수록 처짐·파손 관리가 어려워진다</b>는 점은 대기측 리프트·흡착에도 그대로 적용됩니다.</p></div>
+    <div class="box tech"><h4>왜 원장이 커지면 어려워지나</h4><p>8.6세대 원장은 2290×2620mm로 6세대(1500×1850mm)의 약 2.2배 면적입니다 (딜사이트 2026-03-25). 정전척 연구에서도 기판이 클수록 처짐과 척킹력 편차가 커지는 경향이 나왔습니다 (김성빈·민동균, 2024). 같은 원리로 대기측에서도 지지점 사이 처짐, 리프트핀 동기, 흡착 패드 배열이 더 까다로워집니다 <span class="est">추정</span>.</p></div>
+  </div>
+  <div class="why">
+    <p><b>정리하면</b> — 디스플레이 현장 문제는 대부분 <b>크고 얇고 깨지기 쉬운 유리</b>와 <b>정전기·파티클을 싫어하는 표면</b>에서 나옵니다. 그래서 같은 실린더라도 반도체보다 “부드럽게 멈추기(쿠션)”, “동시에 움직이기(동기)”, “자국·전하 남기지 않기”가 더 중요한 선정 기준이 됩니다.</p>
+  </div>
+  <p class="src">원리: Fluid Power Journal 진공 문제해결, SMC 진공 흡착 자료(반도체 M10), 박리대전 Kim 외(2014, D5) · 사례: 딜사이트 2026-03-25 · 기판 크기·처짐: 김성빈·민동균, 반도체디스플레이기술학회지 23(2), 2024</p>
+</section>
+
+<section id="s28">
+  <div class="sh"><div class="row"><span class="num">교육체계 28</span></div><h2>생각 연습 2 — 정보를 판단으로 바꾸기</h2>
+  <p class="muted" style="max-width:74ch">가상 상황입니다. 답을 보기 전에 스스로 순서를 세워 보세요.</p></div>
+  <div class="pair">
+    <div class="case">
+      <h4>연습 1 · 모듈 본딩 장비의 가압력 편차 (가상)</h4>
+      <p>천안의 한 장비사가 “베트남으로 보낸 COF 본딩 장비에서 압착 불량이 간헐적으로 난다”고 합니다.</p>
+      <details><summary>생각 순서 보기</summary><ol>
+        <li><b>공기</b> — 현지 공장 공급압이 흔들리는지(공급압·2차압 동시 기록).</li>
+        <li><b>밸브·레귤레이터</b> — 수동 레귤레이터라면 1차압 변동이 그대로 전달됨 → 정밀·전공 레귤레이터 검토(<span class="g gB">B</span>).</li>
+        <li><b>액추에이터</b> — 실린더 마찰이 온도에 따라 변하는지, 저마찰 사양인지.</li>
+        <li><b>부하</b> — 본딩 헤드 하중 제어부 자체는 장비사 핵심(<span class="g gE">E</span>)이라 손대지 않음.</li>
+        <li><b>제안 범위</b> — “레귤레이터 + 가압 실린더 묶음” 평가를 장비 1대로 작게 시작.</li>
+      </ol></details>
+    </div>
+    <div class="case">
+      <h4>연습 2 · A7 뉴스를 받았을 때</h4>
+      <p>“삼성디스플레이 A7, 2027년 장비 사양 협의·발주, 2028년 7월경 장비 반입 전망” (딜사이트 2026-10-06).</p>
+      <details><summary>생각 순서 보기</summary><ol>
+        <li><b>상태 구분</b> — 골조 승인 <span class="st s-ok">승인</span>, 장비 일정은 <span class="st s-ann">전망</span>. 확정이 아님.</li>
+        <li><b>용도 확인</b> — 폴더블 1순위(사장 발언 2026-08-19) vs IT 노트북 유력(2026-10-06) — 보도가 엇갈림. 용도에 따라 장비 구성이 달라짐.</li>
+        <li><b>누가 먼저 움직이나</b> — 사양 협의는 ②대형 Maker → ④하위 유닛 업체 순서로 내려옴 <span class="est">추정</span>.</li>
+        <li><b>지금 할 일</b> — 2027년 이전에 ②·④ 업체에서 반송·리프트·스토퍼를 A 후보 → A로 올려 둠(사양·호환 비교표).</li>
+      </ol></details>
+    </div>
+  </div>
+</section>
+
+<section id="s30">
+  <div class="sh"><div class="row"><span class="num">교육체계 30</span></div><h2>담당 지역 전략 — 언제, 어디서, 무엇을</h2></div>
+  <h3>A7 타임라인 (상태 구분)</h3>
+  <div class="tw"><table>
+    <thead><tr><th>시점</th><th>내용</th><th>상태</th><th>출처</th></tr></thead>
+    <tbody>
+      <tr><td class="nw mono">2026-07-02</td><td>삼성 충청 140조 중 SDC 67조 아산 투자 발표 (보도상 2040년까지)</td><td><span class="st s-ann">발표</span></td><td>삼성 뉴스룸 · 파이낸셜 2026-08-21</td></tr>
+      <tr><td class="nw mono">2026-07</td><td>A6 8.6세대 IT OLED 본격 가동</td><td><span class="st s-mp">양산</span></td><td>파이낸셜 2026-08-21</td></tr>
+      <tr><td class="nw mono">2026-08-07</td><td>A7 골조 공사 투심위 승인 — 2021년 중단 후 약 5년 만</td><td><span class="st s-ok">승인</span></td><td>지디넷 2026-08-18 · 딜사이트 2026-08-19</td></tr>
+      <tr><td class="nw mono">2026-09-01</td><td>충남도·아산시·한전·수공·SDC MOU — 아산디스플레이시티2 일반산단 99,141㎡ 신규 라인</td><td><span class="st s-ok">협약</span></td><td>서울신문 2026-09-02</td></tr>
+      <tr><td class="nw mono">2027</td><td>건설 착수, 장비업체와 사양 협의·발주</td><td><span class="st s-ann">전망</span></td><td>딜사이트 2026-08-19 · 10-06</td></tr>
+      <tr><td class="nw mono">2028 상반기</td><td>준공 목표 (2028년 초 완공 목표 보도도 있음)</td><td><span class="st s-ann">전망</span></td><td>딜사이트 · 파이낸셜</td></tr>
+      <tr><td class="nw mono">2028-07경</td><td>생산 장비 반입</td><td><span class="st s-ann">전망</span></td><td>딜사이트 2026-10-06</td></tr>
+    </tbody></table></div>
+  <p class="src">A7 착공 시점은 같은 매체 안에서도 표기가 엇갈립니다(본문 “내년 2월” vs 요약문 “2025년 2월”) <span class="chk">확인 필요</span>. 용도는 폴더블(사장 발언)과 IT 노트북(딜사이트 2026-10-06 전망)이 엇갈립니다.</p>
+
+  <h3>담당 지역 8곳 × 디스플레이</h3>
+  <div class="tw"><table>
+    <thead><tr><th>지역</th><th>디스플레이 관련 (확인분)</th><th>이 지역에서 할 일</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>아산</b></td><td>SDC 아산캠퍼스(A2–A6, A7 건설), 에스에프에이, 에프엔에스테크, 자동화 업체 8곳</td><td>① 설비팀 MRO 호환 비교 ② A7 대비 Maker 스펙인 ④ 하위 유닛 업체 발굴</td></tr>
+      <tr><td class="nw"><b>천안</b></td><td>파인텍 천안 제1사업장, 서북구 자동화 업체 6곳</td><td>③ 모듈 장비(베트남 수출) — 리니어모터 실적 연결, ④ 업체 발굴</td></tr>
+      <tr><td class="nw"><b>화성</b></td><td>AP시스템 본사(동탄) — ELA·LLO 레이저 장비</td><td>② 레이저 장비의 반송·리프트·기판 핸들링 부위 확인</td></tr>
+      <tr><td class="nw"><b>수원·오산·평택·대전·청주</b></td><td>디스플레이 장비 관련처 <span class="chk">미확인</span> (반도체 사업장은 M9)</td><td>반도체 과정에서 관리. 디스플레이와 겹치는 장비사가 있는지 방문 시 확인</td></tr>
+    </tbody></table></div>
+  <div class="why">
+    <p><b>우선순위와 그 이유</b></p>
+    <p>1) <b>아산·천안 하위 유닛 업체(④)</b> — 지금 바로 수량을 만들 수 있는 층. 이미 제안서를 만든 업체(에스에프에이·SFA넥셀·제니스이엔지·에프엔에스테크·영우디에스피 등, 2026-11-25 제안서)와 이어서 관리.</p>
+    <p>2) <b>대형 Maker(②) — A7 대비</b> — 2027년 사양 협의 전망까지 약 1년. 그 전에 반송·리프트·스토퍼를 <b>A 후보 → A</b>로 올려 둬야 사양 협의 테이블에 올라갈 수 있음.</p>
+    <p>3) <b>모듈 장비사(③)</b> — 해외 모듈 라인 반복 수주 구조. 리니어모터 공급 실적이 이미 있는 영역이라 진입 근거가 가장 명확함.</p>
+    <p>4) <b>SDC 설비팀(①)</b> — 변경 통제가 강해 시간이 걸림. 호환 비교표와 납기 대응으로 신뢰를 쌓는 장기 과제.</p>
+  </div>
+</section>
+
+<section id="cmp">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>반도체와 비교하면 — 무엇이 같고 무엇이 다른가</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>반도체</th><th>디스플레이</th><th>TPC 관점의 의미</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>기판</b></td><td>300mm 웨이퍼(원판)</td><td>2290×2620mm 유리 원장(8.6세대)</td><td>디스플레이는 대형·얇은 기판 → 리프트 동기·쿠션·다점 흡착</td></tr>
+      <tr><td class="nw"><b>반송 단위</b></td><td>FOUP 25매</td><td>카세트·컨베이어·로봇 — 원장 단위</td><td>컨베이어 스토퍼·리프트 수량이 많음 <span class="est">추정</span></td></tr>
+      <tr><td class="nw"><b>FAB 공정</b></td><td>8대 공정, 층마다 반복</td><td>TFT가 반도체 전공정과 같은 원리</td><td>챔버 내부는 둘 다 D~E, 대기측은 둘 다 기회</td></tr>
+      <tr><td class="nw"><b>후공정 위치</b></td><td>국내(온양·천안·청주 등) 비중 큼</td><td>모듈은 주로 베트남</td><td>디스플레이 후공정은 “장비 수출”로 접근</td></tr>
+      <tr><td class="nw"><b>장비 국산화</b></td><td>전공정 핵심은 해외 Maker 비중 큼</td><td>국내 Maker가 공정별로 다수(셀커팅·식각·세정·물류·레이저)</td><td>국내 Maker 경유 스펙인 경로가 더 넓음</td></tr>
+      <tr><td class="nw"><b>투자 사이클</b></td><td>메모리 가격 사이클</td><td>세트 고객(애플 등) 채택 → 패널사 투자</td><td>세트 고객 발표가 장비 발주의 선행 신호</td></tr>
+      <tr><td class="nw"><b>특유의 조건</b></td><td>파티클·아웃개싱·온도</td><td>정전기(박리대전)·흡착 자국·처짐</td><td>이오나이저·비접촉 패드·쿠션 실린더가 대화 주제</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="verdict">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>TPC 판정 최종표 — 디스플레이 과정 결론</h2>
+  <p class="muted" style="max-width:74ch">TPC 공식 사이트(FPD 분류 50개 제품) 확인 후 D5에서 정정한 판정을 하나로 모았습니다. A 승격은 4관문(① 존재 ② 사양 ③ 호환 ④ 승인)을 모두 통과해야 합니다.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>등급</th><th>부위·제품</th><th>근거 · 남은 관문</th></tr></thead>
+    <tbody>
+      <tr><td><span class="g gA">A</span></td><td>리니어모터 — 모바일 디스플레이 제조장비</td><td>약 50억 원 규모 공급 보도 2건(아시아경제·이데일리 2026-09-02). 고객사 비공개</td></tr>
+      <tr><td><span class="g gA2">A 후보</span></td><td>스토퍼 NST2·AST·ASTH·NSU·NSL, 에어쿠션 NGQ, 가이드 실린더 TGQ·NLCD·NLGD — 반송·리프트·스토퍼 부위</td><td>① 통과(공식 사이트 FPD 분류). ② 사양 수치(카탈로그) ③ 경쟁품 치수 호환 ④ 고객 승인 남음</td></tr>
+      <tr><td><span class="g gB">B</span></td><td>진공 패드·피팅, 정밀·전공 레귤레이터 EPR, FRL, 모듈 본딩·라미 가압, 검사기 반송</td><td>제품군 있음. 부위별 사양 조건(유량·정밀도) 확인 필요</td></tr>
+      <tr><td><span class="g gC">C</span></td><td>이오나이저(4종, (주)선재 제조), 비접촉 패드 COP/COPS, TAN/PLA, 리니어 스테이지, NFHC2/NFHLD2, 고진공 부품 TCGV·HV·TS·TH(챔버 주변), LLO 직후 필름 흡착</td><td>제품은 있으나 제전 성능·클린도·진공도 등 데이터 비교가 먼저</td></tr>
+      <tr><td><span class="g gD">D</span></td><td>증착·봉지 챔버 내부 구동</td><td>전용 진공 부품 영역</td></tr>
+      <tr><td><span class="g gE">E</span></td><td>진공 로봇, 정전척(ESC), 본딩 헤드 하중 제어, 비전 카메라</td><td>TPC 제품군 아님 또는 장비사 핵심부</td></tr>
+    </tbody></table></div>
+  <p class="src">근거: TPC로보틱스 공식 사이트 FPD(LCD_OLED) 분류 cate=632 (사용자 PC 브라우저로 열람, 2026-12-11) · D4·D5 판정 · 수치 사양은 카탈로그 추출 전 <span class="chk">확인 필요</span></p>
+</section>
+<section id="sum">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>디스플레이 과정 핵심 정리 20</h2></div>
+  <ol class="qlist">
+    <li>디스플레이 가치사슬: 소재·부품 → 장비 Maker → 패널사 → 세트 → 소비자. TPC는 장비 Maker 단계에서 들어간다. (D1)</li>
+    <li>2026 상반기 한국은 OLED 매출 68.3%, 출하 50.1% — 점유율은 기준(매출·출하·제품)을 붙여 말한다. (D1)</li>
+    <li>세트 고객이 결정 → 패널사 투자 → 장비 설계. 양산 뉴스가 나오면 신규 장비 영업은 이미 늦다. (D1)</li>
+    <li>층 하나가 공정 하나이고 장비 한 무리다. LCD·리지드 OLED·플렉시블 OLED의 층 구조가 다르다. (D2)</li>
+    <li>플렉시블 OLED는 LLO 전에는 유리 원장, 후에는 필름을 옮긴다 — 흡착 방식이 바뀐다. (D2)</li>
+    <li>OLED 5대 공정: TFT → EL 증착 → 봉지 → 셀 → 모듈. 증착·봉지는 OLED만의 공정이다. (D3)</li>
+    <li>TFT는 반도체 전공정과 같은 원리로 층마다 반복 — 반복할 때마다 장비 입출구 반송이 생긴다. (D3)</li>
+    <li>증착·봉지는 진공 챔버 안(D), 셀·모듈은 대기압(B~C) — 환경이 영업 범위를 정한다. (D3)</li>
+    <li>SDC 증착기는 캐논토키, BOE는 선익시스템 — 같은 공정, 다른 Maker. (D4·D6)</li>
+    <li>기판 반송·리프트 유닛은 모든 장비 입출구에 반복돼 수량이 가장 큰 부위다(A 후보). (D4)</li>
+    <li>TPC FPD 분류에는 스토퍼·에어쿠션·가이드 실린더·진공 패드·이오나이저·비접촉 패드가 있다. (D5)</li>
+    <li>A는 리니어모터 하나 — 모바일 디스플레이 장비 약 50억 원 공급 보도. (D5)</li>
+    <li>SDC A6 공정별 국내사: 필옵틱스(셀커팅·LLO), 아이씨디(건식식각), 케이씨텍(세정·현상·박리), 힘스(마스크), 로체시스템즈(물류), AP시스템(레이저). (D6)</li>
+    <li>SDC 모듈 후공정은 주로 베트남 — 국내 모듈 장비사가 장비를 만들어 보낸다. (D6)</li>
+    <li>A6는 협약(2023-04)에서 양산(2026-07)까지 약 3년. (D6)</li>
+    <li>A7은 2026-08 골조 승인, 2027 사양 협의·발주 전망, 2028-07경 장비 반입 전망. 용도 보도는 엇갈린다. (D7)</li>
+    <li>부품 결정자는 네 층: 패널사 설비팀 · 대형 Maker · 모듈 장비사 · 지역 하위 유닛 업체. (D7)</li>
+    <li>현장 문제의 뿌리: 크고 얇고 깨지기 쉬운 유리 + 정전기·파티클을 싫어하는 표면. (D7)</li>
+    <li>담당 지역 안에 패널 Fab(아산)–장비 협력사(아산·천안)–장비 본사(화성)가 모두 있다. (D6·D7)</li>
+    <li>확인한 것과 확인하지 않은 것을 구분해 말하는 것이 기술영업의 신뢰다. (전체)</li>
+  </ol>
+</section>
+
+<section id="terms">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>용어 12 — 이번 모듈</h2></div>
+  <div class="cards">
+    <div class="term"><b>변경 통제</b><span class="en">CHANGE CONTROL</span><br>양산 라인 부품 변경 시 승인 절차.</div>
+    <div class="term"><b>스펙인</b><span class="en">SPEC-IN</span><br>장비 설계 BOM에 부품이 채택되는 것.</div>
+    <div class="term"><b>박리대전</b><span class="en">PEELING ELECTRIFICATION</span><br>필름이 떨어질 때 생기는 정전기.</div>
+    <div class="term"><b>제전</b><span class="en">NEUTRALIZATION</span><br>이오나이저로 표면 전하를 없애는 것.</div>
+    <div class="term"><b>흡착 자국</b><span class="en">PAD MARK</span><br>패드 성분 전사·과흡착으로 남는 얼룩.</div>
+    <div class="term"><b>비접촉 패드</b><span class="en">NON-CONTACT PAD</span><br>공기 흐름으로 띄워 잡는 패드(베르누이 등).</div>
+    <div class="term"><b>에어쿠션</b><span class="en">AIR CUSHION</span><br>행정 끝에서 공기로 충격을 줄이는 기능.</div>
+    <div class="term"><b>정전척</b><span class="en">ESC</span><br>챔버 안에서 정전기로 기판을 잡는 장치.</div>
+    <div class="term"><b>처짐</b><span class="en">SAG</span><br>지지점 사이에서 기판이 아래로 휘는 것.</div>
+    <div class="term"><b>2점 진공 비교</b><span class="en">2-POINT CHECK</span><br>패드 근처와 진공원 진공도를 비교.</div>
+    <div class="term"><b>전공 레귤레이터</b><span class="en">E/P REGULATOR</span><br>전기 신호로 출력 압력을 정밀 제어.</div>
+    <div class="term"><b>4관문</b><span class="en">A PROMOTION</span><br>존재·사양·호환·승인 — A 승격 조건.</div>
+  </div>
+</section>
+
+<section id="check">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>디스플레이 종합 점검 15</h2>
+  <p class="muted">D0–D7 전체에서 출제했습니다. 12개 이상이면 2차전지로 넘어가도 좋습니다.</p></div>
+  <div class="quiz" id="quizBox"></div>
+  <div class="qbar"><span class="score" id="score">0 / 15 답함</span><span style="display:flex;gap:8px"><button class="btn" id="grade">채점</button><button class="btn ghost" id="reset">다시</button></span></div>
+</section>
+
+<section id="more">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>더 알아볼 것 — 디스플레이 과정 미확인 통합</h2></div>
+  <ul class="prose">
+    <li><b>투자</b> — SDC 67조 공식 기간·항목, A7 착공일(표기 상충)·용도(폴더블 vs IT)·장비 발주 실제 시점, LGD 3조 라인</li>
+    <li><b>회사</b> — 에프엔에스테크 A6 공정, 나인테크 계약 설치처(보도 상충), 라미네이터 국내 Maker, LG전자 장비 조직, 충남 리스트 업체 실제 품목, 수원·오산·평택·대전·청주의 디스플레이 관련처</li>
+    <li><b>기술</b> — 백플레인별 마스크 수, TFE 유기막 양산 방식, 증착 조건 1차 출처, LLO 파장, ELA 환경, 본딩 방식, 8.6세대 원장 크기 보도 차이·두께</li>
+    <li><b>시장</b> — MacBook Pro OLED SDC 단독·아이폰 패널 배분(보도 기준), 차량용 OLED 점유율 집계기관, 카운터포인트 감소율 불일치</li>
+    <li><b>TPC</b> — FPD 분류 제품의 수치 사양(카탈로그), 경쟁사 채택 시리즈(현장 명판), 리니어모터 공급 고객사</li>
+  </ul>
+</section>
+
+<div class="next">
+  <div><div class="eyebrow" style="color:var(--accent-soft)">다음 모듈 · STEP 3 2차전지 · B0</div><p>2차전지 산업 지도: 전극 → 조립 → 화성 → 모듈·팩의 흐름, R2R 연속 공정, 공압·진공 공통기술을 과정 안에 넣어 진행합니다(압축 8모듈).</p></div>
+  <code>B0</code>
+</div>
+
+<section id="src">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>출처</h2></div>
+  <ol class="sources">
+    <li>딜사이트, 삼성디스플레이 8.6G OLED 유리 원장 파손에도 수율 70%대, 2026-03-25 — <a href="https://dealsite.co.kr/articles/158780" target="_blank" rel="noopener">https://dealsite.co.kr/articles/158780</a></li>
+    <li>딜사이트, 이청 "2단지 A7 활용 방향, 폴더블 OLED가 1순위", 2026-08-19 — <a href="https://dealsite.co.kr/articles/167467" target="_blank" rel="noopener">https://dealsite.co.kr/articles/167467</a></li>
+    <li>딜사이트, 삼성디스플레이 신규 아산 2단지 노트북용 OLED 생산 유력, 2026-10-06 — <a href="https://dealsite.co.kr/articles/170098" target="_blank" rel="noopener">https://dealsite.co.kr/articles/170098</a></li>
+    <li>파이낸셜뉴스, 삼성 충청권 140조 중 67조는 삼성디스플레이, 2026-08-21 — <a href="https://www.fnnews.com/news/202608211334352516" target="_blank" rel="noopener">https://www.fnnews.com/news/202608211334352516</a></li>
+    <li>서울신문, 이번엔 삼성D 충남 67조 투자 발판, 2026-09-02 — <a href="https://m.go.seoul.co.kr/news/2026/09/02/20260902019008" target="_blank" rel="noopener">https://m.go.seoul.co.kr/news/2026/09/02/20260902019008</a></li>
+    <li>지디넷코리아, 삼성디스플레이 A7 공사 재개, 2026-08-18 — <a href="https://zdnet.co.kr/view/?no=20260818151259" target="_blank" rel="noopener">https://zdnet.co.kr/view/?no=20260818151259</a></li>
+    <li>삼성 뉴스룸, 삼성 충청에 140조원 투자 계획, 2026-07-02</li>
+    <li>김성빈·민동균, 증착용 정전척의 기판 크기에 따른 척킹력 및 기판 변형 특성 연구, 반도체디스플레이기술학회지 23(2), 2024 — <a href="https://koreascience.kr/article/JAKO202420543206623.pdf" target="_blank" rel="noopener">https://koreascience.kr/article/JAKO202420543206623.pdf</a></li>
+    <li>파이낸셜뉴스, K디스플레이 장비 훈풍, 2026-08-10 — <a href="https://www.fnnews.com/news/202608101813394087" target="_blank" rel="noopener">https://www.fnnews.com/news/202608101813394087</a></li>
+    <li>파이낸셜뉴스, SDC 8.6세대 장비 수주 기업, 2023-06-20 — <a href="https://www.fnnews.com/news/202306191055324188" target="_blank" rel="noopener">https://www.fnnews.com/news/202306191055324188</a></li>
+    <li>아시아경제, TPC로보틱스 액추에이터·리니어모터, 2026-09-02 — <a href="https://view.asiae.co.kr/en/article/2026090209250245273" target="_blank" rel="noopener">https://view.asiae.co.kr/en/article/2026090209250245273</a></li>
+    <li>이데일리, TPC Robotics, 2026-09-02 — <a href="https://en.edaily.co.kr/news/eda202609025282" target="_blank" rel="noopener">https://en.edaily.co.kr/news/eda202609025282</a></li>
+    <li>TPC로보틱스 공식 사이트 FPD(LCD_OLED) 분류 — <a href="https://www.tpcrobotics.com/goods/category.asp?cate=632" target="_blank" rel="noopener">https://www.tpcrobotics.com/goods/category.asp?cate=632</a></li>
+    <li>아이팩토리허브, 충청남도 자동화설비 제작공장 리스트, 2024-05-18 — <a href="https://ifactoryhub.com/" target="_blank" rel="noopener">https://ifactoryhub.com/</a></li>
+    <li>THE VC, AP시스템 — <a href="https://thevc.kr/apsystems" target="_blank" rel="noopener">https://thevc.kr/apsystems</a></li>
+    <li>Kim 외, 편광판 보호필름 박리 정전기, 2014 (D5 출처)</li>
+    <li>D0–D6 각 모듈 출처 목록</li>
+  </ol>
+</section>
+</main>
+</div>
+
+<script>
+const Q=[
+["OLED 5대 공정의 순서로 맞는 것은?",["TFT → EL 증착 → 봉지 → 셀 → 모듈","셀 → TFT → 모듈 → 봉지 → 증착","증착 → TFT → 셀 → 봉지 → 모듈","모듈 → 셀 → 봉지 → 증착 → TFT"],0,"백플레인 위에 발광층을 올리고 봉지한 뒤 자르고 모듈로 만듭니다. (D3)"],
+["플렉시블 OLED에서 LLO의 역할은?",["유기물 증착","레이저로 유리 캐리어에서 PI 기판을 분리","편광판 부착","점등 검사"],1,"LLO 전후로 옮기는 대상이 유리 → 필름으로 바뀝니다. (D2·D3)"],
+["TPC 제안 가능성을 가장 크게 좌우하는 것은?",["공정 이름","부품이 놓이는 환경(진공 챔버 안인가, 대기 쪽인가)","장비 가격","패널 크기만"],1,"같은 장비라도 챔버 안은 D, 대기측 반송은 A 후보. (D3·D7)"],
+["SDC 증착기 본체 Maker로 보도된 곳은?",["선익시스템","캐논토키","필옵틱스","로체시스템즈"],1,"BOE는 선익시스템. (D4·D6)"],
+["기판 반송·리프트 유닛이 '수량이 가장 큰 부위'인 이유는?",["가격이 비싸서","모든 장비 입출구에 반복되기 때문","진공 챔버 안에 있어서","패널사가 직접 만들어서"],1,"TFT 반복 공정마다 장비 사이 이동이 생깁니다. (D4)"],
+["디스플레이 과정에서 현재 A로 판정한 TPC 제품은?",["이오나이저","리니어모터","진공 로봇","정전척"],1,"모바일 디스플레이 장비 약 50억 원 공급 보도 2건. (D5)"],
+["스토퍼 NST2·에어쿠션 NGQ가 'A 후보'에 머무는 이유는?",["제품이 없어서","공식 사이트로 존재만 확인, 사양·호환·승인이 남아서","적용 불가라서","경쟁사 제품이라서"],1,"4관문 중 ① 존재만 통과. (D5·D7)"],
+["SDC A6에서 로체시스템즈가 맡은 영역은?",["건식식각","물류 이송(반송)","마스크","레이저"],1,"파이낸셜뉴스 2023-06-20. (D6)"],
+["SDC 모듈 후공정이 주로 있는 곳은?",["아산","파주","베트남","청두"],2,"그래서 모듈 영업은 '장비 수출하는 국내 Maker'로 접근. (D6)"],
+["보호필름을 떼어낸 직후 생기는 정전기를 무엇이라 하나?",["마찰열","박리대전","유도가열","아웃개싱"],1,"이오나이저(C)가 관련 부품. (D5·D7)"],
+["대형 원장 흡착 알람이 날 때 원인 구간을 좁히는 방법은?",["패드를 모두 새로 교체","패드 근처와 진공원의 진공도 2점 비교","공급압만 올림","장비 속도를 낮춤"],1,"차이가 크면 그 사이(배관·피팅) 문제. (D7)"],
+["원장 모서리 파손을 줄이기 위한 공압 쪽 점검으로 맞는 것은?",["리프트핀 동기·하강 속도와 쿠션","카메라 해상도","증착 온도","FMM 장력"],0,"핀별 타이밍 편차와 끝단 충격을 봅니다. (D7)"],
+["A7 일정에 대한 2026-10 보도의 장비 관련 전망은?",["2026년 장비 반입 완료","2027 사양 협의·발주, 2028-07경 장비 반입","2030 이후 착공","취소"],1,"딜사이트 2026-10-06 — '전망'이지 확정 아님. (D7)"],
+["대형 장비 Maker가 부품을 고르는 시점은?",["양산 후 고장 났을 때","신규 장비 설계 단계(발주 전 사양 협의)","패널 출하 후","세트 판매 후"],1,"설계 단계에서 고른 부품이 이후 MRO 품번이 됩니다. (D7)"],
+["담당 지역 안에 있는 디스플레이 생태계 조합으로 맞는 것은?",["파주 Fab – 구미 협력사","아산 패널 Fab – 아산·천안 협력사 – 화성 장비 본사","청두 Fab – 베트남 협력사","오송 Fab – 대전 협력사"],1,"SDC 아산, 에스에프에이·파인텍 등, AP시스템(화성). (D6·D7)"]
+];
+Q.forEach((q,i)=>{const k=(i*3+1)%4;const o=q[1];q[1]=o.map((_,j)=>o[(j+k)%4]);q[2]=(q[2]-k+4)%4;});
+const box=document.getElementById('quizBox');
+Q.forEach((q,i)=>{const d=document.createElement('div');d.className='qz';d.innerHTML=`<div class="q"><i>${String(i+1).padStart(2,'0')}</i>${q[0]}</div><div class="opts">${q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"><span>${o}</span></label>`).join('')}</div><div class="exp" hidden>${q[3]}</div>`;box.appendChild(d);});
+const sc=document.getElementById('score');
+box.addEventListener('change',()=>{let a=0;Q.forEach((q,i)=>{if(document.querySelector(`input[name=q${i}]:checked`))a++;});sc.textContent=`${a} / 15 답함`;});
+document.getElementById('grade').onclick=()=>{let r=0;Q.forEach((q,i)=>{const el=box.children[i];el.querySelectorAll('label').forEach((l,j)=>{l.classList.remove('right','wrong');if(j===q[2])l.classList.add('right');});const c=el.querySelector('input:checked');if(c){if(+c.value===q[2])r++;else c.closest('label').classList.add('wrong');}el.querySelector('.exp').hidden=false;});sc.textContent=`정답 ${r} / 15${r>=12?' — 2차전지로 진행':' — 틀린 문항의 모듈을 복습'}`;};
+document.getElementById('reset').onclick=()=>{box.querySelectorAll('input').forEach(x=>x.checked=false);box.querySelectorAll('label').forEach(l=>l.classList.remove('right','wrong'));box.querySelectorAll('.exp').forEach(e=>e.hidden=true);sc.textContent='0 / 15 답함';};
+</script>
+<!--tpc-theme--><style id="tpc-theme">:root{--code:"D7";--ind-name:"디스플레이";--ind-l:#A3245F;--ind-ls:#F8E6EE;--ind-lk:#861C4E;--ind-d:#F096BE;--ind-ds:#3A1627;--i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='M12 16v-4' /%3E %3Cpath d='M12 8h.01' /%3E %3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m16 9-5.5 5.5L8 12' /%3E %3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m15 9-6 6' /%3E %3Cpath d='m9 9 6 6' /%3E %3C/svg%3E");--i-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Cpath d='M5 12h14' /%3E %3Cpath d='m12 5 7 7-7 7' /%3E %3C/svg%3E")}
+/* ===== TPC 아카데미 테마 v3 — 카탈로그·조립도면 문법 =====
+   토큰 한 벌, 글꼴 한 계열(Pretendard), 도면 표제란 머리말.
+   페이지별 스타일 위에 덮어쓰는 마지막 층. */
+:root:root{
+  --ground:#EEF1F3; --surface:#FFFFFF; --sunk:#E5E9EC; --ink:#1D242B; --muted:#56616C; --line:#CDD4DA; --line-soft:#E1E6EA;
+  --tpc:#A35200; --tpc-soft:#FCEEE1; --tpc-line:#E9B98C;
+  --ind:var(--ind-l); --ind-soft:var(--ind-ls); --ind-ink:var(--ind-lk);
+  --accent:var(--ind); --accent-soft:var(--ind-soft);
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#9A6400; --gD:#9A4B2C; --gE:#6F7470;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans); --mono:var(--sans);
+  --r-s:4px; --r-m:8px; --r-l:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
+  --t-xs:12px; --t-s:13.5px; --t-b:16px; --t-l:18px; --t-h3:20px; --t-h2:clamp(23px,2.3vw,27px); --t-h1:clamp(34px,4.4vw,48px);
+  --measure:68ch;
+  --shadow:0 1px 2px rgba(29,36,43,.06),0 2px 8px rgba(29,36,43,.04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--ind) 35%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#12161A; --surface:#1A1F24; --sunk:#232A30; --ink:#E6EAED; --muted:#9BA6B0; --line:#313A42; --line-soft:#262E35;
+    --tpc:#F2A35A; --tpc-soft:#33230F; --tpc-line:#6B4A26;
+    --ind:var(--ind-d); --ind-soft:var(--ind-ds); --ind-ink:var(--ind-d);
+    --accent:var(--ind); --accent-soft:var(--ind-soft);
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --shadow:none;
+  }
+}
+
+/* ---------- base ---------- */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:1.75;
+  padding-left:clamp(22px,4vw,48px);font-kerning:normal;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:5px;background:var(--ind);z-index:50}
+::selection{background:color-mix(in srgb,var(--ind) 22%,transparent)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-s)}
+a{color:var(--ind-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+b,strong{font-weight:650}
+table,.kv,.score,.calcout,.calc input,.tblock,.num,.g,td.mono,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--sans);font-weight:600;letter-spacing:0}
+code{font-family:var(--sans);font-weight:600}
+
+/* type scale (1.25) — 한 계열, 굵기로 위계 */
+h1,h2,h3,h4,h5{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+h1{font-size:var(--t-h1);font-weight:750;line-height:1.18;letter-spacing:-.028em}
+h2{font-size:var(--t-h2);font-weight:700;line-height:1.32;letter-spacing:-.02em}
+h3{font-size:var(--t-h3);font-weight:680;line-height:1.4;letter-spacing:-.012em}
+h4{font-size:15px;font-weight:680;letter-spacing:-.005em}
+p,li{text-wrap:pretty}
+.eyebrow{font-family:var(--sans);font-size:var(--t-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.lede{font-size:var(--t-l);line-height:1.72;color:var(--ink);max-width:var(--measure);font-weight:420}
+.prose,.why{max-width:var(--measure)}
+p.prose{display:block}
+.muted{color:var(--muted)}
+.src{font-size:var(--t-xs);color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{max-width:1200px;gap:56px}
+main{gap:var(--sp-8)}
+section{gap:var(--sp-5)}
+main>section+section{border-top:1px solid var(--line);padding-top:var(--sp-6)}
+
+/* ---------- index tab (TOC) ---------- */
+nav.toc{padding-top:4px;font-size:13.5px}
+nav.toc::before{content:var(--code);display:block;font:750 clamp(44px,4.6vw,60px)/.9 var(--sans);letter-spacing:-.045em;color:var(--ind);margin:0 0 6px}
+nav.toc::after{content:var(--ind-name);order:-1;display:block;font-size:13px;font-weight:650;color:var(--ink);margin:0 0 12px;padding-bottom:12px;border-bottom:2px solid var(--ind)}
+@media (min-width:901px){nav.toc{display:flex;flex-direction:column}}
+nav.toc::before{order:-2}
+nav.toc .grp{font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);margin:18px 0 4px}
+nav.toc a{display:flex;gap:8px;border-radius:0;border-left:2px solid var(--line-soft);padding:5px 10px;margin-left:0;color:var(--muted);text-decoration:none;line-height:1.45;transition:color .15s,border-color .15s}
+nav.toc a span{flex:none;min-width:1.6em;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+nav.toc a span:empty{display:none}
+nav.toc a:hover{background:transparent;color:var(--ink);border-left-color:var(--muted)}
+nav.toc a.on{color:var(--ink);border-left-color:var(--ind);font-weight:650}
+nav.toc a.on span{color:var(--ind-ink)}
+
+/* ---------- header + 표제란 ---------- */
+header.top{gap:var(--sp-4);padding-bottom:var(--sp-2)}
+header.top h1{max-width:22ch}
+.tblock{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);width:fit-content;max-width:100%}
+.tblock div{flex:0 1 auto;min-width:88px;padding:9px 28px 10px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.tblock div:first-child{border-left:0;padding-left:0;flex:0 0 auto}
+.tblock dt{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.tblock dd{margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.tblock .code dd{font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--ind);line-height:1.1}
+.tblock .code dd small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .tblock{animation:tb-rule .7s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div{animation:tb-cell .5s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div:nth-child(2){animation-delay:.06s}.tblock div:nth-child(3){animation-delay:.12s}
+  .tblock div:nth-child(4){animation-delay:.18s}.tblock div:nth-child(5){animation-delay:.24s}.tblock div:nth-child(n+6){animation-delay:.3s}
+}
+@keyframes tb-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tb-cell{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 난이도 단계 (L1–L5 는 실제 순서) */
+.ladder{gap:0;margin-top:2px;display:flex;flex-wrap:wrap;counter-reset:none}
+.ladder div{position:relative;background:transparent;border:0;border-radius:0!important;margin:0;padding:12px 18px 2px 0;font-size:13px;color:var(--ink);line-height:1.4;min-width:96px;flex:0 1 auto}
+.ladder div::before{content:"";position:absolute;left:0;right:6px;top:0;height:3px;border-radius:2px;background:var(--ind)}
+.ladder b{display:block;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ind-ink);margin-bottom:1px}
+
+/* 학습 목표 */
+.goals{display:flex;flex-direction:column;gap:6px;max-width:var(--measure)}
+.goals p{margin:0;font-size:13px;font-weight:650;color:var(--muted)}
+.goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{position:relative;padding-left:28px;font-size:15px;line-height:1.6}
+.goals li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;background:var(--ind);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+
+/* 읽기 주의 — 정보 아이콘, 테두리 없음 */
+.notice{position:relative;font-size:13.5px;line-height:1.7;color:var(--muted);background:transparent;border:0;padding:0 0 0 26px;max-width:var(--measure)}
+.notice::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:var(--muted);-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+header>.note{font-size:13.5px;color:var(--muted)}
+
+/* 모듈 안 바로가기 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:5px 14px 5px 10px;font-size:13.5px;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.chips a:hover{border-color:var(--ind);background:var(--ind-soft)}
+.chips a b{font-weight:700;color:var(--ind-ink);margin-right:6px}
+
+/* 원 번호(그림·계산기 순서 참조) */
+.ring{display:inline-grid;place-items:center;width:17px;height:17px;border:1.4px solid currentColor;border-radius:50%;font-size:10.5px;font-weight:750;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;vertical-align:1px}
+nav.toc a span .ring{width:16px;height:16px;font-size:10px}
+.callout i.ring{width:20px;height:20px;font-size:11.5px;flex:none}
+
+/* ---------- section head ---------- */
+.sh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-4);row-gap:4px}
+.sh>h2,.sh>.eqhead{order:1;flex:1 1 420px;min-width:0;margin:0}
+.sh>.row{order:2;flex:0 0 auto;gap:8px}
+.sh>*:not(h2):not(.row):not(.eqhead){order:3;flex:1 1 100%}
+.sh .num,.num{font-family:var(--sans);font-size:12px;font-weight:650;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;letter-spacing:0;display:inline-block}
+.sh .num:empty{display:none}
+.lv{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);border:1px solid var(--line);color:var(--muted);padding:0 7px;background:var(--surface)}
+.sh p.muted{font-size:15px;max-width:var(--measure)}
+.eqhead .one{color:var(--muted);font-size:15px}
+h2+p,h3+p{margin-top:0}
+
+/* ---------- explanatory blocks ---------- */
+.why{background:color-mix(in srgb,var(--ind) 5%,var(--surface));border:0;border-left:3px solid var(--ind);border-radius:0 var(--r-m) var(--r-m) 0;padding:14px 20px;font-size:15px;gap:8px}
+.why b{color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;box-shadow:var(--shadow)}
+.box h4{font-family:var(--sans);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:6px}
+.box.tech h4,.box.easy h4{color:var(--ind-ink)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc-line);box-shadow:none}
+.box.sales h4{color:var(--tpc)}
+.analogy{border-radius:var(--r-m)}
+.pair{gap:var(--sp-4)}
+
+/* ---------- figures ---------- */
+.fig{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);padding:20px;box-shadow:var(--shadow)}
+.fig svg text{font-family:var(--sans)}
+figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+figcaption .kind{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);background:var(--sunk);border:0;padding:1px 7px;color:var(--muted);text-transform:none;letter-spacing:0}
+.legend,.legend2{font-size:12.5px;color:var(--muted);gap:16px;flex-wrap:wrap}
+
+/* ---------- tables ---------- */
+.tw{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);overflow:auto;
+  background-image:linear-gradient(to right,var(--surface) 30%,transparent),linear-gradient(to left,var(--surface) 30%,transparent),
+  radial-gradient(farthest-side at 0 50%,rgba(29,36,43,.14),transparent),radial-gradient(farthest-side at 100% 50%,rgba(29,36,43,.14),transparent);
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:40px 100%,40px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+table{font-size:14.5px;border-collapse:collapse}
+thead th{background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--ink);white-space:nowrap;text-align:left}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ind) 4%,transparent)}
+td.nw{white-space:nowrap}
+td.mono{color:var(--muted)}
+
+/* ---------- badges: 판정·확인·추정 ---------- */
+.g{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:11.5px;font-weight:750;line-height:19px;min-width:20px;padding:0 6px;border-radius:var(--r-s);text-align:center;color:#fff;letter-spacing:0;vertical-align:1px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g:not([class*="2"]){color:#12161A}}
+.gA2,.gB2,.gC2,.gD2,.gE2{background:transparent!important;border:1.5px solid currentColor;line-height:16px;padding:0 6px}
+.gA2{color:var(--gA)}.gB2{color:var(--gB)}.gC2{color:var(--gC)}.gD2{color:var(--gD)}.gE2{color:var(--gE)}
+.chk,.est{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;line-height:17px;border-radius:var(--r-s);padding:0 6px;background:transparent;color:var(--muted);vertical-align:1px;letter-spacing:0}
+.chk{border:1px dashed var(--muted)}
+.est{border:0;background:var(--sunk);line-height:18px}
+.tag{border-radius:var(--r-s);font-family:var(--sans);font-weight:700}
+.env{font-family:var(--sans);border-radius:var(--r-s);font-weight:600}
+
+/* ---------- cards, terms, questions ---------- */
+.cards{gap:var(--sp-3)}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px}
+.term b{font-size:15.5px;font-weight:700}
+.term .en{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}
+.kv div{border-radius:var(--r-m);border-color:var(--line);background:var(--surface)}
+.kv b{font-family:var(--sans);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.qlist{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.qlist li{padding:12px 18px;font-size:15px;border-bottom-color:var(--line-soft)}
+.qlist li::before{font-family:var(--sans);font-weight:700;color:var(--ind-ink);font-variant-numeric:tabular-nums}
+
+/* 면담 롤플레이 — 대화록 */
+.rp{gap:10px}
+.say{font-size:15px}
+.say .who{font-family:var(--sans);font-size:12.5px;font-weight:650;color:var(--muted)}
+.say p{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m) var(--r-m) var(--r-m) 2px;padding:10px 14px;margin:0}
+.say.tpc p{background:var(--tpc-soft);border-color:var(--tpc-line);border-radius:var(--r-m) var(--r-m) 2px var(--r-m)}
+.say.tpc .who{color:var(--tpc)}
+.say .note{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- 21항목 ---------- */
+.eqc{border-radius:var(--r-l);border:1px solid var(--line);border-top:3px solid var(--ind);background:var(--surface);box-shadow:var(--shadow);padding:22px 24px}
+.eqc>.hd h3{font-size:var(--t-h3)}
+.eqc>.hd h3 .num{color:var(--ind-ink);font-weight:750;margin-right:6px}
+.t21{border-radius:var(--r-m)}
+div.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border:0;border-radius:0;overflow:visible}
+div.t21>div{border-right:0!important;border-bottom:1px solid var(--line-soft);grid-template-columns:34px 100px 1fr}
+div.t21>div b{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--muted);padding-left:0}
+div.t21>div.hl{background:transparent}
+div.t21>div.hl b,div.t21>div.hl span{color:var(--tpc)}
+div.t21>div.hl p{box-shadow:inset 3px 0 0 var(--tpc);padding-left:12px}
+div.t21>h5.band{grid-column:1/-1;margin:18px 0 2px;font-size:12.5px;font-weight:700;color:var(--ind-ink);display:flex;align-items:center;gap:10px}
+div.t21>h5.band:first-child{margin-top:4px}
+div.t21>h5.band::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:760px){div.t21{grid-template-columns:1fr}div.t21>div{grid-template-columns:30px 84px 1fr}}
+.callout div{border-radius:var(--r-m);background:var(--sunk)}
+.callout i{font-style:normal;color:var(--ind-ink);font-weight:700}
+details{border-radius:var(--r-m);border-color:var(--line)}
+details summary{color:var(--ind-ink);font-weight:650;cursor:pointer}
+
+/* ---------- calculators ---------- */
+.calc{gap:var(--sp-3)}
+.calc label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.calc input,.calc select{font-family:var(--sans);font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.calc input:hover{border-color:var(--muted)}
+.calc input:focus{outline:none;border-color:var(--ind);box-shadow:var(--focus)}
+.calcout{font-family:var(--sans);font-size:14.5px;background:var(--sunk);border:0;border-left:3px solid var(--ink);border-radius:0 var(--r-m) var(--r-m) 0;padding:12px 16px}
+.calcout b{color:var(--ink);font-size:17px;font-weight:750}
+
+/* ---------- quiz ---------- */
+.quiz{gap:var(--sp-3)}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
+.qz .q{font-size:15.5px;font-weight:600;line-height:1.6}
+.qz .q i{font-style:normal;font-family:var(--sans);font-weight:700;color:var(--ind-ink);margin-right:10px;font-variant-numeric:tabular-nums}
+.opts{gap:4px}
+.opts label{border-radius:var(--r-m);border:1px solid transparent;padding:8px 12px;transition:background .12s,border-color .12s;cursor:pointer}
+.opts label:hover{background:var(--sunk)}
+.opts label:has(input:checked){border-color:var(--ind);background:var(--ind-soft)}
+.opts input{accent-color:var(--ind)}
+.opts label.right,.opts label.right:has(input:checked){border-color:var(--gA);background:color-mix(in srgb,var(--gA) 10%,var(--surface))}
+.opts label.wrong,.opts label.wrong:has(input:checked){border-color:var(--gD);background:color-mix(in srgb,var(--gD) 9%,var(--surface))}
+.opts label.right::after,.opts label.wrong::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;align-self:center}
+.opts label.right::after{background:var(--gA);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+.opts label.wrong::after{background:var(--gD);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+.exp{font-size:14px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:6px}
+.qbar{border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:0 -4px 16px rgba(29,36,43,.06)}
+.score{font-weight:650}
+button.btn{font-family:var(--sans);font-weight:650;border-radius:var(--r-m);background:var(--ink);color:var(--surface);border:1px solid var(--ink);padding:8px 16px;transition:background .15s,transform .1s;cursor:pointer}
+button.btn:hover{background:color-mix(in srgb,var(--ink) 85%,var(--ind))}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- next & sources ---------- */
+.next{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--ind);border-radius:var(--r-l);padding:22px 26px;box-shadow:var(--shadow)}
+.next .eyebrow{color:var(--muted)!important;opacity:1}
+.next p{opacity:1;color:var(--muted)}
+.next code{font-family:var(--sans);font-size:22px;font-weight:780;letter-spacing:-.03em;background:transparent;color:var(--ind);padding:0;border-radius:0}
+.next a{color:var(--ind-ink)}
+.sources{font-size:13px;line-height:1.65;color:var(--muted)}
+.sources li{padding:3px 0}
+.sources a{color:var(--muted)}
+.sources a:hover{color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body{padding-left:18px;padding-right:16px;font-size:15.5px}
+  nav.toc{display:none!important}
+  header.top::before{content:var(--ind-name);order:-1;font-size:13px;font-weight:650;color:var(--ind-ink)}
+  header.top{display:flex;flex-direction:column}
+  main{gap:56px}
+  main>section+section{padding-top:var(--sp-5)}
+  .tblock div{min-width:0;flex:1 1 40%;padding:8px 12px 9px 0;border-left:0}
+  .tblock div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .tblock .code{flex-basis:100%!important}
+  .pair{grid-template-columns:1fr}
+  .eqc{padding:18px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* ---------- print: A4 handout ---------- */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body::before,nav.toc,.qbar,.next,.chips,button,#quizBox,#check,.copyout{display:none!important}
+  body{background:#fff;color:#111;padding:0;font-size:10.5pt;line-height:1.6}
+  .layout{display:block;max-width:none}
+  main{gap:20pt}
+  main>section+section{border-top:.5pt solid #999;padding-top:12pt}
+  header.top::before{content:var(--code);font:780 36pt/.9 var(--sans);color:var(--ind)}
+  .tblock{animation:none}.tblock div{animation:none}
+  .fig,table,.why,.box,.eqc,.term,figure,.say,.qz{break-inside:avoid}
+  h2,h3,h5{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .tw,.fig,.box,.eqc,.qlist,.next{box-shadow:none!important;border-color:#bbb;background-image:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><script>(function(){
+  var toc=document.querySelector('nav.toc');
+  if(toc&&'IntersectionObserver' in window){
+    var links=[].slice.call(toc.querySelectorAll('a[href^="#"]')),map={};
+    links.forEach(function(a){var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&document.getElementById(id);if(el)map[id]=a;});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&map[e.target.id]){links.forEach(function(l){l.classList.remove('on')});map[e.target.id].classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){io.observe(document.getElementById(id));});
+  }
+  window.addEventListener('beforeprint',function(){[].forEach.call(document.querySelectorAll('details:not([open])'),function(d){d.setAttribute('open','');d.dataset.po='1';});});
+  window.addEventListener('afterprint',function(){[].forEach.call(document.querySelectorAll('details[data-po]'),function(d){d.removeAttribute('open');delete d.dataset.po;});});
+})();
+</script><!--/tpc-theme--><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body>
+</html>

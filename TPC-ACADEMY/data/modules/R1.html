@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로봇 구조와 구동</title>
+
+
+<style>
+:root{
+  --ground:#EDF0EE; --surface:#F9FAF9; --sunk:#E2E7E4; --ink:#16201D; --muted:#5C6A65; --line:#CAD3CF;
+  --accent:#0B6770; --accent-soft:#D5E7E8; --tpc:#9A6200; --tpc-soft:#F5E9D2;
+  --P:#2F6FA8; --V:#7A4FA0; --M:#0B6770; --R:#A5502E;
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#A36A00; --gD:#9A4B2C; --gE:#7B7F7D;
+  --ok:#1F7A45; --bad:#B03A2E;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+    --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+    --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --ok:#5CC08A; --bad:#EE7B6E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+  --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+  --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+  --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+  --ok:#5CC08A; --bad:#EE7B6E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;margin:0;padding-inline:clamp(16px,3.5vw,40px);padding-block:28px 80px}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-0.02em}
+h2{font-size:24px;font-weight:700;letter-spacing:-0.01em}
+h3{font-size:17px;font-weight:600}
+h4{font-size:14px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:3px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b,strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+nav.toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+nav.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:24px 1fr;padding:3px 6px;border-radius:3px;line-height:1.45}
+nav.toc a span{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:1px}
+nav.toc a:hover{background:var(--sunk)}
+main{display:flex;flex-direction:column;gap:64px;min-width:0}
+header.top{display:flex;flex-direction:column;gap:14px}
+.lede{max-width:66ch;color:var(--muted)}
+.ladder{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.ladder div{padding:6px 12px;border:1px solid var(--line);margin-left:-1px;background:var(--surface);font-size:12.5px;display:flex;flex-direction:column;line-height:1.35}
+.ladder div:first-child{margin-left:0;border-radius:3px 0 0 3px}
+.ladder div:last-child{border-radius:0 3px 3px 0}
+.ladder b{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.goal div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:14px}
+.goal div b{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.notice{font-size:13px;color:var(--muted);border-left:2px solid var(--tpc);padding:2px 0 2px 12px;max-width:80ch}
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:20px}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.lv{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--muted)}
+.prose{max-width:70ch;display:flex;flex-direction:column;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.box h4{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.box.easy h4{color:var(--gA)}
+.box.tech h4{color:var(--accent)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc)}
+.box.sales h4{color:var(--tpc)}
+.box p,.box li{font-size:14.5px}
+.analogy{font-size:14.5px;padding:10px 14px;background:var(--sunk);border-radius:4px}
+.analogy b{color:var(--accent)}
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+figcaption{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+figcaption .kind{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t-m{fill:var(--muted)}
+svg .t-a{fill:var(--accent)}
+svg .t-tpc{fill:var(--tpc)}
+svg .mono{font-family:var(--mono)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.photo{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:4px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:13.5px}
+.photo:hover{border-style:solid;border-color:var(--accent)}
+.photo .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.photo .s{font-size:12px;color:var(--muted)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:500;color:var(--muted);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nw{white-space:nowrap}
+.g{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:var(--surface);line-height:18px;min-width:18px;text-align:center}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+.gA2{background:transparent;color:var(--gA);border:1px dashed var(--gA);line-height:16px}
+.chk{font-family:var(--mono);font-size:11px;color:var(--gC);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.est{font-family:var(--mono);font-size:11px;color:var(--V);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.src{font-size:12px;color:var(--muted)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:0;min-width:820px}
+.stage{display:flex;flex-direction:column;border-right:1px dashed var(--line);padding:0 8px}
+.stage:last-child{border-right:0}
+.stage .hd{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;border-radius:3px;background:var(--sunk);margin-bottom:10px;position:relative}
+.stage .hd::after{content:"";position:absolute;right:-17px;top:50%;width:0;height:0;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%);z-index:1}
+.stage:last-child .hd::after{display:none}
+.stage .hd b{font-size:15px}
+.stage .hd span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage.fab .hd{background:var(--accent);color:var(--surface)}
+.stage.fab .hd span{color:var(--accent-soft)}
+.stage.tp .hd{background:var(--tpc);color:var(--surface)}
+.stage.tp .hd span{color:var(--tpc-soft)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.steps li{margin:0;padding:4px 8px;border-left:2px solid var(--line)}
+.stage.fab .steps li{border-left-color:var(--accent)}
+.stage.tp .steps li{border-left-color:var(--tpc)}
+.meta{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+.meta div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.meta .tp{color:var(--tpc)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:13.5px}
+.term b{display:block;font-size:14.5px}
+.term .en{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.qlist li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;margin:0}
+.qlist li:last-child{border-bottom:0}
+.qlist li::before{content:counter(q,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.qlist li small{display:block;color:var(--muted);font-size:12.5px}
+.rp{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.say{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:14.5px}
+.say .who{font-size:12px;font-family:var(--mono);color:var(--muted);padding-top:3px}
+.say.tpc .who{color:var(--tpc)}
+.say .note{grid-column:2;font-size:12.5px;color:var(--accent);margin-top:-4px}
+.quiz{display:flex;flex-direction:column;gap:12px}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.qz .q{font-weight:600;font-size:14.5px}
+.qz .q i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:3px}
+.opts input{margin-top:5px;accent-color:var(--accent)}
+.opts label.right{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts label.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.exp{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.qbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:4px;padding:10px 14px}
+button.btn{font:inherit;font-size:14px;font-weight:600;background:var(--ink);color:var(--ground);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.score{font-family:var(--mono);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .inner{font-size:14px;display:flex;flex-direction:column;gap:6px}
+.test{display:flex;flex-direction:column;gap:14px}
+.tq{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tq .hd b{font-size:15px}
+.tq .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tq .scene{font-size:14px;background:var(--sunk);border-radius:3px;padding:10px 12px}
+.tq textarea{font:inherit;font-size:14px;width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);resize:vertical}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
+.grade div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--surface)}
+.grade b{font-family:var(--mono);display:block}
+.copyout{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border-radius:4px;padding:12px;max-height:260px;overflow:auto}
+.next{background:var(--ink);color:var(--ground);border-radius:4px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.next code{font-family:var(--mono);font-size:18px;font-weight:600}
+.next p{font-size:14px;opacity:.85;max-width:58ch}
+.sources{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.sources li{word-break:break-all}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 64px;gap:10px;align-items:center;font-size:13.5px;border-radius:3px;padding:2px 4px}
+.bar-row:hover{background:var(--sunk)}
+.bar-row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{height:14px;position:relative;background:var(--sunk);border-radius:0 4px 4px 0}
+.bar-row .fill{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.bar-row.cn .fill{background:var(--muted)}
+.bar-row .val{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chart h3{font-size:15px}.chart .sub{font-size:12px;color:var(--muted);margin-top:-6px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.era{display:grid;grid-template-columns:1fr 1.6fr 1.2fr;gap:0;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.era div{padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.era div b{font-size:15px}
+.era div span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.era .jp{background:var(--sunk)}
+.era .kr{background:var(--accent-soft)}
+.era .cn{background:var(--tpc-soft)}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-left:2px solid var(--line);margin-left:6px}
+.tl li{position:relative;padding:6px 0 10px 18px;margin:0;font-size:14px}
+.tl li::before{content:"";position:absolute;left:-7px;top:12px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}
+.tl li.hot::before{background:var(--tpc);border-color:var(--tpc)}
+.tl li b.y{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-right:8px}
+.tl li .src{display:block}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.kpi small{font-size:11.5px;color:var(--muted)}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;max-height:none;display:none}
+  .goal,.pair,.grade,.trio{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .say{grid-template-columns:1fr;gap:0}
+  .say .note{grid-column:1}
+  .charts{grid-template-columns:1fr}.charts>*{min-width:0}
+  .bar-row{grid-template-columns:110px 1fr 52px}
+  .kpi{grid-template-columns:1fr 1fr}
+  .era{grid-template-columns:1fr}
+}
+</style>
+<!--tpc-font--><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><!--/tpc-font--></head>
+<body>
+<style>
+.st{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 6px;border-radius:2px;line-height:18px;white-space:nowrap}
+.s-ann{background:var(--sunk);color:var(--muted)}
+.s-ok{background:color-mix(in srgb,var(--P) 20%,var(--surface));color:var(--P)}
+.s-run{background:color-mix(in srgb,var(--gC) 22%,var(--surface));color:var(--gC)}
+.s-mp{background:color-mix(in srgb,var(--gA) 20%,var(--surface));color:var(--gA)}
+.why{font-size:14px;border-left:3px solid var(--accent);padding:4px 0 4px 14px;max-width:76ch;display:flex;flex-direction:column;gap:6px}
+.why b{color:var(--accent)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.steps>div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:6px}
+.steps b{font-size:15px}
+.steps i{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.steps ul{padding-left:16px;display:flex;flex-direction:column;gap:3px;list-style:disc}
+.steps ul li{border:none!important;padding:0!important;margin:0!important;background:none!important}
+.steps .dry{border-top:3px solid var(--gC)}
+.steps .atm{border-top:3px solid var(--gA)}
+.pair>*{min-width:0}
+.box li{overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kv div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.kv b{font-family:var(--mono);font-size:20px;color:var(--accent)}
+.kv span{font-size:12.5px;color:var(--muted)}
+@media (max-width:900px){.steps,.kv{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps,.kv{grid-template-columns:1fr}}
+.steps .wet{border-top:3px solid var(--gB)}
+.steps .cln{border-top:3px solid var(--accent)}
+.steps .cer{border-top:3px solid var(--gC)}
+.co td:first-child{white-space:nowrap;font-weight:600}
+.near td{color:var(--muted)}
+.chain{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:6px;counter-reset:c}
+.chain>div{counter-increment:c;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:3px;padding:8px 10px 8px 34px;font-size:12.5px;position:relative;line-height:1.45}
+.chain>div::before{content:counter(c);position:absolute;left:8px;top:8px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.chain>div b{display:block;font-size:13.5px}
+.chain .w{border-left-color:var(--gB)}.chain .d{border-left-color:var(--gA)}.chain .y{border-left-color:var(--accent)}.chain .h{border-left-color:var(--gC)}
+.legend2{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--muted)}
+.legend2 i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.env{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:0 6px;border-radius:2px;line-height:18px;white-space:nowrap}
+.e-vac{background:color-mix(in srgb,var(--V) 22%,var(--surface));color:var(--V)}
+.e-atm{background:color-mix(in srgb,var(--gA) 18%,var(--surface));color:var(--gA)}
+.e-n2{background:color-mix(in srgb,var(--P) 20%,var(--surface));color:var(--P)}
+.e-mix{background:color-mix(in srgb,var(--gC) 20%,var(--surface));color:var(--gC)}
+.eqc{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.eqc>.hd{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}
+.eqc>.hd h3{font-size:20px}
+.eqc>.hd .tags{display:flex;gap:6px;flex-wrap:wrap}
+.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.t21 div{display:grid;grid-template-columns:44px 108px 1fr;font-size:13.5px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.t21 div:nth-child(2n){border-right:0}
+.t21 div b{font-family:var(--mono);font-size:11px;color:var(--accent);padding:8px 0 8px 10px}
+.t21 div span{color:var(--muted);font-size:12.5px;padding:8px 6px}
+.t21 div p{padding:8px 10px 8px 0}
+.t21 div.hl{background:var(--tpc-soft)}
+.t21 div.hl b,.t21 div.hl span{color:var(--tpc)}
+.callout{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;font-size:13px}
+.callout div{display:flex;gap:8px;align-items:flex-start;background:var(--sunk);border-radius:3px;padding:6px 8px}
+.callout i{font-style:normal;font-family:var(--mono);font-weight:700;color:var(--tpc);min-width:18px}
+@media (max-width:900px){.t21{grid-template-columns:1fr}.t21 div{border-right:0}.t21 div{grid-template-columns:40px 92px 1fr}.order{grid-template-columns:1fr}}
+@media print{.t21 div{break-inside:avoid}.eqc{break-inside:auto}}
+
+.dot3{font-family:var(--mono);letter-spacing:1px;color:var(--tpc)}
+.mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}
+.one{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.one>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.one>div b.h{font-size:15.5px}
+.one>div .k{font-size:12px;color:var(--muted);font-weight:600}
+.visit{counter-reset:v;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.visit li{counter-increment:v;display:grid;grid-template-columns:40px 1fr;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:0}
+.visit li::before{content:counter(v);font:600 26px/1 var(--serif,serif);color:var(--ind,var(--accent))}
+.visit li b{display:block;font-size:15px}
+.visit li span{font-size:14px;color:var(--muted)}
+@media (max-width:900px){.one{grid-template-columns:1fr}}
+.calc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.calc label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.calc input{min-width:0;width:100%;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);font-family:var(--mono)}
+.calcout{font-family:var(--mono);font-size:14px;background:var(--sunk);border-radius:4px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 22px}
+.calcout b{color:var(--tpc)}
+@media (max-width:900px){.calc{grid-template-columns:1fr 1fr}.calc>*{min-width:0}}
+</style>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="grp">START</div>
+  <a href="#chain"><span>01</span>한 축 = 구동 체인</a>
+  <a href="#joint"><span>02</span>회전 관절 해부</a>
+  <a href="#reducer"><span></span>감속기 3종</a>
+  <a href="#linear"><span>03</span>직선 축 해부</a>
+  <div class="grp">공통기술</div>
+  <a href="#bs"><span><span class="ring">1</span></span>볼스크류</a>
+  <a href="#lm"><span><span class="ring">2</span></span>LM 가이드</a>
+  <a href="#servo"><span><span class="ring">3</span></span>서보·스텝</a>
+  <div class="grp">TPC</div>
+  <a href="#tpc"><span>19</span>TPC 위치·판정</a>
+  <a href="#ask"><span>26</span>현장 질문</a>
+  <div class="grp">정리</div>
+  <a href="#sum"><span></span>핵심 정리</a>
+  <a href="#terms"><span></span>용어</a>
+  <a href="#check"><span></span>자가 점검 10</a>
+  <a href="#more"><span></span>미확인 목록</a>
+  <a href="#src"><span></span>출처</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>로봇 구조와 구동</h1>
+  <p class="lede">로봇 한 축을 열어 보면 언제나 같은 줄이 나옵니다 — <b>모터가 돌고, 무언가가 그 회전을 바꾸고, 무언가가 방향을 잡아 주고, 센서가 위치를 알려 줍니다</b>. 회전 관절에서는 그 “바꾸는 것”이 감속기, 직선 축에서는 볼스크류·벨트·리니어모터입니다. 이 줄을 이해하면 TPC 직교로봇·리니어모터·감속기·LM·서보가 각각 어디에 서는지 보입니다.</p>
+  <dl class="tblock" aria-label="모듈 정보"><div class="code"><dt>모듈</dt><dd>R1<small>2 / 6</small></dd></div><div><dt>과정</dt><dd>STEP 5 · 로봇/FA</dd></div><div><dt>교육체계</dt><dd>06–13 + 공통기술(LM·볼스크류·서보)</dd></div><div><dt>학습</dt><dd>약 2.5h</dd></div><div><dt>기준일</dt><dd>2026-12-14</dd></div></dl>
+  <p class="notice">읽는 법: 구조 설명은 <b>일반 원리</b>이고, 숫자는 제조사 기술 자료(Nabtesco·THK)와 기술 기사에서 가져왔습니다. 오래된 기사(2007–2008)의 숫자는 <b>대략적인 범위</b>로만 쓰고 날짜를 붙였습니다. TPC 제품은 공식 사이트 분류·상세 페이지(2026-12-14 확인)로 확인했고, 수치 사양은 카탈로그 이미지라 아직 옮기지 못했습니다 <span class="chk">확인 필요</span>.</p>
+</header>
+
+<section id="chain">
+  <div class="sh"><div class="row"><span class="num">교육체계 01</span></div><h2>로봇 한 축 = 구동 체인 — 회전 관절과 직선 축</h2></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 960 360" role="img" aria-label="구동 체인 개념도: 회전 관절은 서보모터, 감속기, 베어링, 링크. 직선 축은 서보모터, 볼스크류 또는 벨트, LM 가이드, 테이블. 리니어모터는 변환 없이 직접 구동">
+        <g font-size="12">
+          <g font-weight="700" font-size="12.5"><text x="30" y="30">A. 회전 관절 (다관절·협동·SCARA 회전축)</text><text x="30" y="160">B. 직선 축 (직교로봇·SCARA 상하축)</text><text x="30" y="290">C. 리니어모터 축</text></g>
+          <!-- row A -->
+          <g stroke="var(--ink)">
+            <rect x="30" y="44" width="150" height="54" rx="3" fill="color-mix(in srgb,var(--gA) 18%,var(--surface))"/>
+            <rect x="230" y="44" width="170" height="54" rx="3" fill="color-mix(in srgb,var(--gB) 18%,var(--surface))"/>
+            <rect x="450" y="44" width="150" height="54" rx="3" fill="var(--sunk)"/>
+            <rect x="650" y="44" width="150" height="54" rx="3" fill="var(--surface)"/>
+          </g>
+          <g text-anchor="middle"><text x="105" y="66" font-weight="700">서보모터</text><text x="105" y="84" font-size="11">빠르게 · 약하게 돈다</text>
+          <text x="315" y="66" font-weight="700">감속기</text><text x="315" y="84" font-size="11">느리게 · 힘 있게 바꾼다</text>
+          <text x="525" y="66" font-weight="700">출력 베어링</text><text x="525" y="84" font-size="11">하중·모멘트를 받는다</text>
+          <text x="725" y="66" font-weight="700">링크 (팔)</text><text x="725" y="84" font-size="11">다음 관절로</text></g>
+          <!-- row B -->
+          <g stroke="var(--ink)">
+            <rect x="30" y="174" width="150" height="54" rx="3" fill="color-mix(in srgb,var(--gA) 18%,var(--surface))"/>
+            <rect x="230" y="174" width="170" height="54" rx="3" fill="color-mix(in srgb,var(--gB) 18%,var(--surface))"/>
+            <rect x="450" y="174" width="150" height="54" rx="3" fill="color-mix(in srgb,var(--gC) 20%,var(--surface))"/>
+            <rect x="650" y="174" width="150" height="54" rx="3" fill="var(--surface)"/>
+          </g>
+          <g text-anchor="middle"><text x="105" y="196" font-weight="700">서보모터</text><text x="105" y="214" font-size="11">(+ 감속기·커플링)</text>
+          <text x="315" y="196" font-weight="700">볼스크류 · 벨트</text><text x="315" y="214" font-size="11">회전 → 직선으로 바꾼다</text>
+          <text x="525" y="196" font-weight="700">LM 가이드</text><text x="525" y="214" font-size="11">방향을 잡고 하중을 받는다</text>
+          <text x="725" y="196" font-weight="700">테이블 (슬라이더)</text><text x="725" y="214" font-size="11">공구·그리퍼를 싣는다</text></g>
+          <!-- row C -->
+          <g stroke="var(--ink)">
+            <rect x="30" y="304" width="370" height="40" rx="3" fill="color-mix(in srgb,var(--tpc) 12%,var(--surface))"/>
+            <rect x="450" y="304" width="150" height="40" rx="3" fill="color-mix(in srgb,var(--gC) 20%,var(--surface))"/>
+            <rect x="650" y="304" width="150" height="40" rx="3" fill="var(--surface)"/>
+          </g>
+          <g text-anchor="middle"><text x="215" y="329" font-weight="700">리니어모터 — 변환 장치 없이 직접 직선 힘</text><text x="525" y="329" font-weight="700">LM 가이드</text><text x="725" y="329" font-weight="700">테이블</text></g>
+          <!-- arrows -->
+          <g stroke="var(--ink)" stroke-width="1.4" fill="none" marker-end="url(#r1a)">
+            <path d="M182,71 H226"/><path d="M402,71 H446"/><path d="M602,71 H646"/>
+            <path d="M182,201 H226"/><path d="M402,201 H446"/><path d="M602,201 H646"/>
+            <path d="M402,324 H446"/><path d="M602,324 H646"/>
+          </g>
+          <!-- feedback -->
+          <rect x="830" y="44" width="110" height="300" rx="4" fill="none" stroke="var(--accent)" stroke-dasharray="5 3"/>
+          <g font-size="11.5" text-anchor="middle"><text x="885" y="70" font-weight="700" class="t-a">되먹임</text><text x="885" y="96">엔코더</text><text x="885" y="116">(위치 측정)</text><text x="885" y="150">↓</text><text x="885" y="176">서보 드라이버</text><text x="885" y="210">↓</text><text x="885" y="236">로봇 제어기</text><text x="885" y="270">↓</text><text x="885" y="296">다시 모터로</text></g>
+          <path d="M120,120 C 300,140 600,140 820,110" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/>
+          <text x="470" y="140" text-anchor="middle" font-size="11" class="t-m">모든 줄에 공통: 모터 뒤의 엔코더 → 드라이버 → 제어기 (닫힌 루프)</text>
+        </g>
+        <defs><marker id="r1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>구동 체인 구분은 일반 원리. 리니어모터를 “펴 놓은 회전 서보모터”로 보는 설명은 Automate(2008-04-14).</span></figcaption>
+  </figure>
+  <div class="why">
+    <p><b>왜 체인으로 보나</b> — 고객이 “정밀도가 안 나온다”, “속도가 부족하다”고 말할 때, 원인은 체인의 어느 한 고리에 있습니다. 모터 힘이 모자란지, 감속비·리드가 맞지 않는지, 가이드가 처지는지, 엔코더 분해능이 낮은지. <b>고리 이름을 알면 질문이 정확해집니다.</b></p>
+    <p><b>TPC 제품이 서는 고리</b> — 서보모터·드라이버(취급), 감속기(AB/ABR 등), 볼스크류·LM 가이드(취급), 이 고리들을 묶은 완제품인 직교로봇과 리니어모터. 즉 TPC는 체인의 <b>낱개 고리와 완성된 축</b>을 모두 팝니다.</p>
+  </div>
+</section>
+
+<section id="joint">
+  <div class="sh"><div class="row"><span class="num">교육체계 02</span></div><h2>회전 관절 해부 — 협동로봇 관절 모듈 한 개</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>구성품</th><th>하는 일</th><th>왜 필요한가</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>모터 (프레임리스)</b></td><td>회전력을 만든다. 축이 비어 있어(중공) 케이블이 관절 가운데로 지나간다</td><td>관절을 작고 가볍게</td></tr>
+      <tr><td class="nw"><b>감속기 (하모닉)</b></td><td>모터 회전을 1/100 수준으로 줄이고 힘을 키운다</td><td>큰 감속비 + 가벼움</td></tr>
+      <tr><td class="nw"><b>브레이크</b></td><td>전원이 끊기면 축을 잡는다</td><td>정전·비상정지 때 팔이 떨어지지 않게</td></tr>
+      <tr><td class="nw"><b>엔코더 2개</b></td><td>모터 쪽과 출력 쪽 위치를 각각 잰다</td><td>감속기 비틀림까지 보정</td></tr>
+      <tr><td class="nw"><b>토크 센서</b></td><td>출력 쪽에 걸리는 힘을 잰다</td><td>사람과 부딪힘 감지 — 협동로봇의 핵심</td></tr>
+      <tr><td class="nw"><b>드라이버</b></td><td>모터 전류를 제어하고 버스로 제어기와 통신</td><td>관절마다 독립 제어</td></tr>
+    </tbody></table></div>
+  <p class="src">구성: Chinese Journal of Mechanical Engineering, 협동로봇 모듈형 관절 구동계 최적 설계(vol.37 art.57, 2024) 2.2절 · 다회전 절대 엔코더로 이중 엔코더를 대체하는 설계: US 12,138,784 B2 (2024-11-12)</p>
+  <div class="why">
+    <p><b>휴머노이드와 같은 부품</b> — TPC 공식 사이트 휴머노이드 분류의 <b>Frameless Torque Motor · Coreless Motor · Rotary Actuator · Linear Actuator · Finger Joint Linear Actuator · 로봇 핸드</b>는 바로 이 관절 모듈의 부품과 완제품입니다. 협동로봇 관절을 이해하면 휴머노이드 액추에이터(R4)의 절반은 이해한 것입니다.</p>
+  </div>
+</section>
+
+<section id="reducer">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>감속기 3종 — 어느 관절에 무엇이 들어가나</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>종류</th><th>원리</th><th>숫자 (제조사·문헌)</th><th>주 사용 위치</th><th>약점</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>사이클로이드 (RV)</b></td><td>편심 운동하는 치형판이 롤러(핀)를 타고 돌며 감속</td><td>감속비 57–192 · 히스테리시스 1 arcmin 미만 · 순간 하중 정격의 최대 5배 (Nabtesco RV)</td><td><b>고하중 축</b> — 다관절 로봇 아래쪽 관절(허리·어깨) <span class="est">일반 구조</span></td><td>무겁고 크다</td></tr>
+      <tr><td class="nw"><b>하모닉 (파동기어)</b></td><td>타원 캠(웨이브 제너레이터)이 얇은 컵(플렉스플라인)을 휘게 해, 이가 2개 많은 링(서큘러 스플라인)과 맞물림 — 200:202면 1/100</td><td>감속비 30–320:1 · 백래시 없음 (Wikipedia)</td><td><b>협동로봇 관절 · 손목 · 휴머노이드</b></td><td>저토크 영역 비틀림(와인드업), 큰 충격에 약함 <span class="est">일반</span></td></tr>
+      <tr><td class="nw"><b>유성 (플래니터리)</b></td><td>가운데 태양 기어 둘레를 유성 기어가 돌며 감속</td><td>한 단 감속비가 작아 고감속은 여러 단 <span class="est">일반</span></td><td><b>서보모터 감속</b> — 직교·회전 테이블·컨베이어 축</td><td>백래시가 남는다(정밀형은 작게)</td></tr>
+    </tbody></table></div>
+  <p class="src">Nabtesco RV 시리즈 페이지(감속비·히스테리시스·충격) · Nabtesco Robotics: 고하중 축에 사이클로이드, “누적 1,400만 대 이상 사용”, 연 100만 대 이상 생산 · Wikipedia Strain wave gearing</p>
+  <div class="why">
+    <p><b>TPC 판정</b> — 공식 사이트 감속기 분류에는 <b>AB/ABR 고정밀형 · AE/AER(출력단 볼베어링) · P□ 경제형</b> 3계열이 있고, AB/ABR 상세의 제조국은 “국산(인천광역시 서구)”입니다. 이름과 위치로 보면 서보모터용 감속기(직교 축·회전 테이블)입니다 <span class="est">추정 — 형식은 카탈로그 확인 필요</span>. 로봇 관절용 RV·하모닉 감속기는 분류에서 찾지 못했습니다 → 관절 감속기 자체는 <b>E</b>, 서보 감속기는 <b>A 후보</b>.</p>
+    <p><b>국산화 관점</b> — R0에서 본 “핵심 부품 국산화 44%”의 대표 품목이 바로 관절 감속기입니다. Nabtesco가 연 100만 대 이상을 만든다는 것은, 다관절 로봇 시장에서 감속기가 그만큼 큰 단일 품목이라는 뜻입니다.</p>
+  </div>
+</section>
+
+<section id="linear">
+  <div class="sh"><div class="row"><span class="num">교육체계 03</span></div><h2>직선 축 해부 — 볼스크류 · 벨트 · 리니어모터</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>볼스크류</th><th>타이밍 벨트</th><th>리니어모터</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>원리</b></td><td>나사축이 돌면 볼이 굴러 너트가 직선 이동</td><td>풀리가 벨트를 감아 슬라이더를 끈다</td><td>회전 모터를 “펴 놓은” 구조 — 코일(가동자)과 자석 트랙 사이 자기력으로 직접 이동</td></tr>
+      <tr><td class="nw"><b>잘하는 것</b></td><td>정밀 위치 결정, 강성, 큰 추력</td><td>긴 스트로크, 고속, 저비용</td><td>초고속·고가속, 백래시·마모 없음, 긴 축에서도 정밀</td></tr>
+      <tr><td class="nw"><b>약한 것</b></td><td>길어지면 휘청(위험속도) → 속도 한계</td><td>늘어남 → 정밀도·강성 낮음</td><td>가격, 발열, 자석에 쇳가루가 붙음</td></tr>
+      <tr><td class="nw"><b>반복정밀도 범위</b></td><td>약 ±0.003–0.08mm</td><td>약 ±0.05–0.25mm</td><td>엔코더 분해능이 결정 <span class="est">일반</span></td></tr>
+      <tr><td class="nw"><b>속도 범위</b></td><td>약 0.25–1.3m/s가 높은 편</td><td>최대 약 5m/s</td><td>가장 빠름 <span class="est">일반</span></td></tr>
+      <tr><td class="nw"><b>TPC 직교로봇</b></td><td>TSC · MG · MZ · NCS · TRS</td><td>NQBE · QL(클린) · TRB · QBC · NQB</td><td>F(코어) · G(코어리스) · 2B 코어/코어리스 · F 고추력 방열</td></tr>
+    </tbody></table></div>
+  <p class="src">반복정밀도·속도 범위: Automate, Choosing the Right Linear Actuator (2007-12-19, 인치 단위 환산 · 오래된 일반 범위) · 리니어모터 원리: Automate Linear Motors Part I (2008-04-14) · TPC 분류: 공식 사이트 직교로봇(볼스크류·벨트·가이드·모노레일)·리니어모터 분류</p>
+
+  <div class="pair">
+    <div class="box"><h4>리니어모터 — 코어형 (F)</h4><ul>
+      <li>코일이 철심(적층 코어)에 감겨 있다</li>
+      <li>같은 크기에서 힘이 코어리스의 <b>최대 약 2배</b></li>
+      <li>철심과 자석이 서로 끌어당김 → <b>LM 가이드를 그 흡인력까지 견디게</b> 골라야 함</li>
+      <li>코깅(울컥거림)이 있다 — 자석 배치·제어로 줄임</li>
+      <li>열을 잘 내보낸다 → 프레스·고추력 축</li>
+    </ul></div>
+    <div class="box"><h4>리니어모터 — 코어리스형 (G)</h4><ul>
+      <li>코일을 수지에 굳힌 판 — 철심 없음</li>
+      <li>코깅이 거의 없어 <b>매끄럽다</b></li>
+      <li>움직이는 질량이 가벼워 더 빠름</li>
+      <li>흡인력이 없어 가이드 부담이 작다</li>
+      <li>검사·정밀 스캔·반도체 스테이지 <span class="est">일반 용도</span></li>
+    </ul></div>
+  </div>
+  <p class="src">linearmotiontips.com, What are iron core linear motors (2016, 2021 수정) · Automate Linear Motors Part I (2008-04-14): 5 lb 부하에 흡인력 때문에 500 lb급 베어링이 필요할 수 있다는 예</p>
+  <div class="why"><p><b>TPC 리니어모터가 A인 이유</b> — R0·D5에서 본 대로, 디스플레이 제조장비용으로 글로벌 자동화 기업에 약 50억 원 프로젝트를 공급 중이라는 보도(2026-09-02)가 있습니다. TPC 리니어모터 상세 페이지의 제조국은 “국산(인천광역시 서구)”입니다. 코어형(F)·코어리스형(G)을 모두 갖췄으므로, 고객 질문은 “추력이 중요한가, 매끄러움이 중요한가”로 시작하면 됩니다.</p></div>
+</section>
+
+<section id="bs">
+  <div class="sh"><div class="row"><span class="num"><span class="ring">1</span></span></div><h2>공통기술 ① 볼스크류 — 리드·등급·위험속도</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>항목</th><th>뜻</th><th>숫자·기준</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>리드</b></td><td>나사축 1회전에 너트가 가는 거리</td><td>속도 = 회전수 × 리드. 리드가 크면 빠르고, 작으면 힘·분해능이 좋다</td></tr>
+      <tr><td class="nw"><b>정밀도 등급</b></td><td>이동 거리 오차의 등급 (JIS B 1192 / ISO 3408)</td><td>정밀(연삭) C0–C5 · 전조(롤링) C7–C10. 대표 이동량 오차: C5 46µm(나사 길이 1,000–1,250mm) · C7 ±50µm/300mm (THK)</td></tr>
+      <tr><td class="nw"><b>예압</b></td><td>너트 속 볼에 미리 힘을 걸어 틈을 없앰</td><td>최대 예압은 기본 동정격하중(Ca)의 10% 정도 (THK). 정밀 위치 결정에는 일반적으로 예압</td></tr>
+      <tr><td class="nw"><b>위험속도</b></td><td>긴 나사축이 휘청이며 공진하는 회전수</td><td>허용 회전수 = 위험속도(안전율 0.8)와 DN값 한계 중 <b>낮은 쪽</b> (THK)</td></tr>
+      <tr><td class="nw"><b>DN값</b></td><td>볼 중심 지름 × 회전수</td><td>볼이 너트 안을 도는 속도 한계 — 수치는 제조사 카탈로그 기준</td></tr>
+    </tbody></table></div>
+  <p class="src">THK 볼스크류 선정: 정밀도 조건 · 허용 회전수 페이지</p>
+
+  <h3 style="margin:24px 0 10px">계산해 보기 — 리드가 속도와 모터 토크를 정한다</h3>
+  <div class="calc">
+    <label>모터 회전수 (rpm)<input id="b_n" type="number" value="3000"></label>
+    <label>리드 (mm)<input id="b_l" type="number" value="10"></label>
+    <label>필요 추력 F (N)<input id="b_f" type="number" value="500"></label>
+    <label>나사 효율 η (볼스크류 약 0.9)<input id="b_e" type="number" value="0.9" step="0.05"></label>
+  </div>
+  <div class="calcout" id="b_out"></div>
+  <p class="src">속도 v = n × l ÷ 60 · 추력에 필요한 구동 토크 T = F × l ÷ (2π × η) — 가속 토크·마찰·안전율은 별도. 볼스크류 효율 0.9는 일반적인 가정값 <span class="est">가정</span></p>
+  <div class="why">
+    <p><b>읽는 법</b> — 기본값(3,000rpm · 리드 10mm · 500N)이면 속도는 0.5m/s, 필요한 토크는 약 0.88N·m입니다. 리드를 20mm로 바꾸면 속도는 2배(1m/s)가 되지만 토크도 2배가 필요합니다. 고객이 “더 빠르게”를 원할 때 리드·모터·벨트 중 무엇을 바꿀지가 여기서 갈립니다.</p>
+  </div>
+</section>
+
+<section id="lm">
+  <div class="sh"><div class="row"><span class="num"><span class="ring">2</span></span></div><h2>공통기술 ② LM 가이드 — 방향을 잡고 하중을 받는다</h2></div>
+  <div class="pair">
+    <div class="box"><h4>구조</h4><ul>
+      <li><b>레일</b> — 바닥에 고정되는 긴 궤도</li>
+      <li><b>블록(캐리지)</b> — 레일 위를 구르는 몸체. 안에서 볼이 순환</li>
+      <li><b>예압</b> — 블록과 레일 사이 틈을 없애 강성을 높임</li>
+      <li><b>모멘트</b> — 부하가 한쪽으로 치우치면 블록을 비트는 힘(피칭·요잉·롤링)이 생김</li>
+    </ul></div>
+    <div class="box"><h4>선정에서 묻는 것</h4><ul>
+      <li>부하 무게와 <b>무게중심이 블록에서 얼마나 떨어졌나</b> (모멘트)</li>
+      <li>스트로크와 원하는 수명</li>
+      <li>정밀도·강성 요구 (예압 등급)</li>
+      <li>환경: 클린룸·분진·절삭유</li>
+      <li>리니어모터라면 <b>흡인력</b>까지 하중에 더한다</li>
+    </ul></div>
+  </div>
+  <p class="src">구조·선정 항목은 일반 원리 <span class="est">일반 구조</span></p>
+  <div class="why"><p><b>TPC 라인업</b> — LM 시스템 분류에 LM 가이드 RN · RP · 미니어처 RMN/RMW, 볼스크류 RSFNI · RSFA · RSFY, 볼 스플라인(SCARA 상하·회전축에 쓰이는 부품), 서포트 유닛이 있습니다. 상세 페이지의 제조사 표기는 “상품상세 참조”여서 <b>자사 제조인지 취급품인지 확인이 필요</b>합니다 <span class="chk">확인 필요</span>. 낱개로 팔 때는 경쟁이 THK·HIWIN 같은 전문 브랜드라는 점을 기억해야 합니다.</p></div>
+</section>
+
+<section id="servo">
+  <div class="sh"><div class="row"><span class="num"><span class="ring">3</span></span></div><h2>공통기술 ③ 서보 · 스텝 — 닫힌 루프와 열린 루프</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>서보모터</th><th>스텝모터</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>제어</b></td><td>엔코더로 위치를 계속 재며 보정 (닫힌 루프)</td><td>펄스 수만큼 정해진 각도로 이동 (기본은 열린 루프)</td></tr>
+      <tr><td class="nw"><b>강점</b></td><td>고속·고부하에서도 위치 유지, 과부하 감지</td><td>단순·저가, 저속에서 힘이 좋음</td></tr>
+      <tr><td class="nw"><b>약점</b></td><td>비싸고 조정(게인 튜닝)이 필요</td><td>과부하 때 탈조(걸음 놓침)를 모를 수 있음</td></tr>
+      <tr><td class="nw"><b>주 용도</b></td><td>로봇 관절, 직교로봇, 리니어모터</td><td>소형 전동 실린더·그리퍼·스테이지</td></tr>
+      <tr><td class="nw"><b>TPC 사이트</b></td><td>INOVANCE 서보 MS1 + 드라이브 SV660ND·SV670·SV680 · Sanyo 서보 · 고성능 다축 서보 드라이브 · CSD7 리니어용 서보 드라이버</td><td>스텝 모터 + UNI 드라이버(드라이버·컨트롤러 일체형, 전동 실린더용)</td></tr>
+    </tbody></table></div>
+  <p class="src">원리는 일반 지식 <span class="est">일반 구조</span> · 제품 구성은 TPC 공식 사이트 서보&amp;스텝모터·드라이버 분류(2026-12-14 확인)</p>
+</section>
+
+<section id="tpc">
+  <div class="sh"><div class="row"><span class="num">교육체계 19</span></div><h2>TPC 위치 · 판정 — 구동 체인의 어느 고리를 파나</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>고리 · 완제품</th><th>TPC 제품 (공식 사이트)</th><th>제조 표기</th><th>판정</th><th>근거 · 남은 것</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>리니어모터</b></td><td>F 코어 · G 코어리스 · 2B 코어/코어리스 · F 고추력 방열</td><td>국산(인천 서구)</td><td><b>A</b></td><td>디스플레이 장비용 공급 실적 보도(2026-09-02)</td></tr>
+      <tr><td class="nw"><b>직교로봇</b></td><td>볼스크류형 5 · 벨트형 5 · 가이드형 5 · 모노레일형 KGB(클린형 포함) · 리니어 스테이지 12종</td><td>TRS 등 국산(인천 서구)</td><td><span class="g gA2">A 후보</span></td><td>자사 제조 축 완제품. 추력·반복정밀도 수치 카탈로그 확인</td></tr>
+      <tr><td class="nw"><b>부가축 RTU</b></td><td>로봇 이송 유닛(로봇을 레일 위에 올려 7번째 축으로)</td><td>TPC로보틱스</td><td><span class="g gA2">A 후보</span></td><td>TM 협동로봇 분류에 함께 등재 — 협동로봇 + 주행축 묶음</td></tr>
+      <tr><td class="nw"><b>서보 감속기</b></td><td>AB/ABR 고정밀 · AE/AER · P□ 경제형</td><td>AB/ABR 국산(인천 서구)</td><td><span class="g gA2">A 후보</span></td><td>형식(유성 등)·백래시 수치 카탈로그 확인</td></tr>
+      <tr><td class="nw"><b>관절 감속기</b></td><td>RV·하모닉 — 분류에서 찾지 못함</td><td>—</td><td><span class="g gE">E</span></td><td>휴머노이드 액추에이터 안 감속기 구성은 R4에서</td></tr>
+      <tr><td class="nw"><b>볼스크류 · LM · 볼스플라인</b></td><td>RSFNI · RSFA · RSFY · RN · RP · RMN/RMW · 서포트 유닛</td><td>“상품상세 참조”</td><td><span class="g gB">B</span></td><td>자사 제조/취급 구분 확인 <span class="chk">확인 필요</span></td></tr>
+      <tr><td class="nw"><b>서보 · 드라이버</b></td><td>INOVANCE MS1·SV660ND/670/680, Sanyo, 다축 드라이브, CSD7</td><td>타사 브랜드 취급</td><td><span class="g gB">B</span></td><td>직교로봇·리니어모터와 묶음 제안용</td></tr>
+      <tr><td class="nw"><b>SCARA · 6축 · 산업용</b></td><td>Epson T3·T6 SCARA · INOVANCE SCARA·6축 · 현대로보틱스 · 산업용 스카라(TPC 표기)</td><td>타사 브랜드 + TPC</td><td><span class="g gA2">A 후보</span></td><td>판매품. 브랜드별 AS 체계 확인</td></tr>
+      <tr><td class="nw"><b>협동로봇</b></td><td>TECHMAN TM5·TM12·TM14·TM16·TM20·TM25S·TM30S</td><td>TECHMAN ROBOT INC</td><td><span class="g gA2">A 후보</span></td><td>TM용 TPC 그리퍼(에어 RNFH2·진공 REP7) — R2</td></tr>
+      <tr><td class="nw"><b>델타</b></td><td>분류는 있으나 제품 0건</td><td>—</td><td><span class="g gD">D</span></td><td>R0 예비 판정(A 후보)을 <b>D로 정정</b></td></tr>
+    </tbody></table></div>
+  <p class="src">TPC로보틱스 공식 사이트 제품 분류·상세 페이지 “제조사/원산지” 칸 (2026-12-14 확인) · 리니어모터 실적: 아시아경제·이데일리 2026-09-02</p>
+  <div class="why">
+    <p><b>읽는 법</b> — TPC 제품은 세 겹입니다. ① <b>직접 만드는 축</b>(직교로봇·리니어모터·서보 감속기, 제조국 인천 서구 표기), ② <b>다른 회사 로봇·서보를 파는 것</b>(Epson·INOVANCE·현대로보틱스·TECHMAN), ③ <b>낱개 기계요소</b>(볼스크류·LM, 제조 구분 확인 필요). 영업 무게는 ① → ② → ③ 순서가 자연스럽습니다 <span class="est">추정</span>. ①은 TPC가 사양·납기·가격을 스스로 정할 수 있는 자리이기 때문입니다.</p>
+  </div>
+</section>
+
+<section id="ask">
+  <div class="sh"><div class="row"><span class="num">교육체계 26</span></div><h2>현장 질문 — 축 하나를 사양으로 바꾸는 8가지</h2></div>
+  <div class="pair">
+    <div class="box"><h4>직선 축 (직교·리니어모터)</h4><ol>
+      <li>부하 무게와 무게중심 위치(블록에서 몇 mm)</li>
+      <li>스트로크와 설치 방향(수평·수직·벽걸이)</li>
+      <li>최고 속도·가속도, 1사이클 시간</li>
+      <li>반복정밀도 요구(±0.01mm인가 ±0.1mm인가)</li>
+      <li>환경 — 클린룸 등급, 분진, 쇳가루(리니어모터 금지 조건)</li>
+    </ol></div>
+    <div class="box"><h4>회전 관절 · 로봇</h4><ol start="6">
+      <li>로봇 종류와 가반하중, 사용 중 브랜드</li>
+      <li>정지 정밀도 vs 속도 중 우선순위</li>
+      <li>주행축(7축)이 필요한가 — 로봇 한 대로 여러 설비를 돌 수 있나</li>
+    </ol></div>
+  </div>
+  <div class="why"><p><b>왜 이 질문인가</b> — 1–5번 답이 나오면 볼스크류/벨트/리니어모터 중 무엇이 맞는지, 리드와 모터 크기가 결정됩니다. 8번은 TPC RTU(부가축)처럼 <b>로봇과 직교 축을 묶어 파는</b> 기회를 여는 질문입니다.</p></div>
+</section>
+
+<section id="sum">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>핵심 정리 12</h2></div>
+  <ol class="qlist">
+    <li>로봇 한 축 = 모터 → 변환(감속기·볼스크류·벨트) → 안내(베어링·LM) → 부하, 그리고 엔코더 → 드라이버 → 제어기 되먹임.</li>
+    <li>리니어모터는 변환 장치 없이 직접 직선 힘을 내는 “펴 놓은 서보모터”.</li>
+    <li>협동로봇 관절 = 프레임리스 모터 + 하모닉 감속기 + 브레이크 + 이중 엔코더 + 토크 센서 + 드라이버.</li>
+    <li>RV(사이클로이드)는 고하중 축, 하모닉은 협동·손목·휴머노이드, 유성은 서보 감속.</li>
+    <li>하모닉은 이 2개 차이로 감속 — 200:202면 1/100, 감속비 30–320:1, 백래시 없음.</li>
+    <li>볼스크류는 정밀·강성, 벨트는 길고 빠름, 리니어모터는 가장 빠르고 마모 없음.</li>
+    <li>코어형 리니어모터는 힘이 최대 약 2배지만 흡인력·코깅, 코어리스는 매끄럽고 가볍다.</li>
+    <li>볼스크류 속도 = 회전수 × 리드, 필요 토크 = F × l ÷ (2πη).</li>
+    <li>볼스크류 정밀도 등급 C0–C5(연삭)·C7–C10(전조), 허용 회전수는 위험속도와 DN 한계 중 낮은 쪽.</li>
+    <li>LM 가이드 선정의 핵심은 모멘트(무게중심 거리)와 환경, 리니어모터면 흡인력 추가.</li>
+    <li>TPC 제품은 세 겹: 직접 만드는 축(리니어모터 A·직교 A 후보) / 타사 로봇·서보 / 낱개 기계요소(확인 필요).</li>
+    <li>델타는 분류만 있고 제품 0건 → R0 판정 정정(D).</li>
+  </ol>
+</section>
+
+<section id="terms">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>용어 14</h2></div>
+  <div class="cards">
+    <div class="term"><b>서보모터</b><span class="en">SERVO MOTOR</span><br>엔코더로 위치를 재며 보정하는 모터(닫힌 루프).</div>
+    <div class="term"><b>엔코더</b><span class="en">ENCODER</span><br>모터·축의 회전 위치를 재는 센서. 다회전 절대형은 전원이 꺼져도 위치를 기억.</div>
+    <div class="term"><b>감속비</b><span class="en">REDUCTION RATIO</span><br>입력 회전수 ÷ 출력 회전수. 100:1이면 100바퀴에 1바퀴, 토크는 약 100배.</div>
+    <div class="term"><b>백래시</b><span class="en">BACKLASH</span><br>기어가 방향을 바꿀 때 생기는 헛도는 틈.</div>
+    <div class="term"><b>히스테리시스</b><span class="en">HYSTERESIS</span><br>같은 하중을 정·역으로 걸 때 생기는 각도 차이. arcmin(1/60도) 단위.</div>
+    <div class="term"><b>하모닉 감속기</b><span class="en">STRAIN WAVE GEAR</span><br>휘는 컵과 링의 이 수 차이로 크게 감속. 가볍고 백래시 없음.</div>
+    <div class="term"><b>RV 감속기</b><span class="en">CYCLOIDAL REDUCER</span><br>편심 치형판이 롤러를 타며 감속. 강성·충격에 강함.</div>
+    <div class="term"><b>리드</b><span class="en">LEAD</span><br>볼스크류 1회전당 이동 거리.</div>
+    <div class="term"><b>예압</b><span class="en">PRELOAD</span><br>볼에 미리 힘을 걸어 틈을 없애고 강성을 높이는 것.</div>
+    <div class="term"><b>위험속도</b><span class="en">CRITICAL SPEED</span><br>긴 나사축이 공진하기 시작하는 회전수.</div>
+    <div class="term"><b>LM 가이드</b><span class="en">LINEAR MOTION GUIDE</span><br>레일과 볼 순환 블록으로 이루어진 직선 안내 부품.</div>
+    <div class="term"><b>모멘트 하중</b><span class="en">MOMENT LOAD</span><br>부하가 치우쳐 블록을 비트는 힘(피칭·요잉·롤링).</div>
+    <div class="term"><b>코깅</b><span class="en">COGGING</span><br>철심과 자석 사이 힘 때문에 생기는 울컥거림.</div>
+    <div class="term"><b>부가축 · 주행축</b><span class="en">7TH AXIS / ROBOT TRANSFER UNIT</span><br>로봇을 레일 위에 올려 이동 범위를 넓히는 직선 축.</div>
+  </div>
+</section>
+
+<section id="check">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>자가 점검 10</h2></div>
+  <div class="quiz" id="quizBox"></div>
+  <div class="qbar"><span class="score" id="score">0 / 10 답함</span><span style="display:flex;gap:8px"><button class="btn" id="grade">채점</button><button class="btn ghost" id="reset">다시</button></span></div>
+</section>
+
+<section id="more">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>미확인 목록</h2></div>
+  <div class="pair">
+    <div class="box"><h4>TPC 자료로 확인</h4><ul>
+      <li>직교로봇 시리즈별 가반하중·스트로크·반복정밀도·최고속도 (카탈로그 이미지)</li>
+      <li>리니어모터 F·G 연속/피크 추력, 2B 시리즈와의 차이</li>
+      <li>AB/ABR·AE/AER·P□ 감속기 형식과 백래시</li>
+      <li>볼스크류·LM 가이드 제조사(자사/취급)와 정밀도 등급</li>
+      <li>산업용 스카라(#2117)의 원제조사, RTU 가반하중·스트로크</li>
+    </ul></div>
+    <div class="box"><h4>방문해서 확인</h4><ul>
+      <li>지역 장비사 직교 축의 현재 브랜드와 볼스크류/벨트/리니어모터 비율</li>
+      <li>리니어모터 채택 이유(속도·정밀도)와 교체 시 걸림돌</li>
+      <li>협동로봇 + 주행축 수요(머신 텐딩·검사)</li>
+    </ul></div>
+  </div>
+</section>
+
+<div class="next">
+  <div><div class="eyebrow" style="color:var(--accent-soft)">다음 모듈 · R2</div><p>로봇의 손: 공압 그리퍼와 전동 그리퍼, 진공 흡착, 툴 체인저 — TM 협동로봇용 TPC 그리퍼(RNFH2·REP7)와 전동 그리퍼 EGH·EWF·EFS·E3G가 어디에 맞는지.</p></div>
+  <code>R2</code>
+</div>
+
+<section id="src">
+  <div class="sh"><div class="row"><span class="num"></span></div><h2>출처</h2></div>
+  <ol class="sources">
+    <li>Nabtesco, RV series — <a href="https://www.nabtesco.de/en/products/series/rv" target="_blank" rel="noopener">https://www.nabtesco.de/en/products/series/rv</a></li>
+    <li>Nabtesco, Robotics — <a href="https://www.nabtesco.de/en/industries/robotics" target="_blank" rel="noopener">https://www.nabtesco.de/en/industries/robotics</a></li>
+    <li>Wikipedia, Strain wave gearing — <a href="https://en.wikipedia.org/wiki/Strain_wave_gearing" target="_blank" rel="noopener">https://en.wikipedia.org/wiki/Strain_wave_gearing</a></li>
+    <li>Chinese Journal of Mechanical Engineering, Optimal Design of the Modular Joint Drive Train for Enhancing Cobot Load Capacity and Dynamic Performance (vol.37 art.57) — <a href="https://cjme.springeropen.com/articles/10.1186/s10033-024-01041-5" target="_blank" rel="noopener">https://cjme.springeropen.com/articles/10.1186/s10033-024-01041-5</a></li>
+    <li>US 12,138,784 B2, Collaborative robot arm and joint module (2024-11-12) — <a href="https://patents.justia.com/patent/12138784" target="_blank" rel="noopener">https://patents.justia.com/patent/12138784</a></li>
+    <li>Automate, Choosing the Right Linear Actuator (2007-12-19) — <a href="https://www.automate.org/industry-insights/choosing-the-right-linear-actuator" target="_blank" rel="noopener">https://www.automate.org/industry-insights/choosing-the-right-linear-actuator</a></li>
+    <li>Automate, Linear Motors Part I: The Straight Scoop (2008-04-14) — <a href="https://www.automate.org/motion-control/industry-insights/linear-motors-part-i-the-straight-scoop" target="_blank" rel="noopener">https://www.automate.org/motion-control/industry-insights/linear-motors-part-i-the-straight-scoop</a></li>
+    <li>Linear Motion Tips, What are iron core linear motors (2016, 2021 수정) — <a href="https://www.linearmotiontips.com/what-are-iron-core-linear-motors/" target="_blank" rel="noopener">https://www.linearmotiontips.com/what-are-iron-core-linear-motors/</a></li>
+    <li>THK, Ball Screw Selection — Conditions (정밀도·예압) — <a href="https://www.thk.com/eu/en/products/ball_screw/selection/0002/" target="_blank" rel="noopener">https://www.thk.com/eu/en/products/ball_screw/selection/0002/</a></li>
+    <li>THK, Ball Screw Selection — Permissible Rotational Speed — <a href="https://www.thk.com/eu/en/products/ball_screw/selection/0007/" target="_blank" rel="noopener">https://www.thk.com/eu/en/products/ball_screw/selection/0007/</a></li>
+    <li>아시아경제, TPC Robotics Launches Seven Actuators for Humanoids (리니어모터 공급), 2026-09-02 — <a href="https://view.asiae.co.kr/en/article/2026090209250245273" target="_blank" rel="noopener">https://view.asiae.co.kr/en/article/2026090209250245273</a></li>
+    <li>TPC로보틱스 공식 사이트(직교로봇·리니어모터·리니어 스테이지·LM 시스템·감속기·서보&amp;스텝·드라이버·SCARA·6축·TM 협동로봇·휴머노이드 분류, 2026-12-14 확인) — <a href="https://www.tpcrobotics.com/main/" target="_blank" rel="noopener">https://www.tpcrobotics.com/main/</a></li>
+  </ol>
+</section>
+</main>
+</div>
+
+<script>
+(function(){const g=id=>+document.getElementById(id).value;const out=document.getElementById('b_out');
+function calc(){const n=g('b_n'),l=g('b_l'),F=g('b_f'),e=g('b_e')||0.9;const v=n*l/60/1000;const T=F*(l/1000)/(2*Math.PI*e);
+out.innerHTML=`속도 <b>${v.toFixed(2)} m/s</b> (${(n*l/60).toFixed(0)} mm/s)<span>필요 구동 토크 <b>${T.toFixed(2)} N·m</b></span><span>리드 2배 → 속도 2배 · 토크 2배</span>`;}
+['b_n','b_l','b_f','b_e'].forEach(id=>document.getElementById(id).addEventListener('input',calc));calc();})();
+const Q=[
+["로봇 한 축의 구동 체인 순서로 맞는 것은?",["엔코더 → 감속기 → 모터 → 부하","모터 → 변환(감속기·볼스크류) → 안내(LM·베어링) → 부하","LM → 모터 → 벨트 → 엔코더","드라이버 → LM → 감속기 → 모터"],1,"되먹임은 엔코더 → 드라이버 → 제어기."],
+["협동로봇 관절에만 특별히 들어가는 핵심 부품은?",["볼스크류","토크 센서","타이밍 벨트","리니어모터"],1,"사람과의 충돌 감지."],
+["하모닉 감속기가 크게 감속하는 원리는?",["유성 기어 여러 단","휘는 컵과 링의 이 수 차이(예: 200:202)","편심 치형판과 롤러","나사와 너트"],1,"200:202면 1/100, 감속비 30–320:1."],
+["Nabtesco가 사이클로이드(RV)를 쓰는 축으로 설명한 것은?",["가벼운 손목","고하중 축","델타 팔","벨트 풀리"],1,"충격 하중 정격의 최대 5배."],
+["긴 스트로크·고속·저비용에 맞는 직선 구동은?",["볼스크류","타이밍 벨트","하모닉","RV"],1,"대신 정밀도·강성이 낮다."],
+["코어형 리니어모터를 쓸 때 LM 가이드 선정에 꼭 더해야 하는 하중은?",["자석과 철심의 흡인력","벨트 장력","코깅 토크","공기압"],0,"작은 부하에도 큰 베어링이 필요할 수 있다."],
+["리드 10mm 볼스크류를 3,000rpm으로 돌리면 속도는?",["0.05 m/s","0.5 m/s","5 m/s","30 m/s"],1,"3,000 × 10 ÷ 60 = 500 mm/s."],
+["볼스크류 허용 회전수를 정하는 방법은?",["위험속도와 DN 한계 중 높은 쪽","위험속도와 DN 한계 중 낮은 쪽","모터 정격 회전수 그대로","리드 × 100"],1,"위험속도는 안전율 0.8 적용(THK)."],
+["TPC 제품 중 제조국이 ‘국산(인천 서구)’로 표기되고 공급 실적으로 A 판정인 것은?",["Epson SCARA","리니어모터","INOVANCE 서보","TECHMAN 협동로봇"],1,"디스플레이 장비용 약 50억 프로젝트(2026-09-02 보도)."],
+["R1에서 판정을 정정한 로봇 종류는?",["SCARA","협동로봇","델타 — 제품 0건이라 D","6축"],2,"분류만 있고 등록 제품이 없음."]
+];
+Q.forEach((q,i)=>{const k=(i*3+1)%4;const o=q[1];q[1]=o.map((_,j)=>o[(j+k)%4]);q[2]=(q[2]-k+4)%4;});
+const box=document.getElementById('quizBox');
+Q.forEach((q,i)=>{const d=document.createElement('div');d.className='qz';d.innerHTML=`<div class="q"><i>${String(i+1).padStart(2,'0')}</i>${q[0]}</div><div class="opts">${q[1].map((o,j)=>`<label><input type="radio" name="q${i}" value="${j}"><span>${o}</span></label>`).join('')}</div><div class="exp" hidden>${q[3]}</div>`;box.appendChild(d);});
+const sc=document.getElementById('score');const N=Q.length;
+box.addEventListener('change',()=>{let a=0;Q.forEach((q,i)=>{if(document.querySelector(`input[name=q${i}]:checked`))a++;});sc.textContent=`${a} / ${N} 답함`;});
+document.getElementById('grade').onclick=()=>{let r=0;Q.forEach((q,i)=>{const el=box.children[i];el.querySelectorAll('label').forEach((l,j)=>{l.classList.remove('right','wrong');if(j===q[2])l.classList.add('right');});const c=el.querySelector('input:checked');if(c){if(+c.value===q[2])r++;else c.closest('label').classList.add('wrong');}el.querySelector('.exp').hidden=false;});sc.textContent=`정답 ${r} / ${N}`+(r>=8?' — 잘 이해했습니다':' — 틀린 문항의 해설을 다시 읽어 보세요');};
+document.getElementById('reset').onclick=()=>{box.querySelectorAll('input').forEach(x=>x.checked=false);box.querySelectorAll('label').forEach(l=>l.classList.remove('right','wrong'));box.querySelectorAll('.exp').forEach(e=>e.hidden=true);sc.textContent=`0 / ${N} 답함`;};
+</script>
+<!--tpc-theme--><style id="tpc-theme">:root{--code:"R1";--ind-name:"로봇/FA";--ind-l:#6A3FA6;--ind-ls:#EEE7F7;--ind-lk:#55318A;--ind-d:#C3A6F0;--ind-ds:#271A3A;--i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='M12 16v-4' /%3E %3Cpath d='M12 8h.01' /%3E %3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m16 9-5.5 5.5L8 12' /%3E %3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m15 9-6 6' /%3E %3Cpath d='m9 9 6 6' /%3E %3C/svg%3E");--i-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Cpath d='M5 12h14' /%3E %3Cpath d='m12 5 7 7-7 7' /%3E %3C/svg%3E")}
+/* ===== TPC 아카데미 테마 v3 — 카탈로그·조립도면 문법 =====
+   토큰 한 벌, 글꼴 한 계열(Pretendard), 도면 표제란 머리말.
+   페이지별 스타일 위에 덮어쓰는 마지막 층. */
+:root:root{
+  --ground:#EEF1F3; --surface:#FFFFFF; --sunk:#E5E9EC; --ink:#1D242B; --muted:#56616C; --line:#CDD4DA; --line-soft:#E1E6EA;
+  --tpc:#A35200; --tpc-soft:#FCEEE1; --tpc-line:#E9B98C;
+  --ind:var(--ind-l); --ind-soft:var(--ind-ls); --ind-ink:var(--ind-lk);
+  --accent:var(--ind); --accent-soft:var(--ind-soft);
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#9A6400; --gD:#9A4B2C; --gE:#6F7470;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans); --mono:var(--sans);
+  --r-s:4px; --r-m:8px; --r-l:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
+  --t-xs:12px; --t-s:13.5px; --t-b:16px; --t-l:18px; --t-h3:20px; --t-h2:clamp(23px,2.3vw,27px); --t-h1:clamp(34px,4.4vw,48px);
+  --measure:68ch;
+  --shadow:0 1px 2px rgba(29,36,43,.06),0 2px 8px rgba(29,36,43,.04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--ind) 35%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#12161A; --surface:#1A1F24; --sunk:#232A30; --ink:#E6EAED; --muted:#9BA6B0; --line:#313A42; --line-soft:#262E35;
+    --tpc:#F2A35A; --tpc-soft:#33230F; --tpc-line:#6B4A26;
+    --ind:var(--ind-d); --ind-soft:var(--ind-ds); --ind-ink:var(--ind-d);
+    --accent:var(--ind); --accent-soft:var(--ind-soft);
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --shadow:none;
+  }
+}
+
+/* ---------- base ---------- */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:1.75;
+  padding-left:clamp(22px,4vw,48px);font-kerning:normal;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:5px;background:var(--ind);z-index:50}
+::selection{background:color-mix(in srgb,var(--ind) 22%,transparent)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-s)}
+a{color:var(--ind-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+b,strong{font-weight:650}
+table,.kv,.score,.calcout,.calc input,.tblock,.num,.g,td.mono,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--sans);font-weight:600;letter-spacing:0}
+code{font-family:var(--sans);font-weight:600}
+
+/* type scale (1.25) — 한 계열, 굵기로 위계 */
+h1,h2,h3,h4,h5{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+h1{font-size:var(--t-h1);font-weight:750;line-height:1.18;letter-spacing:-.028em}
+h2{font-size:var(--t-h2);font-weight:700;line-height:1.32;letter-spacing:-.02em}
+h3{font-size:var(--t-h3);font-weight:680;line-height:1.4;letter-spacing:-.012em}
+h4{font-size:15px;font-weight:680;letter-spacing:-.005em}
+p,li{text-wrap:pretty}
+.eyebrow{font-family:var(--sans);font-size:var(--t-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.lede{font-size:var(--t-l);line-height:1.72;color:var(--ink);max-width:var(--measure);font-weight:420}
+.prose,.why{max-width:var(--measure)}
+p.prose{display:block}
+.muted{color:var(--muted)}
+.src{font-size:var(--t-xs);color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{max-width:1200px;gap:56px}
+main{gap:var(--sp-8)}
+section{gap:var(--sp-5)}
+main>section+section{border-top:1px solid var(--line);padding-top:var(--sp-6)}
+
+/* ---------- index tab (TOC) ---------- */
+nav.toc{padding-top:4px;font-size:13.5px}
+nav.toc::before{content:var(--code);display:block;font:750 clamp(44px,4.6vw,60px)/.9 var(--sans);letter-spacing:-.045em;color:var(--ind);margin:0 0 6px}
+nav.toc::after{content:var(--ind-name);order:-1;display:block;font-size:13px;font-weight:650;color:var(--ink);margin:0 0 12px;padding-bottom:12px;border-bottom:2px solid var(--ind)}
+@media (min-width:901px){nav.toc{display:flex;flex-direction:column}}
+nav.toc::before{order:-2}
+nav.toc .grp{font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);margin:18px 0 4px}
+nav.toc a{display:flex;gap:8px;border-radius:0;border-left:2px solid var(--line-soft);padding:5px 10px;margin-left:0;color:var(--muted);text-decoration:none;line-height:1.45;transition:color .15s,border-color .15s}
+nav.toc a span{flex:none;min-width:1.6em;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+nav.toc a span:empty{display:none}
+nav.toc a:hover{background:transparent;color:var(--ink);border-left-color:var(--muted)}
+nav.toc a.on{color:var(--ink);border-left-color:var(--ind);font-weight:650}
+nav.toc a.on span{color:var(--ind-ink)}
+
+/* ---------- header + 표제란 ---------- */
+header.top{gap:var(--sp-4);padding-bottom:var(--sp-2)}
+header.top h1{max-width:22ch}
+.tblock{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);width:fit-content;max-width:100%}
+.tblock div{flex:0 1 auto;min-width:88px;padding:9px 28px 10px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.tblock div:first-child{border-left:0;padding-left:0;flex:0 0 auto}
+.tblock dt{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.tblock dd{margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.tblock .code dd{font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--ind);line-height:1.1}
+.tblock .code dd small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .tblock{animation:tb-rule .7s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div{animation:tb-cell .5s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div:nth-child(2){animation-delay:.06s}.tblock div:nth-child(3){animation-delay:.12s}
+  .tblock div:nth-child(4){animation-delay:.18s}.tblock div:nth-child(5){animation-delay:.24s}.tblock div:nth-child(n+6){animation-delay:.3s}
+}
+@keyframes tb-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tb-cell{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 난이도 단계 (L1–L5 는 실제 순서) */
+.ladder{gap:0;margin-top:2px;display:flex;flex-wrap:wrap;counter-reset:none}
+.ladder div{position:relative;background:transparent;border:0;border-radius:0!important;margin:0;padding:12px 18px 2px 0;font-size:13px;color:var(--ink);line-height:1.4;min-width:96px;flex:0 1 auto}
+.ladder div::before{content:"";position:absolute;left:0;right:6px;top:0;height:3px;border-radius:2px;background:var(--ind)}
+.ladder b{display:block;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ind-ink);margin-bottom:1px}
+
+/* 학습 목표 */
+.goals{display:flex;flex-direction:column;gap:6px;max-width:var(--measure)}
+.goals p{margin:0;font-size:13px;font-weight:650;color:var(--muted)}
+.goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{position:relative;padding-left:28px;font-size:15px;line-height:1.6}
+.goals li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;background:var(--ind);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+
+/* 읽기 주의 — 정보 아이콘, 테두리 없음 */
+.notice{position:relative;font-size:13.5px;line-height:1.7;color:var(--muted);background:transparent;border:0;padding:0 0 0 26px;max-width:var(--measure)}
+.notice::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:var(--muted);-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+header>.note{font-size:13.5px;color:var(--muted)}
+
+/* 모듈 안 바로가기 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:5px 14px 5px 10px;font-size:13.5px;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.chips a:hover{border-color:var(--ind);background:var(--ind-soft)}
+.chips a b{font-weight:700;color:var(--ind-ink);margin-right:6px}
+
+/* 원 번호(그림·계산기 순서 참조) */
+.ring{display:inline-grid;place-items:center;width:17px;height:17px;border:1.4px solid currentColor;border-radius:50%;font-size:10.5px;font-weight:750;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;vertical-align:1px}
+nav.toc a span .ring{width:16px;height:16px;font-size:10px}
+.callout i.ring{width:20px;height:20px;font-size:11.5px;flex:none}
+
+/* ---------- section head ---------- */
+.sh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-4);row-gap:4px}
+.sh>h2,.sh>.eqhead{order:1;flex:1 1 420px;min-width:0;margin:0}
+.sh>.row{order:2;flex:0 0 auto;gap:8px}
+.sh>*:not(h2):not(.row):not(.eqhead){order:3;flex:1 1 100%}
+.sh .num,.num{font-family:var(--sans);font-size:12px;font-weight:650;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;letter-spacing:0;display:inline-block}
+.sh .num:empty{display:none}
+.lv{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);border:1px solid var(--line);color:var(--muted);padding:0 7px;background:var(--surface)}
+.sh p.muted{font-size:15px;max-width:var(--measure)}
+.eqhead .one{color:var(--muted);font-size:15px}
+h2+p,h3+p{margin-top:0}
+
+/* ---------- explanatory blocks ---------- */
+.why{background:color-mix(in srgb,var(--ind) 5%,var(--surface));border:0;border-left:3px solid var(--ind);border-radius:0 var(--r-m) var(--r-m) 0;padding:14px 20px;font-size:15px;gap:8px}
+.why b{color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;box-shadow:var(--shadow)}
+.box h4{font-family:var(--sans);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:6px}
+.box.tech h4,.box.easy h4{color:var(--ind-ink)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc-line);box-shadow:none}
+.box.sales h4{color:var(--tpc)}
+.analogy{border-radius:var(--r-m)}
+.pair{gap:var(--sp-4)}
+
+/* ---------- figures ---------- */
+.fig{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);padding:20px;box-shadow:var(--shadow)}
+.fig svg text{font-family:var(--sans)}
+figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+figcaption .kind{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);background:var(--sunk);border:0;padding:1px 7px;color:var(--muted);text-transform:none;letter-spacing:0}
+.legend,.legend2{font-size:12.5px;color:var(--muted);gap:16px;flex-wrap:wrap}
+
+/* ---------- tables ---------- */
+.tw{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);overflow:auto;
+  background-image:linear-gradient(to right,var(--surface) 30%,transparent),linear-gradient(to left,var(--surface) 30%,transparent),
+  radial-gradient(farthest-side at 0 50%,rgba(29,36,43,.14),transparent),radial-gradient(farthest-side at 100% 50%,rgba(29,36,43,.14),transparent);
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:40px 100%,40px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+table{font-size:14.5px;border-collapse:collapse}
+thead th{background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--ink);white-space:nowrap;text-align:left}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ind) 4%,transparent)}
+td.nw{white-space:nowrap}
+td.mono{color:var(--muted)}
+
+/* ---------- badges: 판정·확인·추정 ---------- */
+.g{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:11.5px;font-weight:750;line-height:19px;min-width:20px;padding:0 6px;border-radius:var(--r-s);text-align:center;color:#fff;letter-spacing:0;vertical-align:1px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g:not([class*="2"]){color:#12161A}}
+.gA2,.gB2,.gC2,.gD2,.gE2{background:transparent!important;border:1.5px solid currentColor;line-height:16px;padding:0 6px}
+.gA2{color:var(--gA)}.gB2{color:var(--gB)}.gC2{color:var(--gC)}.gD2{color:var(--gD)}.gE2{color:var(--gE)}
+.chk,.est{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;line-height:17px;border-radius:var(--r-s);padding:0 6px;background:transparent;color:var(--muted);vertical-align:1px;letter-spacing:0}
+.chk{border:1px dashed var(--muted)}
+.est{border:0;background:var(--sunk);line-height:18px}
+.tag{border-radius:var(--r-s);font-family:var(--sans);font-weight:700}
+.env{font-family:var(--sans);border-radius:var(--r-s);font-weight:600}
+
+/* ---------- cards, terms, questions ---------- */
+.cards{gap:var(--sp-3)}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px}
+.term b{font-size:15.5px;font-weight:700}
+.term .en{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}
+.kv div{border-radius:var(--r-m);border-color:var(--line);background:var(--surface)}
+.kv b{font-family:var(--sans);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.qlist{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.qlist li{padding:12px 18px;font-size:15px;border-bottom-color:var(--line-soft)}
+.qlist li::before{font-family:var(--sans);font-weight:700;color:var(--ind-ink);font-variant-numeric:tabular-nums}
+
+/* 면담 롤플레이 — 대화록 */
+.rp{gap:10px}
+.say{font-size:15px}
+.say .who{font-family:var(--sans);font-size:12.5px;font-weight:650;color:var(--muted)}
+.say p{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m) var(--r-m) var(--r-m) 2px;padding:10px 14px;margin:0}
+.say.tpc p{background:var(--tpc-soft);border-color:var(--tpc-line);border-radius:var(--r-m) var(--r-m) 2px var(--r-m)}
+.say.tpc .who{color:var(--tpc)}
+.say .note{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- 21항목 ---------- */
+.eqc{border-radius:var(--r-l);border:1px solid var(--line);border-top:3px solid var(--ind);background:var(--surface);box-shadow:var(--shadow);padding:22px 24px}
+.eqc>.hd h3{font-size:var(--t-h3)}
+.eqc>.hd h3 .num{color:var(--ind-ink);font-weight:750;margin-right:6px}
+.t21{border-radius:var(--r-m)}
+div.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border:0;border-radius:0;overflow:visible}
+div.t21>div{border-right:0!important;border-bottom:1px solid var(--line-soft);grid-template-columns:34px 100px 1fr}
+div.t21>div b{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--muted);padding-left:0}
+div.t21>div.hl{background:transparent}
+div.t21>div.hl b,div.t21>div.hl span{color:var(--tpc)}
+div.t21>div.hl p{box-shadow:inset 3px 0 0 var(--tpc);padding-left:12px}
+div.t21>h5.band{grid-column:1/-1;margin:18px 0 2px;font-size:12.5px;font-weight:700;color:var(--ind-ink);display:flex;align-items:center;gap:10px}
+div.t21>h5.band:first-child{margin-top:4px}
+div.t21>h5.band::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:760px){div.t21{grid-template-columns:1fr}div.t21>div{grid-template-columns:30px 84px 1fr}}
+.callout div{border-radius:var(--r-m);background:var(--sunk)}
+.callout i{font-style:normal;color:var(--ind-ink);font-weight:700}
+details{border-radius:var(--r-m);border-color:var(--line)}
+details summary{color:var(--ind-ink);font-weight:650;cursor:pointer}
+
+/* ---------- calculators ---------- */
+.calc{gap:var(--sp-3)}
+.calc label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.calc input,.calc select{font-family:var(--sans);font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.calc input:hover{border-color:var(--muted)}
+.calc input:focus{outline:none;border-color:var(--ind);box-shadow:var(--focus)}
+.calcout{font-family:var(--sans);font-size:14.5px;background:var(--sunk);border:0;border-left:3px solid var(--ink);border-radius:0 var(--r-m) var(--r-m) 0;padding:12px 16px}
+.calcout b{color:var(--ink);font-size:17px;font-weight:750}
+
+/* ---------- quiz ---------- */
+.quiz{gap:var(--sp-3)}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
+.qz .q{font-size:15.5px;font-weight:600;line-height:1.6}
+.qz .q i{font-style:normal;font-family:var(--sans);font-weight:700;color:var(--ind-ink);margin-right:10px;font-variant-numeric:tabular-nums}
+.opts{gap:4px}
+.opts label{border-radius:var(--r-m);border:1px solid transparent;padding:8px 12px;transition:background .12s,border-color .12s;cursor:pointer}
+.opts label:hover{background:var(--sunk)}
+.opts label:has(input:checked){border-color:var(--ind);background:var(--ind-soft)}
+.opts input{accent-color:var(--ind)}
+.opts label.right,.opts label.right:has(input:checked){border-color:var(--gA);background:color-mix(in srgb,var(--gA) 10%,var(--surface))}
+.opts label.wrong,.opts label.wrong:has(input:checked){border-color:var(--gD);background:color-mix(in srgb,var(--gD) 9%,var(--surface))}
+.opts label.right::after,.opts label.wrong::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;align-self:center}
+.opts label.right::after{background:var(--gA);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+.opts label.wrong::after{background:var(--gD);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+.exp{font-size:14px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:6px}
+.qbar{border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:0 -4px 16px rgba(29,36,43,.06)}
+.score{font-weight:650}
+button.btn{font-family:var(--sans);font-weight:650;border-radius:var(--r-m);background:var(--ink);color:var(--surface);border:1px solid var(--ink);padding:8px 16px;transition:background .15s,transform .1s;cursor:pointer}
+button.btn:hover{background:color-mix(in srgb,var(--ink) 85%,var(--ind))}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- next & sources ---------- */
+.next{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--ind);border-radius:var(--r-l);padding:22px 26px;box-shadow:var(--shadow)}
+.next .eyebrow{color:var(--muted)!important;opacity:1}
+.next p{opacity:1;color:var(--muted)}
+.next code{font-family:var(--sans);font-size:22px;font-weight:780;letter-spacing:-.03em;background:transparent;color:var(--ind);padding:0;border-radius:0}
+.next a{color:var(--ind-ink)}
+.sources{font-size:13px;line-height:1.65;color:var(--muted)}
+.sources li{padding:3px 0}
+.sources a{color:var(--muted)}
+.sources a:hover{color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body{padding-left:18px;padding-right:16px;font-size:15.5px}
+  nav.toc{display:none!important}
+  header.top::before{content:var(--ind-name);order:-1;font-size:13px;font-weight:650;color:var(--ind-ink)}
+  header.top{display:flex;flex-direction:column}
+  main{gap:56px}
+  main>section+section{padding-top:var(--sp-5)}
+  .tblock div{min-width:0;flex:1 1 40%;padding:8px 12px 9px 0;border-left:0}
+  .tblock div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .tblock .code{flex-basis:100%!important}
+  .pair{grid-template-columns:1fr}
+  .eqc{padding:18px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* ---------- print: A4 handout ---------- */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body::before,nav.toc,.qbar,.next,.chips,button,#quizBox,#check,.copyout{display:none!important}
+  body{background:#fff;color:#111;padding:0;font-size:10.5pt;line-height:1.6}
+  .layout{display:block;max-width:none}
+  main{gap:20pt}
+  main>section+section{border-top:.5pt solid #999;padding-top:12pt}
+  header.top::before{content:var(--code);font:780 36pt/.9 var(--sans);color:var(--ind)}
+  .tblock{animation:none}.tblock div{animation:none}
+  .fig,table,.why,.box,.eqc,.term,figure,.say,.qz{break-inside:avoid}
+  h2,h3,h5{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .tw,.fig,.box,.eqc,.qlist,.next{box-shadow:none!important;border-color:#bbb;background-image:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><script>(function(){
+  var toc=document.querySelector('nav.toc');
+  if(toc&&'IntersectionObserver' in window){
+    var links=[].slice.call(toc.querySelectorAll('a[href^="#"]')),map={};
+    links.forEach(function(a){var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&document.getElementById(id);if(el)map[id]=a;});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&map[e.target.id]){links.forEach(function(l){l.classList.remove('on')});map[e.target.id].classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){io.observe(document.getElementById(id));});
+  }
+  window.addEventListener('beforeprint',function(){[].forEach.call(document.querySelectorAll('details:not([open])'),function(d){d.setAttribute('open','');d.dataset.po='1';});});
+  window.addEventListener('afterprint',function(){[].forEach.call(document.querySelectorAll('details[data-po]'),function(d){d.removeAttribute('open');delete d.dataset.po;});});
+})();
+</script><!--/tpc-theme--><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body>
+</html>

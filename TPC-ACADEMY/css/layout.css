@@ -1,0 +1,19 @@
+/* ==========================================================================
+   layout.css — 화면 골격: 왼쪽 목차(aside) + 오른쪽 본문(main)
+   ========================================================================== */
+
+body{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);grid-template-rows:100%}
+
+/* 왼쪽 목차 */
+aside{border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-height:0}
+.brand{padding:18px 18px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.brand b{display:block;font-size:16px;font-weight:750;letter-spacing:-.02em;line-height:1.35}
+.brand span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.search{padding:12px 14px;border-bottom:1px solid var(--line)}
+nav{overflow:auto;padding:6px 10px 28px;flex:1}
+
+/* 오른쪽 본문 */
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
+#home{flex:1;overflow:auto;padding:40px clamp(18px,4vw,56px) 72px}
+iframe{flex:1;width:100%;border:0;background:var(--ground)}

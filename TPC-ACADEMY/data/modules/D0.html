@@ -1,0 +1,1167 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><!--tpc-font--><style id="tpc-font">@font-face{font-family:"Pretendard TPC";src:url("../../assets/fonts/PretendardTPC.woff2") format("woff2");font-weight:45 920;font-style:normal;font-display:swap}</style><!--/tpc-font--></head><body>
+<title>디스플레이 산업 전체 지도</title>
+
+
+<style>
+:root{
+  --ground:#EDF0EE; --surface:#F9FAF9; --sunk:#E2E7E4; --ink:#16201D; --muted:#5C6A65; --line:#CAD3CF;
+  --accent:#0B6770; --accent-soft:#D5E7E8; --tpc:#9A6200; --tpc-soft:#F5E9D2;
+  --P:#2F6FA8; --V:#7A4FA0; --M:#0B6770; --R:#A5502E;
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#A36A00; --gD:#9A4B2C; --gE:#7B7F7D;
+  --ok:#1F7A45; --bad:#B03A2E;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+    --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+    --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --ok:#5CC08A; --bad:#EE7B6E;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0E1513; --surface:#141D1A; --sunk:#1B2622; --ink:#E3EAE7; --muted:#93A29C; --line:#2A3632;
+  --accent:#5BB8BF; --accent-soft:#16373A; --tpc:#E2A845; --tpc-soft:#33280F;
+  --P:#6FA8E0; --V:#B28AD6; --M:#5BB8BF; --R:#E0876A;
+  --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+  --ok:#5CC08A; --bad:#EE7B6E;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;margin:0;padding-inline:clamp(16px,3.5vw,40px);padding-block:28px 80px}
+.layout{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.3}
+h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-0.02em}
+h2{font-size:24px;font-weight:700;letter-spacing:-0.01em}
+h3{font-size:17px;font-weight:600}
+h4{font-size:14px;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding-left:1.2em}
+li+li{margin-top:3px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+b,strong{font-weight:600}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+
+/* toc */
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+nav.toc .grp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+nav.toc a{color:var(--ink);text-decoration:none;display:grid;grid-template-columns:24px 1fr;padding:3px 6px;border-radius:3px;line-height:1.45}
+nav.toc a span{font-family:var(--mono);font-size:11px;color:var(--muted);padding-top:1px}
+nav.toc a:hover{background:var(--sunk)}
+main{display:flex;flex-direction:column;gap:64px;min-width:0}
+
+/* header */
+header.top{display:flex;flex-direction:column;gap:14px}
+.lede{max-width:66ch;color:var(--muted)}
+.ladder{display:flex;flex-wrap:wrap;gap:0;margin-top:6px}
+.ladder div{padding:6px 12px;border:1px solid var(--line);margin-left:-1px;background:var(--surface);font-size:12.5px;display:flex;flex-direction:column;line-height:1.35}
+.ladder div:first-child{margin-left:0;border-radius:3px 0 0 3px}
+.ladder div:last-child{border-radius:0 3px 3px 0}
+.ladder b{font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:600}
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.goal div{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:12px 14px;font-size:14px}
+.goal div b{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.notice{font-size:13px;color:var(--muted);border-left:2px solid var(--tpc);padding:2px 0 2px 12px;max-width:80ch}
+
+/* section */
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:20px}
+.sh{display:flex;flex-direction:column;gap:6px}
+.sh .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600}
+.lv{font-family:var(--mono);font-size:11px;padding:1px 7px;border-radius:2px;border:1px solid var(--line);color:var(--muted)}
+.prose{max-width:70ch;display:flex;flex-direction:column;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.box h4{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.box.easy h4{color:var(--gA)}
+.box.tech h4{color:var(--accent)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc)}
+.box.sales h4{color:var(--tpc)}
+.box p,.box li{font-size:14.5px}
+.analogy{font-size:14.5px;padding:10px 14px;background:var(--sunk);border-radius:4px}
+.analogy b{color:var(--accent)}
+
+/* figure */
+figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:640px}
+figcaption{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
+figcaption .kind{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:0 6px;border-radius:2px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t-m{fill:var(--muted)}
+svg .t-a{fill:var(--accent)}
+svg .t-tpc{fill:var(--tpc)}
+svg .mono{font-family:var(--mono)}
+
+/* photo links */
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.photo{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px dashed var(--line);border-radius:4px;background:var(--surface);text-decoration:none;color:var(--ink);font-size:13.5px}
+.photo:hover{border-style:solid;border-color:var(--accent)}
+.photo .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.photo .s{font-size:12px;color:var(--muted)}
+
+/* tables */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:12px;font-weight:500;color:var(--muted);background:var(--sunk);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.nw{white-space:nowrap}
+.g{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;padding:0 5px;border-radius:2px;color:var(--surface);line-height:18px;min-width:18px;text-align:center}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+.chk{font-family:var(--mono);font-size:11px;color:var(--gC);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.est{font-family:var(--mono);font-size:11px;color:var(--V);border:1px solid currentColor;border-radius:2px;padding:0 4px;white-space:nowrap}
+.src{font-size:12px;color:var(--muted)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;color:var(--surface);vertical-align:1px}
+.tP{background:var(--P)}.tV{background:var(--V)}.tM{background:var(--M)}.tR{background:var(--R)}
+
+/* flow chart */
+.flow{display:grid;grid-template-columns:repeat(6,minmax(140px,1fr));gap:0;min-width:880px}
+.stage{display:flex;flex-direction:column;border-right:1px dashed var(--line);padding:0 8px}
+.stage:last-child{border-right:0}
+.stage .hd{display:flex;flex-direction:column;gap:2px;padding:10px 10px 12px;border-radius:3px;background:var(--sunk);margin-bottom:10px;position:relative}
+.stage .hd::after{content:"";position:absolute;right:-17px;top:50%;width:0;height:0;border:7px solid transparent;border-left-color:var(--muted);transform:translateY(-50%);z-index:1}
+.stage:last-child .hd::after{display:none}
+.stage .hd b{font-size:15px}
+.stage .hd span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stage.fab .hd{background:var(--accent);color:var(--surface)}
+.stage.fab .hd span{color:var(--accent-soft)}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.steps li{margin:0;padding:4px 8px;border-left:2px solid var(--line)}
+.stage.fab .steps li{border-left-color:var(--accent)}
+.loop{font-family:var(--mono);font-size:11px;color:var(--accent);padding:4px 8px}
+.meta{margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;border-top:1px solid var(--line);padding-top:10px}
+.meta div b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.meta .tp{color:var(--tpc)}
+
+/* lists at end */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font-size:13.5px}
+.term b{display:block;font-size:14.5px}
+.term .en{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.deep{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:grid;grid-template-columns:130px 1fr;gap:6px 16px;font-size:14px}
+.deep .t{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.deep .t b{font-size:17px}
+.deep dt{color:var(--muted);font-size:12.5px;padding-top:2px}
+.deep dd{margin:0}
+.qlist{counter-reset:q;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.qlist li{counter-increment:q;display:grid;grid-template-columns:34px 1fr;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;margin:0}
+.qlist li:last-child{border-bottom:0}
+.qlist li::before{content:counter(q,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--accent);padding-top:2px}
+.qlist li small{display:block;color:var(--muted);font-size:12.5px}
+
+/* role play */
+.rp{display:flex;flex-direction:column;gap:8px;max-width:76ch}
+.say{display:grid;grid-template-columns:92px 1fr;gap:12px;font-size:14.5px}
+.say .who{font-size:12px;font-family:var(--mono);color:var(--muted);padding-top:3px}
+.say.tpc .who{color:var(--tpc)}
+.say .note{grid-column:2;font-size:12.5px;color:var(--accent);margin-top:-4px}
+
+/* quiz */
+.quiz{display:flex;flex-direction:column;gap:12px}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.qz .q{font-weight:600;font-size:14.5px}
+.qz .q i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent);margin-right:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14px;cursor:pointer;padding:3px 6px;border-radius:3px}
+.opts input{margin-top:5px;accent-color:var(--accent)}
+.opts label.right{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.opts label.wrong{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.exp{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
+.qbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--sunk);border-radius:4px;padding:10px 14px}
+button.btn{font:inherit;font-size:14px;font-weight:600;background:var(--ink);color:var(--ground);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.score{font-family:var(--mono);font-size:14px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:8px}
+details .inner{font-size:14px;display:flex;flex-direction:column;gap:6px}
+
+/* test */
+.test{display:flex;flex-direction:column;gap:14px}
+.tq{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tq .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+.tq .hd b{font-size:15px}
+.tq .pt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.tq .scene{font-size:14px;background:var(--sunk);border-radius:3px;padding:10px 12px}
+.tq textarea{font:inherit;font-size:14px;width:100%;min-height:84px;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--ground);color:var(--ink);resize:vertical}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px}
+.grade div{border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--surface)}
+.grade b{font-family:var(--mono);display:block}
+.copyout{font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;background:var(--sunk);border-radius:4px;padding:12px;max-height:260px;overflow:auto}
+
+.next{background:var(--ink);color:var(--ground);border-radius:4px;padding:20px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.next code{font-family:var(--mono);font-size:18px;font-weight:600}
+.next p{font-size:14px;opacity:.85;max-width:58ch}
+.sources{font-size:13px;display:flex;flex-direction:column;gap:4px}
+.sources li{word-break:break-all}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:28px}
+  nav.toc{position:static;max-height:none;display:none}
+  .goal,.pair,.grade{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr}
+  .deep{grid-template-columns:1fr}
+  .say{grid-template-columns:1fr;gap:0}
+  .say .note{grid-column:1}
+}
+</style>
+<style>
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:grid;grid-template-columns:130px 1fr 64px;gap:10px;align-items:center;font-size:13.5px;border-radius:3px;padding:2px 4px}
+.bar-row:hover{background:var(--sunk)}
+.bar-row .nm{display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{height:14px;position:relative}
+.bar-row .fill{height:100%;background:var(--accent);border-radius:0 4px 4px 0;min-width:2px}
+.bar-row.kr .fill{background:var(--accent)}
+.bar-row.kr .nm b{font-weight:700}
+.bar-row .val{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kr-chip{font-family:var(--mono);font-size:10px;border:1px solid var(--line);color:var(--muted);border-radius:2px;padding:0 4px;line-height:15px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chart h3{font-size:15px}.chart .sub{font-size:12px;color:var(--muted);margin-top:-6px}
+@media (max-width:900px){.charts{grid-template-columns:1fr}.charts>*{min-width:0}.bar-row{grid-template-columns:100px 1fr 56px}}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips a{font-size:13.5px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 14px}
+.chips a:hover{border-color:var(--accent)}
+.chips a b{font-family:var(--mono);font-size:11px;color:var(--accent);margin-right:6px}
+svg .lb{font-size:11.5px}
+.flow.d6{grid-template-columns:repeat(6,minmax(140px,1fr))}
+.topicnav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.topicnav a{font-size:12.5px;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:6px 8px;display:flex;gap:6px}
+.topicnav a b{font-family:var(--mono);font-size:11px;color:var(--accent)}
+.topicnav a:hover{border-color:var(--accent)}
+.vs td:first-child{font-weight:600;white-space:nowrap}
+.why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.why .box h4{display:flex;gap:8px;align-items:center}
+.plan9 td:first-child{font-family:var(--mono);font-weight:700;color:var(--accent);white-space:nowrap}
+.plan9 tr.now td{background:var(--tpc-soft)}
+@media (max-width:1000px){.topicnav{grid-template-columns:repeat(4,minmax(0,1fr))}.why{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.topicnav{grid-template-columns:repeat(2,minmax(0,1fr))}.why{grid-template-columns:1fr}}
+</style>
+
+<div class="layout">
+<nav class="toc" aria-label="목차">
+  <div class="grp">START</div>
+  <a href="#flow"><span></span>전체 공정 Flow Chart</a>
+  <a href="#course"><span></span>디스플레이 과정 설계</a>
+  <div class="grp">기초</div>
+  <a href="#t1"><span>1</span>디스플레이란 · 용도</a>
+  <a href="#t3"><span>3</span>LCD vs OLED</a>
+  <a href="#t4"><span>4</span>원장 · 셀 · 모듈</a>
+  <a href="#t5"><span>5</span>기판 세대</a>
+  <div class="grp">공정</div>
+  <a href="#t6"><span>6</span>TFT 백플레인</a>
+  <a href="#t7"><span>7</span>EL 증착</a>
+  <a href="#t8"><span>8</span>봉지</a>
+  <a href="#t9"><span>9</span>셀</a>
+  <a href="#t10"><span>10</span>모듈 · 검사</a>
+  <div class="grp">산업</div>
+  <a href="#t12"><span>12</span>장비산업 구조</a>
+  <a href="#t13"><span>13</span>패널사 · 시장</a>
+  <a href="#t15"><span>15</span>투자 · 관계</a>
+  <div class="grp">자동화 · TPC</div>
+  <a href="#t16"><span>16</span>자동화 이유</a>
+  <a href="#t17"><span>17</span>공압·진공·모션·로봇</a>
+  <a href="#t21"><span>21</span>TPC 진입 영역</a>
+  <div class="grp">정리</div>
+  <a href="#w1"><span></span>핵심 정리 · 용어</a>
+  <a href="#w2"><span></span>장비 · 부품 · TPC</a>
+  <a href="#w3"><span></span>질문 · Role Play</a>
+  <a href="#quiz"><span></span>퀴즈 15문항</a>
+  <a href="#test"><span></span>수준 테스트</a>
+  <a href="#refs"><span></span>출처</a>
+</nav>
+
+<main>
+<header class="top">
+  <h1>디스플레이 산업 전체 지도</h1>
+  <p class="lede">반도체가 <b>작은 원판(웨이퍼)</b> 위에 회로를 쌓는다면, 디스플레이는 <b>방만 한 유리판(원장 기판)</b> 위에 수백만 개의 픽셀을 만듭니다. 공정 원리는 반도체와 닮았지만, 크고 얇은 유리를 다루기 때문에 반송·흡착·정렬 방식이 달라지고 TPC가 보는 부위도 달라집니다.</p>
+  <dl class="tblock" aria-label="모듈 정보"><div class="code"><dt>모듈</dt><dd>D0<small>1 / 8</small></dd></div><div><dt>과정</dt><dd>STEP 2 · 디스플레이</dd></div><div><dt>난이도</dt><dd>L1–L3</dd></div></dl>
+  <div class="ladder" aria-label="이번 모듈 난이도">
+    <div><b>L1</b>원리 · 구조</div><div><b>L1</b>공정 Flow</div><div><b>L2</b>시장 · 투자</div><div><b>L2</b>자동화 이유</div><div><b>L3</b>TPC 진입 영역</div>
+  </div>
+  <div class="goals"><p>이 모듈을 마치면</p><ul><li>LCD와 OLED의 차이, OLED 5단계 공정(TFT → 증착 → 봉지 → 셀 → 모듈)을 그림으로 설명할 수 있다</li><li>6세대와 8.6세대 기판의 차이와 지금 8.6세대 투자가 왜 중요한지 말할 수 있다</li><li>디스플레이 장비에서 공압·진공·모션·로봇이 쓰이는 이유와 TPC가 먼저 볼 영역을 말할 수 있다</li></ul></div>
+  <p class="notice">그림은 모두 <b>자체 제작 개념도</b>이며, 실제 공정·장비 사진은 삼성디스플레이 뉴스룸 등 공식 자료 링크(<b>실사진 보기 ↗</b>)로 연결했습니다. 반도체 과정에서 배운 개념(진공 챔버·EFEM·A–E 판정)은 "반도체와 비교" 칸으로 이어 붙였습니다. TPC 판정은 예비 판정이며 D5에서 부위별로 확정합니다.</p>
+  <div class="topicnav" aria-label="주제 바로가기">
+    <a href="#t1"><b>01</b>디스플레이란</a><a href="#t2"><b>02</b>용도</a><a href="#t3"><b>03</b>LCD vs OLED</a><a href="#t4"><b>04</b>원장·셀·모듈</a><a href="#flow"><b>05</b>전체 Flow</a><a href="#t5"><b>06</b>기판 세대</a><a href="#t6"><b>07</b>TFT</a>
+    <a href="#t7"><b>08</b>EL 증착</a><a href="#t8"><b>09</b>봉지</a><a href="#t9"><b>10</b>셀</a><a href="#t10"><b>11</b>모듈</a><a href="#t11"><b>12</b>검사</a><a href="#t12"><b>13</b>장비산업</a><a href="#t13"><b>14</b>패널사</a>
+    <a href="#t14"><b>15</b>장비 Maker</a><a href="#t15"><b>16</b>관계·투자</a><a href="#t16"><b>17</b>자동화 이유</a><a href="#t17"><b>18</b>공압·진공</a><a href="#t19"><b>19</b>모션</a><a href="#t20"><b>20</b>로봇</a><a href="#t21"><b>21</b>TPC 영역</a>
+  </div>
+</header>
+
+<section id="flow">
+  <div class="sh"><div class="row"><span class="num">FLOW</span><span class="lv">L1</span></div><h2>OLED 전체 공정 Flow Chart — 먼저 한 장으로</h2>
+  <p class="muted" style="max-width:72ch">삼성디스플레이는 OLED 제조를 <b>LTPS(TFT) → 증착 → 봉지 → 셀 → 모듈</b> 5단계로 설명합니다. 앞의 세 단계는 원장 기판 통째로 하는 <b>FAB</b>, 뒤의 두 단계는 잘라낸 패널을 다루는 <b>후공정</b>입니다.</p></div>
+  <div class="tw">
+    <div class="flow d6">
+      <div class="stage"><div class="hd"><b>기판 투입</b><span>유리 · PI</span></div><ul class="steps"><li>원장 유리 입고</li><li>플렉시블은 유리 위 PI 코팅</li><li>세정</li><li>카세트 · 스토커 보관</li></ul></div>
+      <div class="stage fab"><div class="hd"><b>① TFT</b><span>FAB · 백플레인</span></div><ul class="steps"><li>증착 · 노광 · 식각 반복</li><li>ELA 결정화 (LTPS)</li><li>픽셀 스위치 회로</li><li>반도체 전공정과 유사</li></ul><div class="loop">↻ 층마다 반복</div></div>
+      <div class="stage fab"><div class="hd"><b>② EL 증착</b><span>FAB · 진공</span></div><ul class="steps"><li>세정 · 플라즈마 처리</li><li>HIL → HTL</li><li>EML (FMM으로 RGB)</li><li>ETL → EIL → 음극</li></ul></div>
+      <div class="stage fab"><div class="hd"><b>③ 봉지</b><span>FAB · Encap</span></div><ul class="steps"><li>박막봉지(TFE)</li><li>무기 · 유기막 교대</li><li>수분 · 산소 차단</li><li>리지드는 유리 봉지</li></ul></div>
+      <div class="stage"><div class="hd"><b>④ 셀</b><span>후공정 · Cell</span></div><ul class="steps"><li>보호 필름 라미네이션</li><li>LLO (유리 ↔ PI 분리)</li><li>절단 (레이저 · 휠)</li><li>셀 검사</li></ul></div>
+      <div class="stage"><div class="hd"><b>⑤ 모듈</b><span>후공정 · Module</span></div><ul class="steps"><li>편광판 / COE</li><li>구동 IC · FPCB 본딩</li><li>커버글라스 라미네이션</li><li>점등 · 최종 검사</li></ul></div>
+    </div>
+  </div>
+  <div class="photos">
+    <a class="photo" href="https://news.samsungdisplay.com/10120" target="_blank" rel="noopener"><span class="k">실사진 보기 ↗</span>OLED 제조 공정 5단계와 증착<span class="s">[출처] 삼성디스플레이 뉴스룸 / 디스플레이 톺아보기 ⑨</span></a>
+    <a class="photo" href="https://news.samsungdisplay.com/10330" target="_blank" rel="noopener"><span class="k">실사진 보기 ↗</span>증착 순서 HIL → 음극<span class="s">[출처] 삼성디스플레이 뉴스룸 / 디스플레이 톺아보기 ⑩</span></a>
+    <a class="photo" href="https://news.samsungdisplay.com/23002" target="_blank" rel="noopener"><span class="k">실사진 보기 ↗</span>OLED 셀 공정<span class="s">[출처] 삼성디스플레이 뉴스룸 / 디스플레이 용어알기 51편</span></a>
+  </div>
+  <div class="pair">
+    <div class="box easy"><h4>쉬운 설명</h4><p>큰 유리판 위에 ① 스위치 회로를 그리고, ② 빛나는 유기물을 칠하고, ③ 공기가 닿지 않게 덮은 뒤, ④ 제품 크기로 자르고, ⑤ 부품을 붙여 완성합니다.</p></div>
+    <div class="box tech"><h4>반도체와 비교</h4><p>①–③은 반도체 전공정처럼 <b>진공·클린·원장 단위</b>이고, ④–⑤는 반도체 후공정처럼 <b>대기압에서 자르고 붙이고 누르는</b> 공정입니다. TPC 기회도 반도체처럼 뒤쪽(④–⑤)과 반송·유틸리티에 몰립니다.</p></div>
+  </div>
+</section>
+
+<section id="course">
+  <div class="sh"><div class="row"><span class="num">COURSE</span><span class="lv">24h</span></div><h2>디스플레이 과정 설계 — D0 ~ D8</h2>
+  <p class="muted" style="max-width:72ch">반도체 과정과 같은 30항목 교육체계를 9개 모듈로 나눴습니다. 반도체에서 이미 배운 부품·판정·영업 도구는 반복하지 않고 디스플레이의 차이에 집중합니다.</p></div>
+  <div class="tw"><table class="plan9">
+    <thead><tr><th>모듈</th><th>제목</th><th>교육체계</th><th>핵심 내용</th><th>단계</th><th>시간</th></tr></thead>
+    <tbody>
+      <tr class="now"><td>D0</td><td><b>산업 전체 지도</b> (오늘)</td><td>개요</td><td>원리 · 5단계 공정 · 세대 · 시장 · 자동화 이유 · TPC 영역</td><td>초급</td><td>2h</td></tr>
+      <tr><td>D1</td><td>시장구조와 고객</td><td>01–04</td><td>LCD → OLED 역사, 한·중 경쟁, 패널사·세트사</td><td>초급</td><td>2h</td></tr>
+      <tr><td>D2</td><td>제품과 구조</td><td>05–06</td><td>리지드·플렉시블·폴더블·IT·TV, 탠덤·LTPO·COE 단면</td><td>초급</td><td>2h</td></tr>
+      <tr><td>D3</td><td>제조공정 상세</td><td>07–09</td><td>TFT·증착·봉지·셀·모듈 세부 단계와 핵심 기술</td><td>중급</td><td>4h</td></tr>
+      <tr><td>D4</td><td>장비 해부</td><td>10–13</td><td>대형 기판 반송·증착기·봉지·LLO·라미네이터·본딩·검사 21항목</td><td>중급</td><td>4h</td></tr>
+      <tr><td>D5</td><td>자동화 · 부품 · TPC 적용</td><td>14–20 · 29</td><td>에어 부상·대형 흡착·가압 제어, 부위별 A–E, 경쟁 대체</td><td>고급</td><td>3h</td></tr>
+      <tr><td>D6</td><td>장비 Maker · 고객 · 투자</td><td>21–24</td><td>국내 장비사, 삼성디스플레이·LGD 사업장, 8.6세대 투자 일정</td><td>고급</td><td>3h</td></tr>
+      <tr><td>D7</td><td>영업 포인트 · 현장 문제 · 전략</td><td>25–28 · 30</td><td>대면적 흡착·저진동 이슈, 질문 뱅크, 90일 계획</td><td>고급</td><td>2h</td></tr>
+      <tr><td>D8</td><td>종합 평가</td><td>전체</td><td>객관식 · 장비 판독 · 서술 · 실전 케이스</td><td>고급</td><td>2h</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="t1">
+  <div class="sh"><div class="row"><span class="num">교육체계 01–02</span><span class="lv">L1</span></div><h2>디스플레이란 무엇이고, 어디에 쓰이나</h2></div>
+  <div class="pair">
+    <div class="box easy"><h4>쉬운 설명</h4><p>디스플레이는 <b>전기 신호를 빛(화면)으로 바꾸는 판</b>입니다. 화면은 아주 작은 점(픽셀)의 모자이크이고, 각 픽셀은 빨강·초록·파랑 서브픽셀의 밝기를 조절해 색을 만듭니다.</p></div>
+    <div class="box tech"><h4>기술적 정의</h4><p>픽셀마다 붙은 <b>TFT(박막 트랜지스터) 스위치</b>가 전류·전압을 조절하고, 그 아래 위의 발광층(OLED) 또는 액정·백라이트(LCD)가 빛을 냅니다. 패널 + 구동 IC + 부품을 묶은 것이 <b>디스플레이 모듈</b>입니다.</p></div>
+  </div>
+  <div class="tw" id="t2"><table>
+    <thead><tr><th>용도</th><th>주력 기술</th><th>기판 · 라인 흐름</th><th>영업 의미</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>스마트폰</b></td><td>플렉시블 OLED (LTPO)</td><td>6세대 OLED 라인</td><td>한국이 강한 영역 — 모듈 공정 장비 수요</td></tr>
+      <tr><td class="nw"><b>폴더블</b></td><td>플렉시블 OLED + 초박형 커버</td><td>6세대 라인 증설 (삼성D A4, 2026-06 보도)</td><td>라미네이션·본딩 정밀 가압</td></tr>
+      <tr><td class="nw"><b>노트북 · 태블릿 (IT)</b></td><td>OLED로 전환 중 (탠덤)</td><td><b>8.6세대 IT OLED</b> — 2026 양산 시작</td><td>지금 가장 큰 신규 투자 사이클</td></tr>
+      <tr><td class="nw"><b>TV · 모니터</b></td><td>LCD · WOLED · QD-OLED</td><td>8세대 이상 대형 라인</td><td>LCD는 중국 중심</td></tr>
+      <tr><td class="nw"><b>차량</b></td><td>LCD → OLED 확대</td><td>중소형 라인</td><td>한국 강세 영역 (보도)</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="t3">
+  <div class="sh"><div class="row"><span class="num">교육체계 03</span><span class="lv">L1–L2</span></div><h2>LCD vs OLED — 빛을 어디서 만드나</h2></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 290" role="img" aria-label="LCD와 OLED 층 구조 비교">
+        <text x="220" y="28" text-anchor="middle" style="font-size:15px;font-weight:700">LCD — 뒤에서 빛을 비추고 액정이 막았다 열었다</text>
+        <text x="670" y="28" text-anchor="middle" style="font-size:15px;font-weight:700">OLED — 픽셀 스스로 빛남</text>
+        <g id="lcd"></g><g id="oled"></g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작 (층 두께 비율 무관)</span><span>OLED는 자발광이라 백라이트가 없고, LCD는 백라이트 빛을 액정과 컬러필터로 조절 — 삼성디스플레이 뉴스룸 「OLED 제조 공정」</span></figcaption>
+  </figure>
+  <div class="tw"><table class="vs">
+    <thead><tr><th>비교</th><th>LCD</th><th>OLED</th><th>장비 · 부품 의미</th></tr></thead>
+    <tbody>
+      <tr><td>빛</td><td>백라이트(BLU) + 액정 셔터</td><td>유기물 자체 발광</td><td>OLED는 진공 증착·봉지 장비가 핵심</td></tr>
+      <tr><td>두께 · 휘어짐</td><td>두꺼움, 휘기 어려움</td><td>얇음, PI 기판으로 휘고 접힘</td><td>LLO·라미네이션 등 필름 공정 증가</td></tr>
+      <tr><td>공정 차이</td><td>TFT · 컬러필터 · 액정 합착 · BLU 조립</td><td>TFT · 증착 · 봉지 · 셀 · 모듈</td><td>OLED 후공정에 흡착·가압 공정이 많음</td></tr>
+      <tr><td>생산 지형</td><td>중국 중심으로 이동</td><td>한국 강세, 중국 추격</td><td>국내 신규 투자는 OLED 중심</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="t4">
+  <div class="sh"><div class="row"><span class="num">교육체계 04</span><span class="lv">L1</span></div><h2>원장 기판 · 셀 · 모듈 — 반도체의 웨이퍼 · 다이 · 패키지</h2></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 250" role="img" aria-label="원장 기판에서 셀, 모듈, 세트로">
+        <g id="mgl"></g>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>원장 한 장에서 스마트폰은 수백 개, 노트북·태블릿은 수십 개 이하의 셀이 나옴 — 삼성디스플레이 뉴스룸 「셀 공정」</span></figcaption>
+  </figure>
+  <div class="tw"><table>
+    <thead><tr><th>반도체</th><th>디스플레이</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>웨이퍼 (원형 300mm)</td><td><b>원장 기판</b> (사각 유리, 세대별 크기)</td><td>FAB 공정을 통째로 받는 판</td></tr>
+      <tr><td>다이 (칩)</td><td><b>셀 (패널)</b></td><td>제품 크기로 잘라낸 한 장</td></tr>
+      <tr><td>패키지</td><td><b>모듈</b></td><td>구동 IC·FPCB·편광판·커버를 붙인 완제품 부품</td></tr>
+      <tr><td>FOUP (웨이퍼 25매)</td><td><b>카세트</b></td><td>원장 여러 장을 담아 스토커·반송로봇이 옮김</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="t5">
+  <div class="sh"><div class="row"><span class="num">교육체계 06</span><span class="lv">L1–L2</span></div><h2>기판 세대 — 왜 8.6세대가 뉴스에 자주 나오나</h2></div>
+  <figure>
+    <div class="fig">
+<svg viewBox="0 0 900 360" role="img" aria-label="유리기판 세대별 크기 비교 (축척)">
+<rect x="30" y="293" width="20" height="27" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="40" y="271" text-anchor="middle" style="font-size:13px;font-weight:700">1G</text>
+<text x="40" y="285" text-anchor="middle" class="lb t-m" style="font-family:var(--mono);font-size:10.5px">270×360</text>
+<rect x="84" y="181" width="112" height="139" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="140" y="159" text-anchor="middle" style="font-size:13px;font-weight:700">6G</text>
+<text x="140" y="173" text-anchor="middle" class="lb t-m" style="font-family:var(--mono);font-size:10.5px">1500×1850</text>
+<rect x="231" y="132" width="165" height="188" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="313" y="110" text-anchor="middle" style="font-size:13px;font-weight:700">8.5G</text>
+<text x="313" y="124" text-anchor="middle" class="lb t-m" style="font-family:var(--mono);font-size:10.5px">2200×2500</text>
+<rect x="430" y="124" width="172" height="196" fill="var(--tpc-soft)" stroke="var(--tpc)" stroke-width="1.5"/>
+<text x="516" y="102" text-anchor="middle" style="font-size:13px;font-weight:700">8.6G (8.7G)</text>
+<text x="516" y="116" text-anchor="middle" class="lb t-m" style="font-family:var(--mono);font-size:10.5px">2290×2620</text>
+<rect x="636" y="67" width="220" height="253" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="746" y="45" text-anchor="middle" style="font-size:13px;font-weight:700">10.5G</text>
+<text x="746" y="59" text-anchor="middle" class="lb t-m" style="font-family:var(--mono);font-size:10.5px">2940×3370</text>
+<line x1="20" y1="320" x2="880" y2="320" stroke="var(--line)"/>
+<text x="450" y="345" text-anchor="middle" class="lb t-m">같은 축척 (단위 mm) · 금색 = 8.6세대 IT OLED · 청록 = 6세대 스마트폰 OLED</text>
+</svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작 (축척)</span><span>1G·10.5G — 삼성디스플레이 뉴스룸 「디스플레이 패널 세대」 · 6G 1500×1850, 8.6G 2290×2620 — 디일렉·디지털데일리 · 8.5G 2200×2500 — 디일렉. 세대 명칭은 표준이 아니라 회사마다 다름 (8.6G = 8.7G)</span></figcaption>
+  </figure>
+  <div class="pair">
+    <div class="box easy"><h4>쉬운 설명</h4><p>큰 판에서 한 번에 많이 잘라낼수록 싸집니다. 8.6세대는 6세대보다 면적이 약 2.2배라, 노트북용 패널을 한 장에서 약 1.5배 더 뽑을 수 있다고 보도됐습니다.</p></div>
+    <div class="box sales"><h4>영업 관점 · L2</h4><p>기판이 커지면 <b>반송로봇·흡착 테이블·리프트핀·에어 부상 스테이지·갠트리</b>가 모두 커지고 수가 늘어납니다. 같은 부위라도 흡착 패드 수, 리프트핀 실린더 수가 세대에 따라 달라집니다 <span class="est">추정</span>. 방문하면 "몇 세대 라인 장비인가요?"부터 묻습니다.</p></div>
+  </div>
+</section>
+
+<section id="t6">
+  <div class="sh"><div class="row"><span class="num">교육체계 07</span><span class="lv">L2</span></div><h2>① TFT 백플레인 — 픽셀마다 달린 스위치</h2></div>
+  <div class="pair">
+    <div class="box easy"><h4>쉬운 설명</h4><p>픽셀 하나하나에 전기를 켜고 끄는 작은 스위치(트랜지스터)를 유리 위에 만듭니다. 반도체 칩 만드는 방법과 거의 같습니다.</p></div>
+    <div class="box tech"><h4>기술 설명</h4><p>막을 올리고(증착) → 감광액 바르고 빛 쏘고(노광) → 깎아내는(식각) 과정을 층마다 반복합니다. 스마트폰 OLED는 <b>LTPS</b>(비정질 실리콘을 레이저로 결정화, <b>ELA</b>), 대형은 산화물(Oxide), 저전력 제품은 둘을 섞은 <b>LTPO</b>를 씁니다.</p></div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>세부 단계</th><th>대표 장비</th><th>반도체와 비교</th><th>TPC 예비</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>세정</b></td><td>대형 기판 세정기 (인라인)</td><td>매엽 세정기와 원리 유사, 기판이 컨베이어로 흐름</td><td><span class="g gC">C</span> 약액 분위기</td></tr>
+      <tr><td class="nw"><b>증착 (CVD 등)</b></td><td>진공 증착 챔버, 클러스터형</td><td>반도체 CVD와 같은 진공 장비</td><td><span class="g gE">E</span> 챔버 · <span class="g gC">C</span> 외곽</td></tr>
+      <tr><td class="nw"><b>노광</b></td><td>대형 노광기 (삼성D A4 증설에 니콘 14대 보도)</td><td>반도체 노광처럼 초정밀 스테이지</td><td><span class="g gE">E</span></td></tr>
+      <tr><td class="nw"><b>식각</b></td><td>건식·습식 식각</td><td>유사</td><td><span class="g gC">C</span> 외곽</td></tr>
+      <tr><td class="nw"><b>ELA 결정화</b></td><td>레이저 결정화 (AP시스템 8.6G ELA 공개, 2026-07)</td><td>반도체에 없는 디스플레이 고유 공정</td><td><span class="g gC">C</span> 반송·스테이지 주변</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="t7">
+  <div class="sh"><div class="row"><span class="num">교육체계 08</span><span class="lv">L2</span></div><h2>② EL 증착 — 진공 속에서 유기물을 입힌다</h2></div>
+  <div class="pair">
+    <div class="box easy"><h4>쉬운 설명</h4><p>냄비 뚜껑에 김이 맺히듯, 진공 속에서 유기물을 증발시켜 기판에 얇게 붙입니다. 빨강·초록·파랑을 정확한 자리에만 붙이려고 구멍 뚫린 얇은 금속판(<b>FMM</b>)을 대고 씁니다.</p></div>
+    <div class="box tech"><h4>기술 설명</h4><p>세정·플라즈마 처리 후 <b>HIL → HTL</b>(전면) → <b>EML</b>(FMM으로 RGB 선택 증착) → <b>ETL → EIL</b> → <b>음극</b> 순서입니다. 증착원(유기물 가열), FMM, 진공 챔버가 핵심이며 삼성디스플레이는 이 방식을 "대량생산에서 유일한 정밀 색 패터닝 방법"으로 설명합니다.</p></div>
+  </div>
+  <div class="box sales"><h4>TPC 관점</h4><p>증착 챔버 내부·증착원·FMM 정렬은 <span class="g gE">E</span>입니다. 반도체 진공 챔버와 똑같이 <b>밖에 있는 것</b> — 기판·마스크 반송 주변, 유틸리티 CDA·N₂ 라인, 게이트 밸브 구동 파일럿 — 을 봅니다 <span class="g gC">C</span>. 증착기 공급사는 캐논토키(삼성D A6·A4 증설 보도), 선익시스템(8.6G 증착기 BOE 수주 보도) 등입니다.</p></div>
+</section>
+
+<section id="t8">
+  <div class="sh"><div class="row"><span class="num">교육체계 09</span><span class="lv">L2</span></div><h2>③ 봉지 — 수분과 산소를 막는 뚜껑</h2></div>
+  <div class="pair">
+    <div class="box easy"><h4>쉬운 설명</h4><p>OLED 유기물은 물과 산소에 약해서 바로 덮어야 합니다. 딱딱한 제품은 유리로 덮고, 휘는 제품은 아주 얇은 막을 여러 겹 씌웁니다(<b>박막봉지 TFE</b>).</p></div>
+    <div class="box tech"><h4>기술 설명</h4><p>TFE는 무기막(수분 차단)과 유기막(평탄화·완충)을 교대로 쌓는 구조입니다. 무기막은 진공 증착, 유기막은 잉크젯 도포 방식이 쓰입니다 <span class="chk">확인 필요</span>. 봉지 후에는 기판을 대기로 꺼내도 됩니다.</p></div>
+  </div>
+  <div class="photos">
+    <a class="photo" href="https://news.samsungdisplay.com/10531" target="_blank" rel="noopener"><span class="k">실사진 보기 ↗</span>OLED 봉지(Encap.) 원리<span class="s">[출처] 삼성디스플레이 뉴스룸 / 디스플레이 톺아보기 ⑪</span></a>
+    <a class="photo" href="https://news.samsungdisplay.com/22826" target="_blank" rel="noopener"><span class="k">실사진 보기 ↗</span>박막봉지(TFE) 용어 설명<span class="s">[출처] 삼성디스플레이 뉴스룸 / 디스플레이 용어알기 50편</span></a>
+  </div>
+</section>
+
+<section id="t9">
+  <div class="sh"><div class="row"><span class="num">교육체계 10</span><span class="lv">L2</span></div><h2>④ 셀 — 원장을 제품 크기로</h2></div>
+  <div class="pair">
+    <div class="box easy"><h4>쉬운 설명</h4><p>큰 원장을 스마트폰·노트북 크기로 자릅니다. 휘는 OLED는 PI(플라스틱) 기판을 받치고 있던 유리를 레이저로 떼어냅니다(<b>LLO</b>).</p></div>
+    <div class="box tech"><h4>기술 설명</h4><p>리지드 OLED는 다이아몬드 휠로 유리를 자르고, 플렉시블 OLED는 가공성이 좋은 레이저로 자릅니다. 플렉시블은 PI를 유리 지지층에서 분리하는 공정이 추가됩니다 (삼성디스플레이 「셀 공정」).</p></div>
+  </div>
+  <div class="box sales"><h4>TPC 관점 — 여기부터 대기압</h4><p>셀 공정은 <b>대기압 + 필름·기판 흡착 + 반송 + 가압</b>이 중심입니다. 라미네이션 롤 가압, 흡착 테이블, 절단 후 스크랩 제거, 셀 이송 픽커가 반도체 후공정처럼 <span class="g gB2">B 후보</span>입니다.</p></div>
+</section>
+
+<section id="t10">
+  <div class="sh"><div class="row"><span class="num">교육체계 11–12</span><span class="lv">L2</span></div><h2>⑤ 모듈 · 검사 — 부품을 붙이고 불을 켜 본다</h2></div>
+  <div class="tw" id="t11"><table>
+    <thead><tr><th>모듈 단계</th><th>하는 일</th><th>자동화 동작</th><th>TPC 예비</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>편광판 / COE</b></td><td>반사 억제 필름 부착 또는 컬러필터로 대체</td><td>필름 박리·흡착·롤 가압</td><td><span class="g gB">B</span></td></tr>
+      <tr><td class="nw"><b>구동 IC · FPCB 본딩</b></td><td>COF·COP 방식으로 회로 연결</td><td>정렬 스테이지 · 열압착 헤드</td><td>주변 <span class="g gB">B</span> · 헤드 <span class="g gD">D</span></td></tr>
+      <tr><td class="nw"><b>커버 라미네이션</b></td><td>커버글라스·보호필름 합착</td><td>진공 합착 · 가압 · 기포 제거</td><td>가압 <span class="g gB">B</span> · 진공 챔버 <span class="g gC">C</span></td></tr>
+      <tr><td class="nw"><b>점등 검사 · AOI</b></td><td>전기 신호로 켜서 결함 검사</td><td>프로브 접촉 · 카메라 · 트레이 반송</td><td>클램프·반송 <span class="g gB">B</span></td></tr>
+      <tr><td class="nw"><b>리페어 · 포장</b></td><td>불량 수리, 트레이 포장</td><td>트레이 스토퍼·스태커</td><td><span class="g gB">B</span></td></tr>
+    </tbody></table></div>
+  <p class="muted" style="font-size:12.5px">COE(편광판 대신 봉지 위 컬러필터)·LTPO·RGB 탠덤은 한국 패널사의 차별화 기술로 보도됨 (한국디스플레이산업협회·옴디아 인용, 산업저널). 세부 공정은 D3에서 다룹니다.</p>
+</section>
+
+<section id="t12">
+  <div class="sh"><div class="row"><span class="num">교육체계 13</span><span class="lv">L2</span></div><h2>디스플레이 장비산업 구조 — 두 종류의 장비</h2></div>
+  <div class="pair">
+    <div class="box"><h4>FAB 장비 (TFT · 증착 · 봉지)</h4><ul><li>진공·클린·대형 원장</li><li>노광·증착은 해외(니콘·캐논토키 등) 비중 큼</li><li>국내: 레이저(ELA)·증착·세정 장비사</li><li>TPC: 반송·유틸리티 외곽 <span class="g gC">C</span>, 챔버 <span class="g gE">E</span></li></ul></div>
+    <div class="box"><h4>후공정 장비 (셀 · 모듈 · 검사)</h4><ul><li>대기압, 필름·패널 흡착·가압·반송</li><li>국내 장비사 비중이 큼 <span class="est">추정</span></li><li>검사 장비: HB테크놀러지 등</li><li>TPC: 흡착·가압·반송·직교 <span class="g gB">B</span></li></ul></div>
+  </div>
+  <p class="muted" style="font-size:12.5px">국내 장비사 전체 지도(에스에프에이·필옵틱스·케이피에스 등)와 검증은 D6에서 합니다 <span class="chk">확인 필요</span>.</p>
+</section>
+
+<section id="t13">
+  <div class="sh"><div class="row"><span class="num">교육체계 14</span><span class="lv">L2</span></div><h2>패널 제조사와 시장 — 숫자로 보기</h2></div>
+  <div class="charts">
+    <div class="chart"><h3>OLED 시장 점유율 (2025)</h3><p class="sub">한국디스플레이산업협회 · 옴디아 인용</p><div class="bars" id="cOled"></div></div>
+    <div class="chart"><h3>한국 점유율 — 제품별 (2025)</h3><p class="sub">같은 자료(KDIA·옴디아) 기준 · OLED는 강하고 LCD는 축소</p><div class="bars" id="cAll"></div></div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>지표</th><th>수치</th><th>기준 · 출처</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>한국 OLED 점유율</b></td><td>67.2% (2024) → 68.7% (2025), 10년 만에 상승</td><td>KDIA·옴디아 인용 (산업저널)</td></tr>
+      <tr><td class="nw"><b>한국 LCD 점유율</b></td><td>10.2% → 7.9% — LCD 축소로 전체 점유율 31.7%</td><td>같은 자료</td></tr>
+      <tr><td class="nw"><b>중국 전체 패널 매출 점유율</b></td><td>52.1% (2025 상반기) — 처음으로 절반 돌파, 한국은 30%대</td><td>시너지리서치 인용 (다음·뉴스 2025-11-12) — 기준이 달라 위 수치와 직접 비교 불가</td></tr>
+      <tr><td class="nw"><b>OLED 생산 점유율 전망</b></td><td>한국 69% → 58%, 중국 30% → 42% (2030)</td><td>옴디아 전망 (다음·뉴스 2025-11)</td></tr>
+      <tr><td class="nw"><b>OLED 생산능력</b></td><td>중국이 2029년 한국 추월 전망, 2030년까지 전체 생산능력의 약 90%는 LCD</td><td>카운터포인트 2026-03</td></tr>
+      <tr><td class="nw"><b>2026 디스플레이 설비투자</b></td><td>전년 대비 +57% (OLED +74%), OLED 투자의 61%가 8.6(8.7)세대 IT OLED</td><td>카운터포인트</td></tr>
+    </tbody></table></div>
+  <div class="tw"><table>
+    <thead><tr><th>패널사</th><th>국가</th><th>국내 사업장 · 특징</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>삼성디스플레이</b></td><td>한국</td><td>충남 <b>아산캠퍼스</b> — A4(6세대 증설 보도), A6(8.6세대 IT OLED)</td></tr>
+      <tr><td class="nw"><b>LG디스플레이</b></td><td>한국</td><td>파주·구미 생산, 마곡 R&amp;D · 2025 매출 25.8조 원, 4년 만에 흑자 (보도)</td></tr>
+      <tr><td class="nw"><b>BOE</b></td><td>중국</td><td>8.6세대 OLED(B16) 2026-06 양산 출하, 초기 수율 30% 이하로 추정 보도</td></tr>
+      <tr><td class="nw"><b>Visionox · CSOT</b></td><td>중국</td><td>8.6세대 IT OLED 2027 목표 (포토 패터닝·잉크젯 방식 보도)</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="t14">
+  <div class="sh"><div class="row"><span class="num">교육체계 15</span><span class="lv">L2</span></div><h2>장비 Maker — 이번에 확인한 곳 (전체 지도는 D6)</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>장비</th><th>Maker</th><th>확인 내용</th><th>근거</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>OLED 증착기</b></td><td>캐논토키 (일본)</td><td>삼성D 8.6세대 A6 설비 반입식 언급, A4 6세대 증설 1대 보도</td><td>디일렉</td></tr>
+      <tr><td class="nw"><b>OLED 증착기</b></td><td>선익시스템 (한국)</td><td>BOE 8.6세대 OLED 증착기 수주 보도</td><td>더벨 2026-01 (제목)</td></tr>
+      <tr><td class="nw"><b>노광기</b></td><td>니콘 (일본)</td><td>삼성D A4 증설용 14대 보도</td><td>디일렉 2026-06-30</td></tr>
+      <tr><td class="nw"><b>레이저 결정화 (ELA·SLA)</b></td><td>AP시스템 (한국)</td><td>K-디스플레이 2026에 8.6G ELA·SLA 공개</td><td>뉴스핌 2026-07-22</td></tr>
+      <tr><td class="nw"><b>검사 장비</b></td><td>HB테크놀러지 (한국)</td><td>티엔마 검사장비 공급 등</td><td>디일렉</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="t15">
+  <div class="sh"><div class="row"><span class="num">교육체계 16</span><span class="lv">L2</span></div><h2>패널사 ↔ 장비사 관계와 최신 투자</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th>보도일</th><th>내용</th><th>상태</th><th>출처</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">2026-02-02</td><td>삼성D 8.6세대 IT OLED(A6, 아산) — 4.1조 원, 월 1.5만 장, 애플 OLED 맥북용, 5월 양산 예정</td><td>계획 · 양산 시점 보도 상이</td><td>디일렉</td></tr>
+      <tr><td class="mono">2026-06-01</td><td>BOE 8.6세대 OLED 6월 중순 양산 출하식, 수율 30% 이하 추정</td><td>양산 시작</td><td>지디넷코리아</td></tr>
+      <tr><td class="mono">2026-06-30</td><td>삼성D 아산 A4 6세대 OLED 증설 — 월 약 1.5만 장, 3–4조 원, 장비 2026–2027 분할 반입, 폴더블·아이패드 미니 등</td><td>계획</td><td>디일렉</td></tr>
+      <tr><td class="mono">2026-07-22</td><td>AP시스템 8.6G ELA·SLA 공개 — 수주 규모·시점은 고객 투자 일정에 따름</td><td>제품 공개</td><td>뉴스핌</td></tr>
+      <tr><td class="mono">2026-09-14</td><td>BOE 6월·삼성D 7월 양산 개시로 정리, Visionox·CSOT 2027 목표, LGD는 8.6세대 투자 시점이 과제</td><td>진행</td><td>글로벌이코노믹</td></tr>
+    </tbody></table></div>
+  <p class="muted" style="font-size:12.5px">삼성D 8.6세대 양산 시점은 매체에 따라 5월(예정)·7월(개시)로 다르게 보도됨 <span class="chk">확인 필요</span>. 투자는 발표와 실제 장비 반입을 구분해 D6에서 추적합니다.</p>
+  <div class="box sales"><h4>중부권 영업 의미</h4><p>삼성디스플레이 <b>아산캠퍼스</b>(탕정)는 담당 지역인 충청권에 있습니다. A4 6세대 증설(2026–2027 장비 반입 계획)과 A6 8.6세대 램프업은 <b>셀·모듈·검사 장비사의 발주 → 아산 설비팀 MRO</b>로 이어지는 흐름입니다 <span class="est">추정</span>.</p></div>
+</section>
+
+<section id="t16">
+  <div class="sh"><div class="row"><span class="num">교육체계 17</span><span class="lv">L2</span></div><h2>자동화가 꼭 필요한 이유 — 크고 얇고 깨끗해야 해서</h2></div>
+  <div class="why">
+    <div class="box"><h4>① 크다</h4><p>8.6세대 원장은 2.29 × 2.62 m. 사람이 들 수 없는 크기라 로봇·컨베이어·부상 이송이 기본입니다.</p></div>
+    <div class="box"><h4>② 얇다</h4><p>유리·PI 필름은 휘고 깨지기 쉬워 <b>넓은 면 흡착</b>·리프트핀·저진동 이송이 필요합니다.</p></div>
+    <div class="box"><h4>③ 깨끗해야 한다</h4><p>먼지 하나가 픽셀 불량. 클린룸·저발진 부품·무인 반송이 필수입니다.</p></div>
+    <div class="box"><h4>④ 정확해야 한다</h4><p>FMM 정렬, 본딩 정렬처럼 µm 단위 위치 맞춤이 공정 품질을 좌우합니다.</p></div>
+  </div>
+</section>
+
+<section id="t17">
+  <div class="sh"><div class="row"><span class="num">교육체계 18–20</span><span class="lv">L2–L3</span></div><h2>공압 · 진공 · 모션 · 로봇 — 디스플레이에서는 이렇게 쓴다</h2></div>
+  <div class="tw"><table>
+    <thead><tr><th></th><th>왜 쓰나</th><th>디스플레이 장비 위치</th><th>반도체와 차이</th><th>TPC 예비</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><span class="tag tP">P</span> <b>공압</b></td><td>짧은 반복 동작을 싸고 간단하게</td><td>리프트핀 승강, 카세트·기판 클램프, 스토퍼, 라미네이션·본딩 가압, 게이트 밸브 구동</td><td>기판이 커서 <b>리프트핀·클램프 수</b>가 많고 가압 면적이 큼</td><td><span class="g gB">B</span>–<span class="g gC">C</span></td></tr>
+      <tr><td class="nw"><span class="tag tV">V</span> <b>진공</b></td><td>얇은 기판·필름을 평평하게 잡기</td><td>흡착 테이블(다공질·다구역), 로봇 핸드 패드, 필름 박리, 셀 픽업</td><td>흡착 <b>면적·구역 수</b>가 큼, 구역별 진공 on/off 제어</td><td><span class="g gB">B</span>–<span class="g gC">C</span></td></tr>
+      <tr><td class="nw" id="t19"><span class="tag tM">M</span> <b>모션</b></td><td>정확한 위치·속도</td><td>대형 갠트리(XY), 정렬 스테이지(XYθ), 롤러 컨베이어, 에어 부상 이송</td><td>스트로크가 길어 <b>리니어모터·대형 LM</b> 비중 큼 — TPC 리니어모터 수주 추진 보도(모바일 디스플레이 장비용, 2026-09)</td><td><span class="g gC">C</span></td></tr>
+      <tr><td class="nw" id="t20"><span class="tag tR">R</span> <b>로봇</b></td><td>사람이 못 드는 대형 기판 이동</td><td>대형 기판 반송로봇(대기·진공), 스토커, 셀·모듈 픽앤플레이스</td><td>원장 반송로봇은 대형 전용 <span class="g gD">D</span>, 셀·모듈 단은 직교·SCARA</td><td>원장 <span class="g gD">D</span> · 셀·모듈 <span class="g gB">B</span></td></tr>
+    </tbody></table></div>
+  <figure>
+    <div class="fig">
+      <svg viewBox="0 0 900 250" role="img" aria-label="대형 기판 흡착 테이블과 리프트핀 개념도">
+        <rect x="120" y="110" width="660" height="30" fill="var(--sunk)" stroke="var(--ink)" stroke-width="1.5"/>
+        <text x="450" y="130" text-anchor="middle" class="lb">흡착 테이블 (구역별 진공)</text>
+        <g stroke="var(--V)" stroke-width="1" stroke-dasharray="3 3"><path d="M285,110 v30 M615,110 v30"/></g>
+        <rect x="140" y="80" width="620" height="10" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <text x="450" y="72" text-anchor="middle" class="lb" font-weight="700">원장 기판 (2 m 이상)</text>
+        <g fill="var(--P)"><rect x="200" y="140" width="8" height="50"/><rect x="330" y="140" width="8" height="50"/><rect x="460" y="140" width="8" height="50"/><rect x="590" y="140" width="8" height="50"/><rect x="700" y="140" width="8" height="50"/></g>
+        <text x="450" y="210" text-anchor="middle" class="lb t-m">리프트핀 여러 개가 동시에 올라 기판을 들어 로봇 핸드에 넘김 — 공압 실린더 또는 전동 구동</text>
+        <g class="mk"><circle cx="100" cy="125" r="11" fill="var(--V)"/><text x="100" y="129" text-anchor="middle" style="font-family:var(--mono);font-size:10px;font-weight:700;fill:var(--surface)">V</text>
+        <circle cx="100" cy="165" r="11" fill="var(--P)"/><text x="100" y="169" text-anchor="middle" style="font-family:var(--mono);font-size:10px;font-weight:700;fill:var(--surface)">P</text></g>
+        <text x="795" y="129" class="lb t-m">구역 1·2·3</text>
+      </svg>
+    </div>
+    <figcaption><span class="kind">개념도 · 자체 제작</span><span>대형 기판 핸들링의 일반 원리 — 구역 수·핀 수·구동 방식은 장비마다 다름 <span class="chk">현장 확인</span> (D4에서 해부)</span></figcaption>
+  </figure>
+</section>
+
+<section id="t21">
+  <div class="sh"><div class="row"><span class="num">교육체계 21</span><span class="lv">L3</span></div><h2>TPC가 진입할 수 있는 영역 — 예비 지도</h2>
+  <p class="muted" style="max-width:72ch">반도체 M8의 기준(4관문, A 후보)을 그대로 씁니다. 부위별 확정은 D5에서 합니다.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>영역</th><th>예시 부위</th><th>예비 판정</th><th>이유</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><b>모듈 · 검사 장비</b></td><td>트레이 스토퍼·클램프, 셀 픽커, 라미네이션 가압, 검사 지그 클램프</td><td><span class="g gB">B</span></td><td>대기압 반복 동작 — 반도체 후공정과 같은 성격</td></tr>
+      <tr><td class="nw"><b>셀 공정 장비</b></td><td>흡착 테이블 진공 계통, 필름 박리, 스크랩 제거</td><td><span class="g gB">B</span>–<span class="g gC">C</span></td><td>흡착 면적·구역 제어 사양 확인 필요</td></tr>
+      <tr><td class="nw"><b>유틸리티</b></td><td>장비 입구 레귤레이터·필터·압력 센서</td><td><span class="g gB">B</span></td><td>모든 장비 공통 (반도체 M8 A 후보와 같은 논리)</td></tr>
+      <tr><td class="nw"><b>FAB 장비 외곽</b></td><td>리프트핀 구동, 게이트 밸브 파일럿, 기판 클램프</td><td><span class="g gC">C</span></td><td>저발진·진공 환경·대형 사양</td></tr>
+      <tr><td class="nw"><b>장비 외부 자동화</b></td><td>셀·모듈 트레이 투입, 직교 로봇 셀</td><td><span class="g gB">B</span></td><td>TPC 직교 로봇·전동 액추에이터 영역</td></tr>
+      <tr><td class="nw"><b>대형 모션</b></td><td>리니어모터 갠트리</td><td><span class="g gC">C</span></td><td>TPC 리니어모터 수주 추진 보도 — 사양·적용처 확인 필요</td></tr>
+      <tr><td class="nw"><b>공정 핵심부</b></td><td>증착원·FMM·노광 스테이지·챔버 내부</td><td><span class="g gE">E</span></td><td>장비사 핵심 기술·전문 부품</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="w1">
+  <div class="sh"><div class="row"><span class="num">정리 1</span><span class="lv">L1–L3</span></div><h2>핵심 정리 · 암기 용어</h2></div>
+  <ol class="qlist">
+    <li>디스플레이는 픽셀(RGB 서브픽셀)과 픽셀마다 달린 TFT 스위치로 화면을 만든다.</li>
+    <li>LCD는 백라이트 + 액정 셔터, OLED는 유기물이 스스로 빛나는 자발광이다.</li>
+    <li>OLED 공정은 TFT → 증착 → 봉지 → 셀 → 모듈 5단계, 앞 3단계는 FAB이다.</li>
+    <li>원장 기판·셀·모듈은 반도체의 웨이퍼·다이·패키지에 대응한다.</li>
+    <li>6세대 1500×1850, 8.6세대 2290×2620 mm — 8.6세대는 면적 약 2.2배.</li>
+    <li>세대 명칭은 표준이 아니라 회사마다 다르다 (8.6G = 8.7G).</li>
+    <li>TFT는 증착·노광·식각을 반복하며, LTPS는 ELA 레이저 결정화를 쓴다.</li>
+    <li>EL 증착은 진공 속 증발, FMM으로 RGB를 선택 증착한다 (HIL→HTL→EML→ETL→EIL→음극).</li>
+    <li>봉지는 수분·산소 차단 — 플렉시블은 무기·유기막 교대의 박막봉지(TFE).</li>
+    <li>셀 공정: 리지드는 휠 절단, 플렉시블은 레이저 절단과 LLO(유리↔PI 분리).</li>
+    <li>모듈: 편광판/COE, 구동 IC 본딩, 커버 라미네이션, 점등 검사.</li>
+    <li>한국 OLED 점유율 68.7%(2025)로 10년 만에 상승, 전체 패널 매출은 중국이 과반.</li>
+    <li>2026 디스플레이 설비투자 +57%, OLED 투자의 61%가 8.6세대 IT OLED.</li>
+    <li>삼성디스플레이 아산캠퍼스(A4 6세대 증설, A6 8.6세대)는 충청권 핵심 고객이다.</li>
+    <li>TPC는 셀·모듈·검사의 흡착·가압·반송(B)과 유틸리티부터, 증착·노광 핵심부(E)는 피한다.</li>
+  </ol>
+  <div class="cards" id="terms"></div>
+</section>
+
+<section id="w2">
+  <div class="sh"><div class="row"><span class="num">정리 2</span><span class="lv">L1–L3</span></div><h2>장비 이름 · 핵심 부품 · TPC 연결 포인트</h2></div>
+  <div class="pair" style="align-items:start">
+    <div class="tw"><table>
+      <thead><tr><th>장비 12</th><th>공정</th></tr></thead>
+      <tbody>
+        <tr><td class="nw"><b>스토커 · 카세트</b></td><td>기판 보관·물류</td></tr>
+        <tr><td class="nw"><b>대형 기판 반송로봇</b></td><td>전 공정</td></tr>
+        <tr><td class="nw"><b>인라인 세정기</b></td><td>TFT · 증착 전</td></tr>
+        <tr><td class="nw"><b>CVD · 식각 장비</b></td><td>TFT</td></tr>
+        <tr><td class="nw"><b>노광기</b></td><td>TFT</td></tr>
+        <tr><td class="nw"><b>ELA · SLA</b></td><td>TFT 결정화</td></tr>
+        <tr><td class="nw"><b>OLED 증착기</b></td><td>EL 증착</td></tr>
+        <tr><td class="nw"><b>봉지 장비 (TFE)</b></td><td>봉지</td></tr>
+        <tr><td class="nw"><b>LLO · 레이저 커터</b></td><td>셀</td></tr>
+        <tr><td class="nw"><b>라미네이터</b></td><td>셀 · 모듈</td></tr>
+        <tr><td class="nw"><b>본딩기 (COF · COP)</b></td><td>모듈</td></tr>
+        <tr><td class="nw"><b>점등 검사기 · AOI</b></td><td>셀 · 모듈 검사</td></tr>
+      </tbody></table></div>
+    <div class="tw"><table>
+      <thead><tr><th></th><th>핵심 부품 12</th><th>TPC</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag tP">P</span></td><td><b>리프트핀 구동 실린더</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>기판 · 카세트 클램프</b></td><td><span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>라미네이션 가압 실린더</b></td><td><span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>정밀 레귤레이터 (가압 제어)</b></td><td><span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag tP">P</span></td><td><b>트레이 스토퍼 · 스태커</b></td><td><span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag tV">V</span></td><td><b>흡착 테이블 진공 계통</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tV">V</span></td><td><b>로봇 핸드 흡착 패드</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tV">V</span></td><td><b>셀 픽업 진공 발생기</b></td><td><span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag tM">M</span></td><td><b>대형 LM · 리니어모터 갠트리</b></td><td><span class="g gC">C</span></td></tr>
+        <tr><td><span class="tag tM">M</span></td><td><b>정렬 스테이지 (XYθ)</b></td><td><span class="g gD">D</span></td></tr>
+        <tr><td><span class="tag tR">R</span></td><td><b>셀·모듈 직교 로봇</b></td><td><span class="g gB">B</span></td></tr>
+        <tr><td><span class="tag" style="background:var(--muted)">S</span></td><td><b>디지털 압력 · 진공 센서</b></td><td><span class="g gB">B</span></td></tr>
+      </tbody></table></div>
+  </div>
+  <h3>TPC 연결 포인트</h3>
+  <ol class="qlist">
+    <li><div><b>셀 · 모듈 · 검사 장비사</b><small>대기압 흡착·가압·반송 — 반도체 후공정 경험 그대로 적용 <span class="g gB">B</span></small></div></li>
+    <li><div><b>라미네이션 · 본딩 가압 제어</b><small>가압 실린더 + 정밀 레귤레이터 세트 <span class="g gB">B</span></small></div></li>
+    <li><div><b>유틸리티 입구 세트</b><small>필터·레귤레이터·압력 센서 — 모든 장비 공통 <span class="g gB">B</span></small></div></li>
+    <li><div><b>리니어모터 · 직교 로봇</b><small>대형 갠트리·셀 이송 — TPC 모션 사업 연결 <span class="g gC">C</span>–<span class="g gB">B</span></small></div></li>
+    <li><div><b>삼성디스플레이 아산 투자</b><small>A4 증설·A6 램프업 → 장비사 스펙인 → 설비 MRO <span class="est">추정</span></small></div></li>
+  </ol>
+</section>
+
+<section id="w3">
+  <div class="sh"><div class="row"><span class="num">정리 3</span><span class="lv">L2–L3</span></div><h2>현장 질문 · 고객에게 물어볼 질문 · 예상 고객 질문</h2></div>
+  <div class="pair" style="align-items:start">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h3>현장 질문 — 장비 앞에서 스스로 확인</h3>
+      <ol class="qlist">
+        <li>이 장비는 FAB(진공)인가, 셀·모듈(대기압)인가?</li>
+        <li>다루는 것은 원장 기판인가, 잘라낸 셀인가?</li>
+        <li>기판을 컨베이어·로봇·에어 부상 중 무엇으로 옮기나?</li>
+        <li>흡착 테이블 구역은 몇 개로 나뉘어 있나?</li>
+        <li>리프트핀은 몇 개이고 공압인가 전동인가?</li>
+        <li>가압 공정(라미네이션·본딩)이 있는가?</li>
+        <li>필름을 벗기거나 붙이는 동작이 있는가?</li>
+        <li>긴 축은 리니어모터인가 볼스크류인가?</li>
+        <li>트레이로 셀을 담고 빼는가?</li>
+        <li>공압 부품 명판의 메이커는?</li>
+      </ol>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h3>고객에게 물어볼 질문</h3>
+      <ol class="qlist">
+        <li>이 장비는 몇 세대 라인용인가요?</li>
+        <li>스마트폰·IT·TV 중 어느 제품 라인인가요?</li>
+        <li>셀·모듈 공정에서 흡착 불량 문제가 있나요?</li>
+        <li>라미네이션 가압은 어떻게 제어하시나요?</li>
+        <li>장비 한 대에 리프트핀·클램프 실린더가 몇 개인가요?</li>
+        <li>클린 등급·저발진 요구가 어느 수준인가요?</li>
+        <li>신규 라인(8.6세대·6세대 증설) 장비 발주 일정은요?</li>
+        <li>부품 선정은 장비사 설계 기준인가요, 패널사 지정인가요?</li>
+        <li>교체 빈도가 높은 공압·진공 부품은 무엇인가요?</li>
+        <li>셀·모듈 이송 자동화 계획이 있나요?</li>
+      </ol>
+    </div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>예상 고객 질문</th><th>답변 요점</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">1</td><td>디스플레이 장비 경험 있어요?</td><td>확인된 적용 사례만 안내, 없으면 반도체 후공정 적용 논리로 설명</td></tr>
+      <tr><td class="mono">2</td><td>대형 흡착 테이블용 진공 부품 있어요?</td><td>구역 수·유량 조건 받고 카탈로그 확인 <span class="chk">확인 필요</span></td></tr>
+      <tr><td class="mono">3</td><td>가압을 아주 정밀하게 해야 해요.</td><td>정밀 레귤레이터 반복성·응답 사양으로 비교</td></tr>
+      <tr><td class="mono">4</td><td>클린룸에서 써도 돼요?</td><td>크린 시리즈 발진 데이터 확인 후 회신</td></tr>
+      <tr><td class="mono">5</td><td>리니어모터도 해요?</td><td>TPC 모션 제품군 안내, 사양 확인 후 제안</td></tr>
+      <tr><td class="mono">6</td><td>8.6세대 대형 사양 대응돼요?</td><td>스트로크·하중 조건 받아 검토</td></tr>
+      <tr><td class="mono">7</td><td>납기는요?</td><td>표준품 재고 확인 후 답변</td></tr>
+      <tr><td class="mono">8</td><td>패널사 승인 받았어요?</td><td>승인 이력 사실대로, 평가 절차 제안</td></tr>
+      <tr><td class="mono">9</td><td>샘플로 평가 가능해요?</td><td>작은 범위(1대·1모듈) 평가 합의</td></tr>
+      <tr><td class="mono">10</td><td>아산까지 기술 지원 와요?</td><td>중부권 담당·지원 체계 안내</td></tr>
+    </tbody></table></div>
+  <h3>면담 Role Play — 모듈 장비사 설계 엔지니어 (첫 방문)</h3>
+  <div class="rp">
+    <div class="say tpc"><span class="who">TPC 영업</span><p>반도체 후공정 장비 쪽을 주로 다녔는데, 디스플레이 모듈 장비는 셀을 흡착해서 옮기고 필름을 붙이고 누르는 동작이 비슷하더라고요. 이 라미네이터는 몇 세대 라인용인가요?</p><span class="note">↳ 아는 것과 모르는 것을 솔직히 — 공통점으로 대화를 연다</span></div>
+    <div class="say"><span class="who">고객</span><p>8.6세대 IT 라인 모듈용이에요. 패널이 커져서 가압 균일도가 제일 골치예요.</p></div>
+    <div class="say tpc"><span class="who">TPC 영업</span><p>가압은 실린더 몇 개로 나눠 누르시나요, 압력은 레귤레이터로 따로 잡으시나요? 구역별 압력 차이가 문제라면 정밀 레귤레이터 반복성 사양을 비교해 드릴 수 있습니다.</p><span class="note">↳ 구조 질문 → 사양 비교 제안</span></div>
+    <div class="say"><span class="who">고객</span><p>실린더 네 개에 레귤레이터 두 개예요. 데이터 있으면 보죠.</p></div>
+    <div class="say tpc"><span class="who">TPC 영업</span><p>지금 쓰시는 품번을 알려주시면 사양 비교표로 가져오겠습니다. 가압 헤드 자체보다 공급 압력 제어 쪽부터 보시죠.</p><span class="note">↳ 핵심 헤드는 건드리지 않고 공급 제어부터</span></div>
+  </div>
+</section>
+
+<section id="quiz">
+  <div class="sh"><div class="row"><span class="num">퀴즈</span><span class="lv">초급 5 · 중급 5 · 고급 5</span></div><h2>퀴즈 15문항</h2></div>
+  <div class="quiz" id="qz"></div>
+  <div class="qbar"><span class="score" id="qscore">0 / 15 선택</span><span style="display:flex;gap:8px"><button class="btn ghost" type="button" id="qreset">다시 풀기</button><button class="btn" type="button" id="qgrade">채점하기</button></span></div>
+</section>
+
+<section id="test">
+  <div class="sh"><div class="row"><span class="num">수준 테스트</span><span class="lv">기술영업사원 수준 · 60점</span></div><h2>기술영업사원 수준 테스트</h2>
+  <p class="muted" style="max-width:70ch">답을 쓰고 <b>답안 모으기</b>로 복사해 대화창에 붙여 넣으면 채점합니다.</p></div>
+  <div class="test" id="tests"></div>
+  <div class="qbar"><span class="muted" style="font-size:13px">답안은 이 창에만 머물고 저장되지 않습니다.</span><button class="btn" type="button" id="collect">답안 모으기</button></div>
+  <pre class="copyout" id="out" hidden></pre>
+</section>
+
+<div class="next">
+  <div style="display:flex;flex-direction:column;gap:4px"><span class="eyebrow" style="color:inherit;opacity:.7">다음 학습</span><code>D1</code></div>
+  <p>D1 시장구조와 고객 — LCD에서 OLED로 넘어온 역사, 한·중 경쟁 구도, 패널사와 세트사(애플·삼성전자 등) 관계, 최종 고객 지도를 정리합니다.</p>
+</div>
+
+<section id="refs">
+  <div class="sh"><h2>출처</h2><p class="muted">[출처] 기관 / 문서명 / URL · 확인일 2026-09-30</p></div>
+  <ol class="sources">
+    <li>삼성디스플레이 뉴스룸 / 디스플레이 톺아보기 ⑨ OLED 제조 공정 / <a href="https://news.samsungdisplay.com/10120" target="_blank" rel="noopener">news.samsungdisplay.com</a></li>
+    <li>삼성디스플레이 뉴스룸 / 디스플레이 톺아보기 ⑩ OLED 제조 공정(증착) / <a href="https://news.samsungdisplay.com/10330" target="_blank" rel="noopener">news.samsungdisplay.com</a></li>
+    <li>삼성디스플레이 뉴스룸 / 디스플레이 용어알기 51편 셀 공정 / <a href="https://news.samsungdisplay.com/23002" target="_blank" rel="noopener">news.samsungdisplay.com</a></li>
+    <li>삼성디스플레이 뉴스룸 / 디스플레이 톺아보기 ㉕ 디스플레이 패널 세대 / <a href="https://news.samsungdisplay.com/13671" target="_blank" rel="noopener">news.samsungdisplay.com</a></li>
+    <li>삼성디스플레이 뉴스룸 / OLED 봉지 Part.1 · TFE 용어 / <a href="https://news.samsungdisplay.com/10531" target="_blank" rel="noopener">news.samsungdisplay.com</a></li>
+    <li>디일렉 / 삼성D·LGD, IT용 8세대 OLED는 '8.7세대' (2290×2620, 8.5세대 2200×2500) / <a href="https://www.thelec.kr/news/articleView.html?idxno=18104" target="_blank" rel="noopener">thelec.kr</a></li>
+    <li>디지털데일리 / 6세대 유지 왜?…8.6세대 (6세대 1500×1850) / <a href="https://m.ddaily.co.kr/page/view/2024062909294715458" target="_blank" rel="noopener">ddaily.co.kr</a></li>
+    <li>디일렉 / 삼성D, 세계 최초 IT 8세대 OLED라인 5월 양산 (2026-02-02) / <a href="https://www.thelec.kr/news/articleView.html?idxno=51760" target="_blank" rel="noopener">thelec.kr</a></li>
+    <li>디일렉 / 삼성디스플레이, 아산 6세대 OLED 라인 증설한다 (2026-06-30) / <a href="https://www.thelec.kr/news/articleView.html?idxno=58786" target="_blank" rel="noopener">thelec.kr</a></li>
+    <li>지디넷코리아 / BOE, IT 8세대 OLED 양산 출하식 (2026-06-01) / <a href="https://zdnet.co.kr/view/?no=20260601184057" target="_blank" rel="noopener">zdnet.co.kr</a></li>
+    <li>글로벌이코노믹 / LGD의 OLED 투자 딜레마 (2026-09-14) / <a href="https://www.g-enews.com/article/Industry/2026/09/2026091411061368293084322ec9_1" target="_blank" rel="noopener">g-enews.com</a></li>
+    <li>카운터포인트리서치 / 中 OLED 생산능력, 2029년 한국 추월 전망 (2026-03-12) / <a href="https://korea.counterpointresearch.com/korea_china_display_capacity/" target="_blank" rel="noopener">counterpointresearch.com</a></li>
+    <li>카운터포인트리서치 / 2026년 디스플레이 설비투자 57% 증가 / <a href="https://korea.counterpointresearch.com/2026-display-capex/" target="_blank" rel="noopener">counterpointresearch.com</a></li>
+    <li>산업저널 / 한국 OLED, 2025년 점유율 68.7% (KDIA·옴디아 인용) / <a href="https://industryjournal.co.kr/news/245857" target="_blank" rel="noopener">industryjournal.co.kr</a></li>
+    <li>다음(뉴스) / 中, 세계 디스플레이 시장점유율 50% 첫 돌파 (2025-11-12) / <a href="https://v.daum.net/v/20251112154716349" target="_blank" rel="noopener">v.daum.net</a></li>
+    <li>뉴스핌 / AP시스템, K-디스플레이서 8.6세대 IT OLED 장비 공개 (2026-07-22) / <a href="https://www.newspim.com/news/view/20260722000741" target="_blank" rel="noopener">newspim.com</a></li>
+    <li>더벨 / 선익시스템, BOE 8.6세대 OLED 사업 수주 (2026-01, 제목) / <a href="https://www.thebell.co.kr/free/content/ArticleView.asp?key=202601051558110400104787" target="_blank" rel="noopener">thebell.co.kr</a></li>
+    <li>디일렉 / HB테크놀러지, 티엔마에 검사장비 공급 / <a href="https://www.thelec.kr/news/articleView.html?idxno=42439" target="_blank" rel="noopener">thelec.kr</a></li>
+    <li>LG디스플레이 / 사업장 안내 / <a href="https://www.lgdisplay.com/kor/company/info/place" target="_blank" rel="noopener">lgdisplay.com</a></li>
+    <li>아시아경제 / TPC로보틱스, 휴머노이드용 액추에이터 7종 (리니어모터 수주 추진, 2026-09-02) / <a href="https://view.asiae.co.kr/article/2026090209250245273" target="_blank" rel="noopener">asiae.co.kr</a></li>
+  </ol>
+</section>
+</main>
+</div>
+
+<script>
+(function(){
+// LCD / OLED stacks
+function stack(id,x,layers){let s="",y=48;layers.forEach(l=>{s+=`<rect x="${x}" y="${y}" width="300" height="${l[2]}" rx="3" fill="${l[1]}" stroke="var(--line)"/><text x="${x+150}" y="${y+l[2]/2+4}" text-anchor="middle" class="lb" style="${l[3]||""}">${l[0]}</text>`;y+=l[2]+4;});document.getElementById(id).innerHTML=s;}
+stack("lcd",70,[["커버 · 편광판","var(--surface)",24],["컬러필터 (RGB)","var(--accent-soft)",24],["액정 (빛 셔터)","var(--sunk)",28],["TFT 기판","var(--surface)",28],["편광판","var(--surface)",22],["백라이트 (BLU) — 빛을 만듦","var(--tpc-soft)",40,"font-weight:700"],["프레임","var(--sunk)",20]]);
+stack("oled",520,[["커버 윈도우","var(--surface)",24],["터치 · 편광판 (또는 COE)","var(--surface)",24],["봉지 (TFE)","var(--sunk)",26],["유기 발광층 (RGB) — 빛을 만듦","var(--tpc-soft)",34,"font-weight:700"],["TFT 백플레인","var(--surface)",28],["PI 기판 (플렉시블) / 유리","var(--accent-soft)",26]]);
+// mother glass
+(function(){let s="";s+=`<rect x="30" y="40" width="250" height="170" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>`;
+for(let r=0;r<4;r++)for(let c=0;c<6;c++)s+=`<rect x="${40+c*40}" y="${50+r*40}" width="32" height="32" fill="var(--surface)" stroke="var(--accent)"/>`;
+s+=`<text x="155" y="30" text-anchor="middle" style="font-size:13px;font-weight:700">원장 기판</text><text x="155" y="232" text-anchor="middle" class="lb t-m">FAB: TFT · 증착 · 봉지</text>`;
+s+=`<path d="M290,125 h50" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#ar12)"/>`;
+s+=`<rect x="360" y="85" width="80" height="80" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/><text x="400" y="130" text-anchor="middle" class="lb">셀</text><text x="400" y="75" text-anchor="middle" style="font-size:13px;font-weight:700">셀 (패널)</text><text x="400" y="190" text-anchor="middle" class="lb t-m">절단 · LLO</text>`;
+s+=`<path d="M450,125 h50" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#ar12)"/>`;
+s+=`<rect x="520" y="80" width="90" height="90" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/><rect x="545" y="170" width="40" height="22" fill="var(--tpc-soft)" stroke="var(--tpc)"/><text x="565" y="130" text-anchor="middle" class="lb">패널</text><text x="565" y="186" text-anchor="middle" class="lb" style="font-size:10px">IC·FPCB</text><text x="565" y="70" text-anchor="middle" style="font-size:13px;font-weight:700">모듈</text><text x="565" y="212" text-anchor="middle" class="lb t-m">편광 · 본딩 · 커버</text>`;
+s+=`<path d="M620,125 h50" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#ar12)"/>`;
+s+=`<rect x="700" y="60" width="80" height="140" rx="12" fill="var(--ink)"/><rect x="708" y="72" width="64" height="116" rx="4" fill="var(--accent-soft)"/><text x="740" y="50" text-anchor="middle" style="font-size:13px;font-weight:700">세트</text><text x="740" y="222" text-anchor="middle" class="lb t-m">스마트폰 · 노트북</text>`;
+s='<defs><marker id="ar12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>'+s;
+document.getElementById("mgl").innerHTML=s;})();
+// bars
+function bars(id,rows,max,unit){document.getElementById(id).innerHTML=rows.map(r=>`<div class="bar-row${r[2]?" kr":""}"><span class="nm">${r[2]?`<b>${r[0]}</b>`:r[0]}</span><span class="track"><span class="fill" style="display:block;width:${r[1]/max*100}%;${r[2]?"":"opacity:.45"}"></span></span><span class="val">${r[1]}${unit}</span></div>`).join("");}
+bars("cOled",[["한국",68.7,1],["중국 (약)",31]],100,"%");
+bars("cAll",[["OLED",68.7,1],["전체 디스플레이",31.7,1],["LCD",7.9,1]],100,"%");
+
+const terms=[["픽셀 · 서브픽셀","Pixel","화면의 점, RGB 세 개로 구성"],["TFT","Thin Film Transistor","픽셀마다 달린 박막 스위치"],["백플레인","Backplane","TFT 회로가 만들어진 기판"],["LTPS","","레이저 결정화 저온 폴리실리콘 TFT"],["LTPO","","LTPS + 산화물, 저전력"],["ELA","Excimer Laser Annealing","레이저로 실리콘 결정화"],["EL","Electroluminescence","전기로 빛나는 유기층"],["FMM","Fine Metal Mask","RGB 선택 증착용 금속 마스크"],["증착원","Evaporation Source","유기물을 가열해 증발"],["봉지","Encapsulation","수분·산소 차단 덮개"],["TFE","Thin Film Encapsulation","무기·유기 박막 교대 봉지"],["PI 기판","Polyimide","휘는 OLED용 플라스틱 기판"],["LLO","Laser Lift Off","유리 지지층과 PI 분리"],["셀","Cell","원장에서 잘라낸 패널"],["모듈","Module","IC·FPCB·편광·커버를 붙인 완성 부품"],["원장 기판","Mother Glass","FAB을 통째로 받는 큰 유리"],["세대","Generation","원장 크기 등급 (표준 아님)"],["COE","Color filter On Encapsulation","편광판 대신 컬러필터"],["COF · COP","","구동 IC 연결 방식"],["라미네이션","Lamination","필름·커버 합착"],["점등 검사","","전기로 켜서 결함 확인"],["AOI","Automated Optical Inspection","자동 광학 검사"],["리프트핀","Lift Pin","기판을 테이블에서 들어 올리는 핀"],["에어 부상","Air Floating","공기막으로 띄워 이송"],["스토커","Stocker","카세트 자동 보관 창고"]];
+document.getElementById("terms").innerHTML=terms.map(t=>`<div class="term"><b>${t[0]}</b>${t[1]?`<span class="en">${t[1]}</span><br>`:""}${t[2]}</div>`).join("");
+
+const Q=[
+ ["초급","OLED가 LCD와 다른 가장 큰 점은?",["백라이트가 더 밝다","픽셀이 스스로 빛난다","액정을 쓴다","컬러필터만 있다"],1,"자발광 — 백라이트가 없습니다."],
+ ["초급","OLED 공정 5단계 순서로 맞는 것은?",["모듈 → 셀 → 봉지 → 증착 → TFT","TFT → 증착 → 봉지 → 셀 → 모듈","증착 → TFT → 셀 → 봉지 → 모듈","셀 → TFT → 모듈 → 증착 → 봉지"],1,"삼성디스플레이 설명 기준."],
+ ["초급","반도체의 웨이퍼에 해당하는 디스플레이 용어는?",["셀","원장 기판","모듈","편광판"],1,"다이 = 셀, 패키지 = 모듈."],
+ ["초급","RGB 유기물을 정해진 자리에만 증착하게 하는 부품은?",["TFE","FMM","LLO","COF"],1,"Fine Metal Mask."],
+ ["초급","8.6세대 원장 크기로 맞는 것은?",["270×360 mm","1500×1850 mm","2290×2620 mm","2940×3370 mm"],2,"6세대는 1500×1850."],
+ ["중급","플렉시블 OLED 셀 공정에만 있는 단계는?",["다이아몬드 휠 절단","LLO로 유리와 PI 분리","액정 주입","백라이트 조립"],1,"리지드는 휠 절단."],
+ ["중급","박막봉지(TFE)의 구조는?",["금속판 한 장","무기막·유기막 교대 적층","액정층","편광판"],1,"무기 = 수분 차단, 유기 = 평탄화."],
+ ["중급","2025년 한국 OLED 점유율(KDIA·옴디아 인용)은?",["약 31%","약 52%","약 68.7%","약 90%"],2,"10년 만에 상승."],
+ ["중급","세대 명칭에 대해 맞는 것은?",["국제 표준으로 정해져 있다","회사마다 다르게 부를 수 있다 (8.6G = 8.7G)","숫자가 클수록 작다","LCD에만 쓴다"],1,"삼성디스플레이 뉴스룸."],
+ ["중급","OLED 공정 중 대기압 공정이 시작되는 곳은?",["TFT","증착","셀·모듈","봉지 전"],2,"봉지 후 대기로 꺼낼 수 있습니다."],
+ ["고급","2026 디스플레이 설비투자 전망(카운터포인트)으로 맞는 것은?",["−20%","+57%, OLED 투자의 61%가 8.6(8.7)세대 IT OLED","변화 없음","LCD만 증가"],1,"OLED +74%."],
+ ["고급","증착기 주변에서 TPC가 먼저 볼 부위는?",["증착원","FMM 정렬부","반송 주변·유틸리티·게이트 밸브 파일럿","챔버 내부"],2,"핵심부는 E, 외곽은 C."],
+ ["고급","기판 세대가 커질 때 TPC 관점의 변화는?",["부품 수가 줄어든다","흡착 구역·리프트핀·클램프 수와 스트로크가 커진다","공압이 필요 없어진다","변화 없음"],1,"대형화 = 수량·사양 확대 (추정)."],
+ ["고급","삼성디스플레이 아산 A4 증설 보도(2026-06-30) 내용으로 맞는 것은?",["8.6세대 IT OLED","6세대 OLED, 월 약 1.5만 장, 장비 2026–2027 분할 반입","LCD 신규 라인","해외 공장"],1,"니콘 노광 14대·캐논토키 증착 1대 보도."],
+ ["고급","디스플레이 모듈 라미네이터 엔지니어가 가압 균일도를 걱정할 때 좋은 접근은?",["가압 헤드 교체 제안","실린더·레귤레이터 구성을 묻고 공급 압력 제어 사양 비교","가격 인하","대화 종료"],1,"핵심 헤드보다 공급 제어부터."],
+];
+Q.forEach((q,i)=>{const k=(i*3+1)%4;const o=q[2];q[2]=o.map((_,j)=>o[(j+k)%4]);q[3]=(q[3]-k+4)%4;});
+const qz=document.getElementById("qz");
+qz.innerHTML=Q.map((q,i)=>`<div class="qz" data-i="${i}"><p class="q"><i>Q${String(i+1).padStart(2,"0")} · ${q[0]}</i>${q[1]}</p><div class="opts">${q[2].map((o,j)=>`<label for="q${i}o${j}"><input type="radio" name="q${i}" id="q${i}o${j}" value="${j}">${"ABCD"[j]}. ${o}</label>`).join("")}</div><p class="exp" hidden>정답 ${"ABCD"[q[3]]} — ${q[4]}</p></div>`).join("");
+const sc=document.getElementById("qscore");
+qz.addEventListener("change",()=>{sc.textContent=`${Q.filter((_,i)=>qz.querySelector(`input[name=q${i}]:checked`)).length} / 15 선택`;});
+document.getElementById("qgrade").addEventListener("click",()=>{
+  let ok=0,lv={초급:0,중급:0,고급:0};
+  Q.forEach((q,i)=>{const b=qz.querySelector(`[data-i="${i}"]`),s=b.querySelector("input:checked");
+    b.querySelectorAll("label").forEach((l,j)=>{l.classList.remove("right","wrong");if(j===q[3])l.classList.add("right");});
+    if(s){if(+s.value===q[3]){ok++;lv[q[0]]++;}else s.parentElement.classList.add("wrong");}
+    b.querySelector(".exp").hidden=false;});
+  sc.textContent=`${ok} / 15 정답 · 초급 ${lv.초급}/5 · 중급 ${lv.중급}/5 · 고급 ${lv.고급}/5`;
+});
+document.getElementById("qreset").addEventListener("click",()=>{qz.querySelectorAll("input").forEach(x=>x.checked=false);qz.querySelectorAll("label").forEach(l=>l.classList.remove("right","wrong"));qz.querySelectorAll(".exp").forEach(e=>e.hidden=true);sc.textContent="0 / 15 선택";});
+
+const T=[
+ ["T1","5단계 설명",20,"처음 만난 장비사 담당자에게 OLED 공정 5단계를 1분 안에 설명한다고 가정하고 쓰세요. 각 단계가 진공인지 대기압인지, TPC가 들어갈 가능성이 큰 단계는 어디인지 포함하세요.",["TFT → 증착 → 봉지 → 셀 → 모듈 정확 (6점)","FAB(진공) vs 셀·모듈(대기압) 구분 (6점)","TPC 기회: 셀·모듈·검사 흡착·가압·반송(B), 핵심부 E (8점)"]],
+ ["T2","8.6세대 뉴스 해석",20,"\"삼성디스플레이 8.6세대 IT OLED 양산, BOE도 양산 시작\" 기사를 읽고, 장비·부품 관점에서 달라지는 점 3가지와 TPC가 준비할 것 2가지를 쓰세요.",["원장 대형화(2290×2620) → 반송·흡착·리프트핀·갠트리 대형화·수량 증가 (8점)","IT OLED 전환 → 모듈·라미네이션·검사 장비 수요 (6점)","준비: 대형 흡착·가압 제어 사양 자료, 아산 장비사·설비팀 방문 계획 (6점)"]],
+ ["T3","부품 찾기",20,"셀 공정 라미네이터를 봤다고 가정합니다. 흡착 테이블, 필름 공급·박리, 롤 가압, 셀 이송이 있습니다. 쓰였을 공압·진공·모션 부품을 5개 이상 쓰고 각각 예비 판정(B·C·D·E)을 붙이세요.",["흡착 테이블 진공 계통(C), 필름 박리 흡착·실린더(B), 롤 가압 실린더 + 정밀 레귤레이터(B), 셀 이송 픽커·진공(B), 이송축 LM·모터(C) 등 (12점)","판정 근거 (8점)"]],
+];
+document.getElementById("tests").innerHTML=T.map(t=>`<div class="tq"><div class="hd"><b>${t[0]} · ${t[1]}</b><span class="pt">${t[2]}점</span></div><p class="scene">${t[3]}</p><label class="muted" for="ans-${t[0]}" style="font-size:12.5px">나의 답</label><textarea id="ans-${t[0]}" placeholder="여기에 답을 쓰세요"></textarea><details><summary>채점 기준 보기</summary><div class="inner"><ul>${t[4].map(r=>`<li>${r}</li>`).join("")}</ul></div></details></div>`).join("");
+document.getElementById("collect").addEventListener("click",async()=>{
+  const txt="채점 요청: 디스플레이 D0 수준 테스트\n\n"+T.map(t=>`${t[0]} ${t[1]} (${t[2]}점)\n${(document.getElementById("ans-"+t[0]).value||"(미작성)").trim()}`).join("\n\n");
+  const out=document.getElementById("out");out.hidden=false;out.textContent=txt;
+  try{await navigator.clipboard.writeText(txt);out.textContent="✓ 클립보드에 복사했습니다. 대화창에 붙여 넣으세요.\n\n"+txt;}catch(e){out.textContent="아래 내용을 선택해 복사한 뒤 대화창에 붙여 넣으세요.\n\n"+txt;}
+});
+})();
+</script>
+
+<!--tpc-theme--><style id="tpc-theme">:root{--code:"D0";--ind-name:"디스플레이";--ind-l:#A3245F;--ind-ls:#F8E6EE;--ind-lk:#861C4E;--ind-d:#F096BE;--ind-ds:#3A1627;--i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='M12 16v-4' /%3E %3Cpath d='M12 8h.01' /%3E %3C/svg%3E");--i-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m16 9-5.5 5.5L8 12' /%3E %3C/svg%3E");--i-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Ccircle cx='12' cy='12' r='10' /%3E %3Cpath d='m15 9-6 6' /%3E %3Cpath d='m9 9 6 6' /%3E %3C/svg%3E");--i-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' %3E %3Cpath d='M5 12h14' /%3E %3Cpath d='m12 5 7 7-7 7' /%3E %3C/svg%3E")}
+/* ===== TPC 아카데미 테마 v3 — 카탈로그·조립도면 문법 =====
+   토큰 한 벌, 글꼴 한 계열(Pretendard), 도면 표제란 머리말.
+   페이지별 스타일 위에 덮어쓰는 마지막 층. */
+:root:root{
+  --ground:#EEF1F3; --surface:#FFFFFF; --sunk:#E5E9EC; --ink:#1D242B; --muted:#56616C; --line:#CDD4DA; --line-soft:#E1E6EA;
+  --tpc:#A35200; --tpc-soft:#FCEEE1; --tpc-line:#E9B98C;
+  --ind:var(--ind-l); --ind-soft:var(--ind-ls); --ind-ink:var(--ind-lk);
+  --accent:var(--ind); --accent-soft:var(--ind-soft);
+  --gA:#1F7A45; --gB:#2F6FA8; --gC:#9A6400; --gD:#9A4B2C; --gE:#6F7470;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --serif:var(--sans); --mono:var(--sans);
+  --r-s:4px; --r-m:8px; --r-l:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:72px;
+  --t-xs:12px; --t-s:13.5px; --t-b:16px; --t-l:18px; --t-h3:20px; --t-h2:clamp(23px,2.3vw,27px); --t-h1:clamp(34px,4.4vw,48px);
+  --measure:68ch;
+  --shadow:0 1px 2px rgba(29,36,43,.06),0 2px 8px rgba(29,36,43,.04);
+  --focus:0 0 0 3px color-mix(in srgb,var(--ind) 35%,transparent);
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#12161A; --surface:#1A1F24; --sunk:#232A30; --ink:#E6EAED; --muted:#9BA6B0; --line:#313A42; --line-soft:#262E35;
+    --tpc:#F2A35A; --tpc-soft:#33230F; --tpc-line:#6B4A26;
+    --ind:var(--ind-d); --ind-soft:var(--ind-ds); --ind-ink:var(--ind-d);
+    --accent:var(--ind); --accent-soft:var(--ind-soft);
+    --gA:#5CC08A; --gB:#6FA8E0; --gC:#E0A840; --gD:#E0876A; --gE:#9AA09D;
+    --shadow:none;
+  }
+}
+
+/* ---------- base ---------- */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:24px}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:var(--t-b);line-height:1.75;
+  padding-left:clamp(22px,4vw,48px);font-kerning:normal;word-break:keep-all;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:5px;background:var(--ind);z-index:50}
+::selection{background:color-mix(in srgb,var(--ind) 22%,transparent)}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-s)}
+a{color:var(--ind-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+b,strong{font-weight:650}
+table,.kv,.score,.calcout,.calc input,.tblock,.num,.g,td.mono,.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--sans);font-weight:600;letter-spacing:0}
+code{font-family:var(--sans);font-weight:600}
+
+/* type scale (1.25) — 한 계열, 굵기로 위계 */
+h1,h2,h3,h4,h5{font-family:var(--sans);color:var(--ink);text-wrap:balance}
+h1{font-size:var(--t-h1);font-weight:750;line-height:1.18;letter-spacing:-.028em}
+h2{font-size:var(--t-h2);font-weight:700;line-height:1.32;letter-spacing:-.02em}
+h3{font-size:var(--t-h3);font-weight:680;line-height:1.4;letter-spacing:-.012em}
+h4{font-size:15px;font-weight:680;letter-spacing:-.005em}
+p,li{text-wrap:pretty}
+.eyebrow{font-family:var(--sans);font-size:var(--t-xs);font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.lede{font-size:var(--t-l);line-height:1.72;color:var(--ink);max-width:var(--measure);font-weight:420}
+.prose,.why{max-width:var(--measure)}
+p.prose{display:block}
+.muted{color:var(--muted)}
+.src{font-size:var(--t-xs);color:var(--muted)}
+
+/* ---------- layout ---------- */
+.layout{max-width:1200px;gap:56px}
+main{gap:var(--sp-8)}
+section{gap:var(--sp-5)}
+main>section+section{border-top:1px solid var(--line);padding-top:var(--sp-6)}
+
+/* ---------- index tab (TOC) ---------- */
+nav.toc{padding-top:4px;font-size:13.5px}
+nav.toc::before{content:var(--code);display:block;font:750 clamp(44px,4.6vw,60px)/.9 var(--sans);letter-spacing:-.045em;color:var(--ind);margin:0 0 6px}
+nav.toc::after{content:var(--ind-name);order:-1;display:block;font-size:13px;font-weight:650;color:var(--ink);margin:0 0 12px;padding-bottom:12px;border-bottom:2px solid var(--ind)}
+@media (min-width:901px){nav.toc{display:flex;flex-direction:column}}
+nav.toc::before{order:-2}
+nav.toc .grp{font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);margin:18px 0 4px}
+nav.toc a{display:flex;gap:8px;border-radius:0;border-left:2px solid var(--line-soft);padding:5px 10px;margin-left:0;color:var(--muted);text-decoration:none;line-height:1.45;transition:color .15s,border-color .15s}
+nav.toc a span{flex:none;min-width:1.6em;color:var(--muted);font-family:var(--sans);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+nav.toc a span:empty{display:none}
+nav.toc a:hover{background:transparent;color:var(--ink);border-left-color:var(--muted)}
+nav.toc a.on{color:var(--ink);border-left-color:var(--ind);font-weight:650}
+nav.toc a.on span{color:var(--ind-ink)}
+
+/* ---------- header + 표제란 ---------- */
+header.top{gap:var(--sp-4);padding-bottom:var(--sp-2)}
+header.top h1{max-width:22ch}
+.tblock{display:flex;flex-wrap:wrap;margin:var(--sp-2) 0 0;padding:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);width:fit-content;max-width:100%}
+.tblock div{flex:0 1 auto;min-width:88px;padding:9px 28px 10px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px}
+.tblock div:first-child{border-left:0;padding-left:0;flex:0 0 auto}
+.tblock dt{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.4}
+.tblock dd{margin:0;font-size:14px;font-weight:600;line-height:1.45;color:var(--ink)}
+.tblock .code dd{font-size:22px;font-weight:780;letter-spacing:-.03em;color:var(--ind);line-height:1.1}
+.tblock .code dd small{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){
+  .tblock{animation:tb-rule .7s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div{animation:tb-cell .5s cubic-bezier(.2,.7,.2,1) both}
+  .tblock div:nth-child(2){animation-delay:.06s}.tblock div:nth-child(3){animation-delay:.12s}
+  .tblock div:nth-child(4){animation-delay:.18s}.tblock div:nth-child(5){animation-delay:.24s}.tblock div:nth-child(n+6){animation-delay:.3s}
+}
+@keyframes tb-rule{from{border-top-color:transparent;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes tb-cell{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* 난이도 단계 (L1–L5 는 실제 순서) */
+.ladder{gap:0;margin-top:2px;display:flex;flex-wrap:wrap;counter-reset:none}
+.ladder div{position:relative;background:transparent;border:0;border-radius:0!important;margin:0;padding:12px 18px 2px 0;font-size:13px;color:var(--ink);line-height:1.4;min-width:96px;flex:0 1 auto}
+.ladder div::before{content:"";position:absolute;left:0;right:6px;top:0;height:3px;border-radius:2px;background:var(--ind)}
+.ladder b{display:block;font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ind-ink);margin-bottom:1px}
+
+/* 학습 목표 */
+.goals{display:flex;flex-direction:column;gap:6px;max-width:var(--measure)}
+.goals p{margin:0;font-size:13px;font-weight:650;color:var(--muted)}
+.goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.goals li{position:relative;padding-left:28px;font-size:15px;line-height:1.6}
+.goals li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;background:var(--ind);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+
+/* 읽기 주의 — 정보 아이콘, 테두리 없음 */
+.notice{position:relative;font-size:13.5px;line-height:1.7;color:var(--muted);background:transparent;border:0;padding:0 0 0 26px;max-width:var(--measure)}
+.notice::before{content:"";position:absolute;left:0;top:3px;width:17px;height:17px;background:var(--muted);-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+header>.note{font-size:13.5px;color:var(--muted)}
+
+/* 모듈 안 바로가기 */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips a{border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:5px 14px 5px 10px;font-size:13.5px;color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.chips a:hover{border-color:var(--ind);background:var(--ind-soft)}
+.chips a b{font-weight:700;color:var(--ind-ink);margin-right:6px}
+
+/* 원 번호(그림·계산기 순서 참조) */
+.ring{display:inline-grid;place-items:center;width:17px;height:17px;border:1.4px solid currentColor;border-radius:50%;font-size:10.5px;font-weight:750;font-style:normal;line-height:1;font-variant-numeric:tabular-nums;vertical-align:1px}
+nav.toc a span .ring{width:16px;height:16px;font-size:10px}
+.callout i.ring{width:20px;height:20px;font-size:11.5px;flex:none}
+
+/* ---------- section head ---------- */
+.sh{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:var(--sp-4);row-gap:4px}
+.sh>h2,.sh>.eqhead{order:1;flex:1 1 420px;min-width:0;margin:0}
+.sh>.row{order:2;flex:0 0 auto;gap:8px}
+.sh>*:not(h2):not(.row):not(.eqhead){order:3;flex:1 1 100%}
+.sh .num,.num{font-family:var(--sans);font-size:12px;font-weight:650;color:var(--muted);background:transparent;border:0;border-radius:0;padding:0;letter-spacing:0;display:inline-block}
+.sh .num:empty{display:none}
+.lv{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);border:1px solid var(--line);color:var(--muted);padding:0 7px;background:var(--surface)}
+.sh p.muted{font-size:15px;max-width:var(--measure)}
+.eqhead .one{color:var(--muted);font-size:15px}
+h2+p,h3+p{margin-top:0}
+
+/* ---------- explanatory blocks ---------- */
+.why{background:color-mix(in srgb,var(--ind) 5%,var(--surface));border:0;border-left:3px solid var(--ind);border-radius:0 var(--r-m) var(--r-m) 0;padding:14px 20px;font-size:15px;gap:8px}
+.why b{color:var(--ink)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:18px 20px;box-shadow:var(--shadow)}
+.box h4{font-family:var(--sans);font-size:13.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink);margin-bottom:6px}
+.box.tech h4,.box.easy h4{color:var(--ind-ink)}
+.box.sales{background:var(--tpc-soft);border-color:var(--tpc-line);box-shadow:none}
+.box.sales h4{color:var(--tpc)}
+.analogy{border-radius:var(--r-m)}
+.pair{gap:var(--sp-4)}
+
+/* ---------- figures ---------- */
+.fig{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);padding:20px;box-shadow:var(--shadow)}
+.fig svg text{font-family:var(--sans)}
+figcaption{font-size:13px;line-height:1.6;color:var(--muted);margin-top:8px}
+figcaption .kind{font-family:var(--sans);font-size:11.5px;font-weight:650;border-radius:var(--r-s);background:var(--sunk);border:0;padding:1px 7px;color:var(--muted);text-transform:none;letter-spacing:0}
+.legend,.legend2{font-size:12.5px;color:var(--muted);gap:16px;flex-wrap:wrap}
+
+/* ---------- tables ---------- */
+.tw{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);overflow:auto;
+  background-image:linear-gradient(to right,var(--surface) 30%,transparent),linear-gradient(to left,var(--surface) 30%,transparent),
+  radial-gradient(farthest-side at 0 50%,rgba(29,36,43,.14),transparent),radial-gradient(farthest-side at 100% 50%,rgba(29,36,43,.14),transparent);
+  background-position:left center,right center,left center,right center;background-repeat:no-repeat;background-size:40px 100%,40px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+table{font-size:14.5px;border-collapse:collapse}
+thead th{background:var(--surface);color:var(--muted);font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--ink);white-space:nowrap;text-align:left}
+th,td{padding:11px 16px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--ind) 4%,transparent)}
+td.nw{white-space:nowrap}
+td.mono{color:var(--muted)}
+
+/* ---------- badges: 판정·확인·추정 ---------- */
+.g{display:inline-block;white-space:nowrap;font-family:var(--sans);font-size:11.5px;font-weight:750;line-height:19px;min-width:20px;padding:0 6px;border-radius:var(--r-s);text-align:center;color:#fff;letter-spacing:0;vertical-align:1px}
+.gA{background:var(--gA)}.gB{background:var(--gB)}.gC{background:var(--gC)}.gD{background:var(--gD)}.gE{background:var(--gE)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .g:not([class*="2"]){color:#12161A}}
+.gA2,.gB2,.gC2,.gD2,.gE2{background:transparent!important;border:1.5px solid currentColor;line-height:16px;padding:0 6px}
+.gA2{color:var(--gA)}.gB2{color:var(--gB)}.gC2{color:var(--gC)}.gD2{color:var(--gD)}.gE2{color:var(--gE)}
+.chk,.est{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;line-height:17px;border-radius:var(--r-s);padding:0 6px;background:transparent;color:var(--muted);vertical-align:1px;letter-spacing:0}
+.chk{border:1px dashed var(--muted)}
+.est{border:0;background:var(--sunk);line-height:18px}
+.tag{border-radius:var(--r-s);font-family:var(--sans);font-weight:700}
+.env{font-family:var(--sans);border-radius:var(--r-s);font-weight:600}
+
+/* ---------- cards, terms, questions ---------- */
+.cards{gap:var(--sp-3)}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m);padding:14px 16px}
+.term b{font-size:15.5px;font-weight:700}
+.term .en{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}
+.kv div{border-radius:var(--r-m);border-color:var(--line);background:var(--surface)}
+.kv b{font-family:var(--sans);font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+.qlist{border-radius:var(--r-l);border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow)}
+.qlist li{padding:12px 18px;font-size:15px;border-bottom-color:var(--line-soft)}
+.qlist li::before{font-family:var(--sans);font-weight:700;color:var(--ind-ink);font-variant-numeric:tabular-nums}
+
+/* 면담 롤플레이 — 대화록 */
+.rp{gap:10px}
+.say{font-size:15px}
+.say .who{font-family:var(--sans);font-size:12.5px;font-weight:650;color:var(--muted)}
+.say p{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-m) var(--r-m) var(--r-m) 2px;padding:10px 14px;margin:0}
+.say.tpc p{background:var(--tpc-soft);border-color:var(--tpc-line);border-radius:var(--r-m) var(--r-m) 2px var(--r-m)}
+.say.tpc .who{color:var(--tpc)}
+.say .note{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* ---------- 21항목 ---------- */
+.eqc{border-radius:var(--r-l);border:1px solid var(--line);border-top:3px solid var(--ind);background:var(--surface);box-shadow:var(--shadow);padding:22px 24px}
+.eqc>.hd h3{font-size:var(--t-h3)}
+.eqc>.hd h3 .num{color:var(--ind-ink);font-weight:750;margin-right:6px}
+.t21{border-radius:var(--r-m)}
+div.t21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;border:0;border-radius:0;overflow:visible}
+div.t21>div{border-right:0!important;border-bottom:1px solid var(--line-soft);grid-template-columns:34px 100px 1fr}
+div.t21>div b{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--muted);padding-left:0}
+div.t21>div.hl{background:transparent}
+div.t21>div.hl b,div.t21>div.hl span{color:var(--tpc)}
+div.t21>div.hl p{box-shadow:inset 3px 0 0 var(--tpc);padding-left:12px}
+div.t21>h5.band{grid-column:1/-1;margin:18px 0 2px;font-size:12.5px;font-weight:700;color:var(--ind-ink);display:flex;align-items:center;gap:10px}
+div.t21>h5.band:first-child{margin-top:4px}
+div.t21>h5.band::after{content:"";flex:1;height:1px;background:var(--line)}
+@media (max-width:760px){div.t21{grid-template-columns:1fr}div.t21>div{grid-template-columns:30px 84px 1fr}}
+.callout div{border-radius:var(--r-m);background:var(--sunk)}
+.callout i{font-style:normal;color:var(--ind-ink);font-weight:700}
+details{border-radius:var(--r-m);border-color:var(--line)}
+details summary{color:var(--ind-ink);font-weight:650;cursor:pointer}
+
+/* ---------- calculators ---------- */
+.calc{gap:var(--sp-3)}
+.calc label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.calc input,.calc select{font-family:var(--sans);font-size:15px;font-weight:600;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--surface);color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.calc input:hover{border-color:var(--muted)}
+.calc input:focus{outline:none;border-color:var(--ind);box-shadow:var(--focus)}
+.calcout{font-family:var(--sans);font-size:14.5px;background:var(--sunk);border:0;border-left:3px solid var(--ink);border-radius:0 var(--r-m) var(--r-m) 0;padding:12px 16px}
+.calcout b{color:var(--ink);font-size:17px;font-weight:750}
+
+/* ---------- quiz ---------- */
+.quiz{gap:var(--sp-3)}
+.qz{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:18px 20px}
+.qz .q{font-size:15.5px;font-weight:600;line-height:1.6}
+.qz .q i{font-style:normal;font-family:var(--sans);font-weight:700;color:var(--ind-ink);margin-right:10px;font-variant-numeric:tabular-nums}
+.opts{gap:4px}
+.opts label{border-radius:var(--r-m);border:1px solid transparent;padding:8px 12px;transition:background .12s,border-color .12s;cursor:pointer}
+.opts label:hover{background:var(--sunk)}
+.opts label:has(input:checked){border-color:var(--ind);background:var(--ind-soft)}
+.opts input{accent-color:var(--ind)}
+.opts label.right,.opts label.right:has(input:checked){border-color:var(--gA);background:color-mix(in srgb,var(--gA) 10%,var(--surface))}
+.opts label.wrong,.opts label.wrong:has(input:checked){border-color:var(--gD);background:color-mix(in srgb,var(--gD) 9%,var(--surface))}
+.opts label.right::after,.opts label.wrong::after{content:"";flex:none;width:18px;height:18px;margin-left:auto;align-self:center}
+.opts label.right::after{background:var(--gA);-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+.opts label.wrong::after{background:var(--gD);-webkit-mask:var(--i-x) center/contain no-repeat;mask:var(--i-x) center/contain no-repeat}
+.exp{font-size:14px;color:var(--muted);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:6px}
+.qbar{border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);box-shadow:0 -4px 16px rgba(29,36,43,.06)}
+.score{font-weight:650}
+button.btn{font-family:var(--sans);font-weight:650;border-radius:var(--r-m);background:var(--ink);color:var(--surface);border:1px solid var(--ink);padding:8px 16px;transition:background .15s,transform .1s;cursor:pointer}
+button.btn:hover{background:color-mix(in srgb,var(--ink) 85%,var(--ind))}
+button.btn:active{transform:translateY(1px)}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- next & sources ---------- */
+.next{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--ind);border-radius:var(--r-l);padding:22px 26px;box-shadow:var(--shadow)}
+.next .eyebrow{color:var(--muted)!important;opacity:1}
+.next p{opacity:1;color:var(--muted)}
+.next code{font-family:var(--sans);font-size:22px;font-weight:780;letter-spacing:-.03em;background:transparent;color:var(--ind);padding:0;border-radius:0}
+.next a{color:var(--ind-ink)}
+.sources{font-size:13px;line-height:1.65;color:var(--muted)}
+.sources li{padding:3px 0}
+.sources a{color:var(--muted)}
+.sources a:hover{color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body{padding-left:18px;padding-right:16px;font-size:15.5px}
+  nav.toc{display:none!important}
+  header.top::before{content:var(--ind-name);order:-1;font-size:13px;font-weight:650;color:var(--ind-ink)}
+  header.top{display:flex;flex-direction:column}
+  main{gap:56px}
+  main>section+section{padding-top:var(--sp-5)}
+  .tblock div{min-width:0;flex:1 1 40%;padding:8px 12px 9px 0;border-left:0}
+  .tblock div:nth-child(n+3){border-top:1px solid var(--line-soft)}
+  .tblock .code{flex-basis:100%!important}
+  .pair{grid-template-columns:1fr}
+  .eqc{padding:18px 16px}
+}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+
+/* ---------- print: A4 handout ---------- */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body::before,nav.toc,.qbar,.next,.chips,button,#quizBox,#check,.copyout{display:none!important}
+  body{background:#fff;color:#111;padding:0;font-size:10.5pt;line-height:1.6}
+  .layout{display:block;max-width:none}
+  main{gap:20pt}
+  main>section+section{border-top:.5pt solid #999;padding-top:12pt}
+  header.top::before{content:var(--code);font:780 36pt/.9 var(--sans);color:var(--ind)}
+  .tblock{animation:none}.tblock div{animation:none}
+  .fig,table,.why,.box,.eqc,.term,figure,.say,.qz{break-inside:avoid}
+  h2,h3,h5{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .tw,.fig,.box,.eqc,.qlist,.next{box-shadow:none!important;border-color:#bbb;background-image:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style><script>(function(){
+  var toc=document.querySelector('nav.toc');
+  if(toc&&'IntersectionObserver' in window){
+    var links=[].slice.call(toc.querySelectorAll('a[href^="#"]')),map={};
+    links.forEach(function(a){var id=decodeURIComponent(a.getAttribute('href').slice(1));var el=id&&document.getElementById(id);if(el)map[id]=a;});
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&map[e.target.id]){links.forEach(function(l){l.classList.remove('on')});map[e.target.id].classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){io.observe(document.getElementById(id));});
+  }
+  window.addEventListener('beforeprint',function(){[].forEach.call(document.querySelectorAll('details:not([open])'),function(d){d.setAttribute('open','');d.dataset.po='1';});});
+  window.addEventListener('afterprint',function(){[].forEach.call(document.querySelectorAll('details[data-po]'),function(d){d.removeAttribute('open');delete d.dataset.po;});});
+})();
+</script><!--/tpc-theme--><script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;var id=decodeURIComponent(a.getAttribute('href').slice(1));var t=id&&document.getElementById(id);if(!t)return;e.preventDefault();t.scrollIntoView({behavior:'smooth',block:'start'});});</script></body></html>
