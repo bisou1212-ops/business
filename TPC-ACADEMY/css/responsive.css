@@ -1,16 +1,95 @@
 /* ==========================================================================
-   responsive.css — 화면 폭에 따른 변화
-   860px 이하: 목차를 화면 밖으로 숨기고 ☰ 버튼으로 연다.
+   responsive.css — 기준점: wide ≥1440 · desktop 1024–1439 · tablet 640–1023 · mobile <640
    ========================================================================== */
 
-@media (max-width:860px){
-  body{grid-template-columns:1fr}
-  aside{position:fixed;inset:0 20% 0 0;z-index:10;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.25)}
-  body.open aside{transform:none}
-  #menu{display:inline-block}
-  .bar{flex-wrap:nowrap}
-  .bar .l,#pop{display:none}
-  .bar .t{min-width:0}
-  .course{grid-template-columns:1fr;gap:6px}
-  .tblock div{border-left:0;padding-left:0}
+@media (max-width:1279px){
+  .search-btn{min-width:0}
+  .search-btn-l,.search-btn kbd{display:none}
+  .gnav a,.gnav button{padding:0 10px}
+  .gnav .is-current::after{left:10px;right:10px}
+  .sc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .equip-strip ul{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .chain{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:22px}
+  .chain li:nth-child(6)::before{display:none}
+  .mbar-sec select{width:170px}
+}
+
+/* ---------- tablet 이하: 사이드바 → 서랍 ---------- */
+@media (max-width:1023px){
+  :root{--header-h:60px}
+  .gnav{display:none}
+  .gh .gh-menu{display:inline-grid;margin-left:-8px}
+  .brand-text small{display:none}
+
+  .shell,.shell[data-sidebar]{grid-template-columns:minmax(0,1fr)}
+  .shell .sidebar,.shell[data-sidebar="hidden"] .sidebar{display:flex;position:fixed;top:var(--header-h);bottom:0;left:0;height:auto;width:min(360px,88vw);transform:translateX(-102%);transition:transform var(--t) var(--ease);box-shadow:none;z-index:50}
+  .drawer-open .shell .sidebar{transform:none;box-shadow:var(--shadow-float)}
+  .shell .sb-filter,.shell .sb-nav{display:block}
+  .shell .sb-rail,.sb-rail-btn{display:none!important}
+  .sb-mobile-nav{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:12px;border-bottom:1px solid var(--line)}
+  .sb-mobile-nav a{padding:10px 12px;border-radius:var(--radius);background:var(--surface-sunk);text-decoration:none;font-weight:650;font-size:15px}
+  .scrim{display:block;position:fixed;inset:var(--header-h) 0 0;background:var(--scrim);z-index:45;opacity:0;pointer-events:none;transition:opacity var(--t)}
+  .drawer-open .scrim{opacity:1;pointer-events:auto}
+  .drawer-open{overflow:hidden}
+
+  .hero-in{grid-template-columns:1fr}
+  .hero-figure{order:2}
+  .split,.viz-grid,.hb-grid,.two{grid-template-columns:minmax(0,1fr)}
+  .page-hero-in{grid-template-columns:1fr;align-items:start}
+  .ind-sec{grid-template-columns:1fr;gap:24px}
+  .ind-sec-head{position:static}
+  .chain3{grid-template-columns:1fr}
+  .chain3-arrow{transform:rotate(90deg);height:24px}
+  .course{grid-template-columns:72px minmax(0,1fr)}
+  .course .mods{grid-column:1/-1}
+  .sr-groups > li{grid-template-columns:1fr}
+
+  .mbar{flex-wrap:wrap;padding-block:8px}
+  .mbar-main{flex-basis:100%}
+  .mbar-tools{flex:1}
+  .mbar-sec{flex:1}
+  .mbar-sec select{width:100%}
+}
+
+/* ---------- mobile ---------- */
+@media (max-width:639px){
+  :root{--fs-body:16px;--header-h:56px}
+  .sc-grid,.equip-strip ul{grid-template-columns:minmax(0,1fr)}
+  .ind-grid{grid-template-columns:minmax(0,1fr)}
+  .chain{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .chain li:nth-child(3n)::before{display:none}
+  .chain li:nth-child(6)::before{display:none}
+  .chain-wrap{padding:20px}
+  .stats > div{padding-right:16px;margin-right:16px;min-width:0}
+  .stats dd{font-size:22px}
+  .hero-title{margin:16px 0}
+  .hero-cta .btn,.page-cta .btn{width:100%;justify-content:center}
+  .principles span{padding-left:0}
+  .process{grid-template-columns:1fr}
+  .process li::after{display:none}
+  .mat-row{grid-template-columns:1fr 1fr}
+  .mat-row > div:nth-child(2){border-right:0}
+  .hb-toc{grid-template-columns:1fr}
+  .ct-list li{grid-template-columns:1fr;gap:4px}
+  .pager{grid-template-columns:1fr}
+  .pager-next{text-align:left;align-items:flex-start}
+  .filters label{min-width:0;flex:1 1 140px}
+  .filters-count{margin-left:0;flex-basis:100%;padding:0}
+  .bars li{grid-template-columns:96px minmax(0,1fr) 44px;gap:8px;font-size:14px}
+  .mod-row a{grid-template-columns:48px minmax(0,1fr);gap:10px}
+  .mod-side{grid-column:2;flex-direction:row;align-items:center;gap:12px}
+  .cat-table th:nth-child(3),.cat-table td:nth-child(3),.cat-table th:nth-child(4),.cat-table td:nth-child(4){display:none}
+
+  /* 모듈 화면: 도구는 위, 이전·다음은 아래 고정 */
+  .mbar-crumbs{display:none}
+  .mbar-tools #mPrev,.mbar-tools #mNext,.mbar-tools .tsep{display:none}
+  .mbottom{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+  .mbottom .tbtn{height:44px;min-width:88px;justify-content:center}
+  .mb-pos{font-size:14px;font-weight:700;color:var(--text-muted)}
+}
+
+/* 인쇄: 셸 장식을 빼고 모듈 화면만 */
+@media print{
+  .gh,.sidebar,.scrim,.mbar,.mprogress,.mbottom,.site-foot,.local-nav{display:none!important}
+  .shell{display:block}
 }

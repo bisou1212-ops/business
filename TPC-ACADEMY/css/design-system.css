@@ -1,6 +1,7 @@
 /* ==========================================================================
-   design-system.css — 폰트, 색·간격 토큰, 기본 요소
-   색은 반드시 여기의 변수로만 쓴다. 다른 CSS 파일에 hex 값을 직접 쓰지 않는다.
+   design-system.css — 디자인 토큰과 기본 요소 (docs/DESIGN_SYSTEM.md)
+   순서: 글꼴 → 원시 팔레트 → 의미 토큰 → 다크 → 크기·간격·움직임 → 기본 요소
+   화면 CSS는 의미 토큰(--bg, --text, --accent …)만 쓴다. 원시 값은 이 파일 안에서만.
    ========================================================================== */
 
 @font-face{
@@ -10,78 +11,124 @@
 }
 
 :root{
-  /* 바탕·글자 */
-  --ground:#EEF1F3;
-  --surface:#FFFFFF;
-  --sunk:#E5E9EC;
-  --ink:#1D242B;
-  --muted:#56616C;
-  --line:#CDD4DA;
-  --line-soft:#E1E6EA;
-  --tpc:#A35200;
-  --accent:#1D242B;
+  /* 원시 팔레트 */
+  --navy-950:#06121F; --navy-900:#0B1F3A; --navy-800:#132B4A; --navy-700:#1D3A5F; --navy-500:#4F6F94; --navy-300:#AFC0D4; --navy-100:#E6ECF3;
+  --charcoal-900:#1E2329; --charcoal-600:#5B6570; --charcoal-300:#C9D0D7; --charcoal-150:#E4E8EC; --charcoal-50:#F4F6F8;
+  --white:#FFFFFF;
+  --orange-500:#E8711A; --orange-600:#C2510A; --orange-50:#FDF1E7;
+
+  /* 의미 토큰 — 라이트 */
+  --bg:var(--charcoal-50);
+  --surface:var(--white);
+  --surface-sunk:#EBEEF2;
+  --surface-brand:var(--navy-900);
+  --surface-brand-2:var(--navy-800);
+  --text:var(--charcoal-900);
+  --text-muted:var(--charcoal-600);
+  --text-on-brand:#FFFFFF;
+  --text-on-brand-muted:var(--navy-300);
+  --line:var(--charcoal-300);
+  --line-soft:var(--charcoal-150);
+  --line-strong:var(--navy-900);
+  --accent:var(--orange-500);
+  --accent-text:var(--orange-600);
+  --accent-soft:var(--orange-50);
+  --select:var(--navy-100);
+  --focus:#1D5FD1;
+  --ok:#1F7A4D; --warn:#A86400; --bad:#B42318;
+  --viz-1:var(--navy-300); --viz-2:var(--navy-500); --viz-3:var(--navy-900);
+  --scrim:rgba(6,18,31,.45);
+
+  /* TPC 적용 등급 (모듈과 같은 의미 색) */
+  --grade-A:#1F7A45; --grade-B:#2F6FA8; --grade-C:#A36A00; --grade-D:#9A4B2C; --grade-E:#7B7F7D;
+
+  /* 산업(단계) 표식 색 — data/curriculum.js 의 key 와 짝 */
+  --step-0:#2F3440; --step-1:#3A45A8; --step-2:#A3245F; --step-3:#0B7285; --step-4:#2B7A3D;
+  --step-5:#6A3FA6; --step-6:#B42318; --step-7:#2F6F8F; --step-8:#6B4F3A; --step-9:#4D7C0F;
+  --step-10:#0369A1; --step-11:#475569; --appendix:#A35200;
 
   /* 글꼴 */
   --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --fs-display:clamp(38px,5.4vw,64px);
+  --fs-h1:clamp(30px,3.6vw,44px);
+  --fs-h2:clamp(22px,2.2vw,28px);
+  --fs-h3:19px;
+  --fs-lead:18px;
+  --fs-body:16px;
+  --fs-ui:15px;
+  --fs-meta:13px;
 
-  /* 크기 */
-  --sidebar-w:272px;
-  --radius-sm:6px;
-  --radius:8px;
-  --radius-pill:999px;
+  /* 간격 */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:64px; --sp-9:96px;
+  --gutter:clamp(16px,4vw,56px);
+  --content:1200px;
+  --header-h:64px;
+  --sidebar-w:304px;
+  --rail-w:64px;
 
-  /* 단계(STEP)별 색 — data/curriculum.js 의 key 값과 이름이 같아야 한다 */
-  --step-0:#2F3440;
-  --step-1:#3A45A8;
-  --step-2:#A3245F;
-  --step-3:#0B7285;
-  --step-4:#2B7A3D;
-  --step-5:#6A3FA6;
-  --step-6:#B42318;
-  --step-7:#2F6F8F;
-  --step-8:#6B4F3A;
-  --step-9:#4D7C0F;
-  --step-10:#0369A1;
-  --step-11:#475569;
-  --appendix:#A35200;
+  /* 모양 */
+  --radius-sm:4px; --radius:8px; --radius-lg:12px; --radius-pill:999px;
+  --shadow-float:0 12px 32px rgba(6,18,31,.18);
+  --shadow-hover:0 6px 20px rgba(6,18,31,.08);
+
+  /* 움직임 */
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --t-fast:120ms; --t:200ms; --t-slow:420ms;
+
+  color-scheme:light;
 }
 
+/* 다크: OS 설정(자동) 또는 직접 선택 */
 @media (prefers-color-scheme:dark){
-  :root{
-    --ground:#12161A;
-    --surface:#1A1F24;
-    --sunk:#232A30;
-    --ink:#E6EAED;
-    --muted:#9BA6B0;
-    --line:#313A42;
-    --line-soft:#262E35;
-    --tpc:#F2A35A;
-    --accent:#E6EAED;
-
-    --step-0:#C3CAD5;
-    --step-1:#A3ADF4;
-    --step-2:#F096BE;
-    --step-3:#62C7D9;
-    --step-4:#7DCC90;
-    --step-5:#C3A6F0;
-    --step-6:#F4A39A;
-    --step-7:#8FC1DA;
-    --step-8:#D2B8A3;
-    --step-9:#B5D98A;
-    --step-10:#8CCBEF;
-    --step-11:#B4BFCE;
-    --appendix:#F2A35A;
+  :root:not([data-theme="light"]){
+    --bg:#0E1621; --surface:#151F2C; --surface-sunk:#1B2735; --surface-brand:#0A1828; --surface-brand-2:#10233A;
+    --text:#E6EAEF; --text-muted:#9AA6B2; --line:#2B3A4B; --line-soft:#1F2C3B; --line-strong:#E6EAEF;
+    --accent:#F28C38; --accent-text:#F28C38; --accent-soft:#3A2412; --select:#1A2B40; --focus:#7FA8D6;
+    --ok:#5CC08A; --warn:#E0A840; --bad:#EE7B6E;
+    --viz-1:#2B3A4B; --viz-2:#4F6F94; --viz-3:#9CC0E6;
+    --grade-A:#5CC08A; --grade-B:#6FA8E0; --grade-C:#E0A840; --grade-D:#E0876A; --grade-E:#9AA09D;
+    --step-0:#C3CAD5; --step-1:#A3ADF4; --step-2:#F096BE; --step-3:#62C7D9; --step-4:#7DCC90; --step-5:#C3A6F0;
+    --step-6:#F4A39A; --step-7:#8FC1DA; --step-8:#D2B8A3; --step-9:#B5D98A; --step-10:#8CCBEF; --step-11:#B4BFCE; --appendix:#F2A35A;
+    --shadow-hover:0 6px 20px rgba(0,0,0,.35);
+    color-scheme:dark;
   }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1621; --surface:#151F2C; --surface-sunk:#1B2735; --surface-brand:#0A1828; --surface-brand-2:#10233A;
+  --text:#E6EAEF; --text-muted:#9AA6B2; --line:#2B3A4B; --line-soft:#1F2C3B; --line-strong:#E6EAEF;
+  --accent:#F28C38; --accent-text:#F28C38; --accent-soft:#3A2412; --select:#1A2B40; --focus:#7FA8D6;
+  --ok:#5CC08A; --warn:#E0A840; --bad:#EE7B6E;
+  --viz-1:#2B3A4B; --viz-2:#4F6F94; --viz-3:#9CC0E6;
+  --grade-A:#5CC08A; --grade-B:#6FA8E0; --grade-C:#E0A840; --grade-D:#E0876A; --grade-E:#9AA09D;
+  --step-0:#C3CAD5; --step-1:#A3ADF4; --step-2:#F096BE; --step-3:#62C7D9; --step-4:#7DCC90; --step-5:#C3A6F0;
+  --step-6:#F4A39A; --step-7:#8FC1DA; --step-8:#D2B8A3; --step-9:#B5D98A; --step-10:#8CCBEF; --step-11:#B4BFCE; --appendix:#F2A35A;
+  --shadow-hover:0 6px 20px rgba(0,0,0,.35);
+  color-scheme:dark;
 }
 
 /* 기본 요소 */
-*{box-sizing:border-box}
-html,body{height:100%;margin:0}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--header-h) + 16px)}
 body{
-  background:var(--ground);color:var(--ink);
-  font-family:var(--sans);font-size:14px;
-  word-break:keep-all;-webkit-font-smoothing:antialiased;
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:var(--sans);font-size:var(--fs-body);line-height:1.7;
+  word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;
 }
-:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 30%,transparent);border-radius:4px}
+h1,h2,h3,h4{margin:0;line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+img,svg{display:block;max-width:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+ul,ol{margin:0;padding:0}
+:focus{outline:none}
+:focus-visible{outline:none;box-shadow:0 0 0 3px var(--focus);border-radius:var(--radius-sm)}
+[hidden]{display:none!important}
+h1[tabindex="-1"]:focus,section[tabindex="-1"]:focus{box-shadow:none}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--text-muted)}
 
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:0ms!important;animation-duration:0ms!important;scroll-behavior:auto!important}
+}

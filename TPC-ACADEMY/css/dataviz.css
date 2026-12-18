@@ -1,0 +1,49 @@
+/* ==========================================================================
+   dataviz.css — 차트 (DESIGN_SYSTEM §7). 기본은 Navy 단색, 강조만 Orange.
+   ========================================================================== */
+
+/* 학습 수준 누적 막대 */
+.lvbar{display:flex;gap:2px;height:10px;border-radius:2px;overflow:hidden;width:100%}
+.lvbar.is-compact{height:6px}
+.lvbar .lv{flex-basis:0;min-width:2px}
+.lv-1{background:var(--viz-1)}
+.lv-2{background:var(--viz-2)}
+.lv-3{background:var(--viz-3)}
+.page-hero .lv-1,.hero .lv-1{background:rgba(255,255,255,.28)}
+.page-hero .lv-2,.hero .lv-2{background:rgba(255,255,255,.6)}
+.page-hero .lv-3,.hero .lv-3{background:var(--orange-500)}
+.lvlegend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:13px;color:var(--text-muted)}
+.lvlegend span{display:inline-flex;align-items:center;gap:6px}
+.lvlegend i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.lvlegend b{color:var(--text);font-weight:700}
+
+/* 가로 막대 */
+.bars{margin:0}
+.bars figcaption{font-weight:700;margin-bottom:12px}
+.bars ol{list-style:none;display:flex;flex-direction:column;gap:8px}
+.bars li{display:grid;grid-template-columns:136px minmax(0,1fr) 52px;gap:12px;align-items:center;font-size:15px}
+.bar-label{text-decoration:none;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+a.bar-label:hover{color:var(--accent-text);text-decoration:underline;text-underline-offset:3px}
+.bar-track{height:14px;background:var(--surface-sunk);border-radius:2px;overflow:hidden}
+.bar-fill{display:block;height:100%;width:var(--w);background:var(--viz-3);border-radius:0 2px 2px 0;transform-origin:left;animation:grow .9s var(--ease) both}
+.bars li.is-hl .bar-fill{background:var(--accent)}
+.bars li.is-hl .bar-label{color:var(--accent-text)}
+.bar-value{font-weight:750;text-align:right}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.reveal:not(.in) .bar-fill{animation:none;transform:scaleX(0)}
+
+/* 점 */
+.dots{display:inline-flex;gap:4px}
+.dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--viz-3);opacity:.35}
+.dots i.on{background:var(--viz-3);opacity:1}
+
+/* 매트릭스 */
+.matrix th,.matrix td{padding:10px 12px;vertical-align:middle}
+.matrix thead th{text-align:center}
+.matrix thead th:nth-child(-n+2){text-align:left}
+.matrix thead th.is-tpc{color:var(--accent-text)}
+.matrix thead th.is-tpc::before{content:"";display:inline-block;width:6px;height:6px;background:var(--accent);border-radius:1px;margin-right:6px;vertical-align:2px}
+.matrix td:nth-child(n+3){text-align:center}
+.matrix tbody th{white-space:nowrap}
+.matrix tbody tr{transition:background var(--t-fast)}
+.matrix tbody tr:hover,.matrix tr.is-hl{background:var(--surface-sunk)}

@@ -1,0 +1,45 @@
+/* ==========================================================================
+   module-theme.css — 모듈 테마 브리지 (DESIGN_SYSTEM §10)
+   모듈 본문은 그대로 두고, 모듈이 쓰는 CSS 변수 값만 새 브랜드로 덮어쓴다.
+   등급(--gA…--gE)·구동원(--P/V/M/R)·판정(--ok/--bad) 색은 의미 색이라 건드리지 않는다.
+   되돌리기: python3 tools/apply-module-bridge.py --remove
+   ========================================================================== */
+:root:root{
+  --ground:#F4F6F8; --surface:#FFFFFF; --sunk:#EBEEF2; --ink:#1E2329; --muted:#5B6570;
+  --line:#C9D0D7; --line-soft:#E4E8EC;
+  --accent:#0B1F3A; --accent-soft:#E6ECF3; --tpc:#C2510A; --tpc-soft:#FDF1E7;
+  --lv1:#AFC0D4; --lv2:#4F6F94; --lv3:#0B1F3A;
+  --sans:"Pretendard TPC","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"Pretendard TPC",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:root:not([data-theme="light"]){
+    --ground:#0E1621; --surface:#151F2C; --sunk:#1B2735; --ink:#E6EAEF; --muted:#9AA6B2;
+    --line:#2B3A4B; --line-soft:#1F2C3B;
+    --accent:#9CC0E6; --accent-soft:#1A2B40; --tpc:#F28C38; --tpc-soft:#3A2412;
+    --lv1:#2B3A4B; --lv2:#4F6F94; --lv3:#9CC0E6;
+  }
+}
+:root:root[data-theme="dark"]{
+  --ground:#0E1621; --surface:#151F2C; --sunk:#1B2735; --ink:#E6EAEF; --muted:#9AA6B2;
+  --line:#2B3A4B; --line-soft:#1F2C3B;
+  --accent:#9CC0E6; --accent-soft:#1A2B40; --tpc:#F28C38; --tpc-soft:#3A2412;
+  --lv1:#2B3A4B; --lv2:#4F6F94; --lv3:#9CC0E6;
+}
+
+/* 신형 모듈(:root:root 로 자체 변수 선언)도 바탕·글자·선 색은 셸과 맞춘다.
+   산업 색(--ind, --accent:var(--ind))은 모듈 고유 색이라 그대로 둔다. */
+html:root:root{
+  --ground:#F4F6F8; --surface:#FFFFFF; --sunk:#EBEEF2; --ink:#1E2329; --muted:#5B6570;
+  --line:#C9D0D7; --line-soft:#E4E8EC;
+}
+@media (prefers-color-scheme:dark){
+  html:root:root:not([data-theme="light"]){
+    --ground:#0E1621; --surface:#151F2C; --sunk:#1B2735; --ink:#E6EAEF; --muted:#9AA6B2;
+    --line:#2B3A4B; --line-soft:#1F2C3B;
+  }
+}
+html:root:root[data-theme="dark"]{
+  --ground:#0E1621; --surface:#151F2C; --sunk:#1B2735; --ink:#E6EAEF; --muted:#9AA6B2;
+  --line:#2B3A4B; --line-soft:#1F2C3B;
+}
