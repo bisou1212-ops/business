@@ -162,6 +162,73 @@ test('한글 텍스트를 입력하고 옮기고 속성을 바꾼다', async ({ 
   await expect(page.locator('[data-object=text]')).toHaveCount(0)
 })
 
+/** Runs the print command and returns what the browser would send to the printer. */
+async function printed(page: Page, fill?: () => Promise<unknown>) {
+  await page.evaluate(() => {
+    const w = window as { printCalls?: number }
+    w.printCalls = 0
+    window.print = () => void w.printCalls!++
+  })
+  await page.keyboard.press('Control+p')
+  await fill?.()
+  await page.getByRole('button', { name: '계속' }).click()
+  await page.waitForFunction(() => (window as { printCalls?: number }).printCalls === 1)
+  return new Uint8Array(await page.pdf({ preferCSSPageSize: true, printBackground: true }))
+}
+const sizes = async (b: Uint8Array) => (await openPdf(b)).pages.map((p) => p.view.slice(2).map((n) => Math.round(n / 5) * 5))
+
+test('편집한 내용을 화면과 같게 인쇄한다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 1, { size: [595.28, 841.89] }) })
+  await tab(page, '주석')
+  await cmd(page, '타원')
+  await drag(page, pageBox(page, 1), [80, 80], [320, 260])
+  await page.keyboard.press('t')
+  await pageBox(page, 1).click({ position: { x: 120, y: 340 } })
+  await expect(page.locator('foreignObject textarea')).toBeFocused()
+  await page.keyboard.type('인쇄 확인 漢字')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(400)
+  const before = await fingerprint(page, pageBox(page, 1))
+  const out = await printed(page)
+  expect(await sizes(out)).toEqual([[595, 840]])
+  await expect(page.locator('#print')).toHaveCount(0)
+  await open(page, { name: 'printed.pdf', bytes: out })
+  await expect(page).toHaveTitle(/^printed/)
+  await expect(pageBox(page, 1).locator('canvas')).toHaveCount(1)
+  await page.waitForTimeout(400)
+  const after = await fingerprint(page, pageBox(page, 1))
+  const diff = before.map((v, i) => Math.abs(v - after[i]))
+  expect(before.filter((v) => v < 230).length).toBeGreaterThan(50)
+  expect(diff.reduce((a, b) => a + b) / diff.length).toBeLessThan(0.4)
+  expect(Math.max(...diff)).toBeLessThan(60)
+})
+
+test('범위와 용지를 골라 인쇄하고 가로 페이지는 용지를 돌린다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 4, { size: [842, 1191] }) })
+  await tab(page, '페이지')
+  await thumb(page, 2).click()
+  await cmd(page, '오른쪽 회전')
+  const pick = (range: string, paper?: string) => async () => {
+    await page.getByRole('textbox', { name: '인쇄할 페이지' }).fill('9')
+    await expect(page.getByRole('button', { name: '계속' })).toBeDisabled()
+    await page.getByRole('textbox', { name: '인쇄할 페이지' }).fill(range)
+    if (paper) await page.getByRole('combobox').selectOption(paper)
+  }
+  expect(await sizes(await printed(page, pick('1-3')))).toEqual([[595, 840], [840, 595], [595, 840]])
+  expect(await sizes(await printed(page, pick('2, 4', 'original')))).toEqual([[1190, 840], [840, 1190]])
+})
+
+test('인쇄 준비를 취소할 수 있다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 120) })
+  await page.evaluate(() => (window.print = () => { throw new Error('should not print') }))
+  await page.keyboard.press('Control+p')
+  await page.getByRole('button', { name: '계속' }).click()
+  await page.getByRole('status').getByRole('button', { name: '취소' }).click()
+  await expect(page.getByText('인쇄 준비 중')).toHaveCount(0)
+  await expect(page.locator('#print')).toHaveCount(0)
+})
+
 /** Average colour of the page in a coarse grid: enough to notice anything moved, missing or recoloured. */
 async function fingerprint(page: Page, box: Locator) {
   const png = (await box.screenshot({ scale: 'css' })).toString('base64')
@@ -337,14 +404,22 @@ test('확대·축소, 맞춤, 테마와 언어를 바꾼다', async ({ page }) =
   await expect(page.getByRole('tab', { name: 'Annotate' })).toBeVisible()
 })
 
-/** Opens without a password but forbids changes; the owner password is "owner". */
-async function restricted(pdf: Uint8Array) {
+test('인쇄 제한을 지킨다', async ({ page }) => {
+  await open(page, { name: 'np.pdf', bytes: await restricted(await makePdf('A', 1), '--print=none') })
+  await expect(page.getByText('편집 잠김')).toBeVisible()
+  await expect(page.getByRole('tabpanel').getByRole('button', { name: '인쇄' })).toBeDisabled()
+  await open(page, { name: 'ro.pdf', bytes: await restricted(await makePdf('A', 2)) })
+  expect(await sizes(await printed(page))).toHaveLength(2)
+})
+
+/** Opens without a password but restricts use; the owner password is "owner". */
+async function restricted(pdf: Uint8Array, rule = '--modify=none') {
   const createModule = (await import('@neslinesli93/qpdf-wasm')).default as unknown as (o: object) => Promise<{
     callMain(a: string[]): number
     FS: { writeFile(p: string, d: Uint8Array): void; readFile(p: string): Uint8Array }
   }>
   const q = await createModule({ noInitialRun: true, locateFile: () => new URL('../../node_modules/@neslinesli93/qpdf-wasm/dist/qpdf.wasm', import.meta.url).pathname })
   q.FS.writeFile('/i.pdf', pdf)
-  q.callMain(['--encrypt', '', 'owner', '256', '--modify=none', '--', '/i.pdf', '/o.pdf'])
+  q.callMain(['--encrypt', '', 'owner', '256', rule, '--', '/i.pdf', '/o.pdf'])
   return new Uint8Array(q.FS.readFile('/o.pdf'))
 }

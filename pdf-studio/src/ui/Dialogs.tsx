@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Paper } from '../core/paper'
 import { chunk, parseRanges } from '../core/ranges'
 import type { Point } from '../core/types'
 import { useT } from '../state/i18n'
@@ -22,7 +23,11 @@ export function Dialogs() {
         e.preventDefault()
         resolve(null)
       }}
-      onKeyDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        e.stopPropagation()
+        // The browser's own print would print the window itself.
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') e.preventDefault()
+      }}
       className="m-auto w-[min(92vw,440px)] rounded-lg border border-edge bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40"
     >
       {spec.kind === 'confirm' && <Confirm spec={spec} done={resolve} />}
@@ -30,6 +35,7 @@ export function Dialogs() {
       {spec.kind === 'protect' && <Protect spec={spec} done={resolve} />}
       {spec.kind === 'split' && <SplitForm spec={spec} done={resolve} />}
       {spec.kind === 'signature' && <SignaturePad spec={spec} done={resolve} />}
+      {spec.kind === 'print' && <PrintForm spec={spec} done={resolve} />}
       {spec.kind === 'about' && <About spec={spec} done={resolve} />}
     </dialog>
   )
@@ -124,6 +130,51 @@ function SplitForm({ spec, done }: Props<'split'>) {
       <Actions>
         <button type="button" className="btn" onClick={() => done(null)}>{t('cancel')}</button>
         <button className="btn-main" disabled={!groups}>{t('split')}</button>
+      </Actions>
+    </form>
+  )
+}
+
+function PrintForm({ spec, done }: Props<'print'>) {
+  const t = useT()
+  const many = spec.selected.length > 1
+  const [mode, setMode] = useState<'all' | 'current' | 'selected' | 'ranges'>(many ? 'selected' : 'all')
+  const [ranges, setRanges] = useState(`1-${spec.pages}`)
+  const [paper, setPaper] = useState<Paper>('a4')
+  const pages = { all: () => Array.from({ length: spec.pages }, (_, i) => i), current: () => [spec.current], selected: () => spec.selected, ranges: () => parseRanges(ranges, spec.pages)?.flat() ?? null }[mode]()
+  const option = (m: typeof mode, label: string) => (
+    <label className="flex items-center gap-1.5">
+      <input type="radio" name="pages" checked={mode === m} onChange={() => setMode(m)} className="accent-accent" />
+      {label}
+    </label>
+  )
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (pages) done({ pages, paper }) }}>
+      <Title>{t('printTitle')}</Title>
+      <fieldset className="grid gap-2">
+        <legend className="mb-1.5 text-dim">{t('printPages')}</legend>
+        {option('all', t('printAll'))}
+        {option('current', t('printCurrent', spec.current + 1))}
+        {many && option('selected', t('printSelected', spec.selected.length))}
+        <div className="flex items-center gap-2">
+          {option('ranges', t('splitRanges'))}
+          <input aria-label={t('printPages')} className="field !w-44" value={ranges} onFocus={() => setMode('ranges')} onChange={(e) => setRanges(e.target.value)} />
+        </div>
+      </fieldset>
+      <label className="mt-4 grid gap-1">
+        <span className="text-dim">{t('paper')}</span>
+        <select className="field" value={paper} onChange={(e) => setPaper(e.target.value as Paper)}>
+          <option value="a4">A4</option>
+          <option value="a3">A3</option>
+          <option value="letter">Letter</option>
+          <option value="original">{t('paperOriginal')}</option>
+        </select>
+      </label>
+      <p className="mt-2 text-dim">{t('printHint')}</p>
+      <p className={`mt-2 ${pages ? '' : 'text-danger'}`}>{pages ? t('printCount', pages.length) : t('badRange', spec.pages)}</p>
+      <Actions>
+        <button type="button" className="btn" onClick={() => done(null)}>{t('cancel')}</button>
+        <button autoFocus className="btn-main" disabled={!pages}>{t('continueNext')}</button>
       </Actions>
     </form>
   )

@@ -63,6 +63,7 @@ export async function describe(pdf: PDFDocumentProxy) {
   return {
     encrypted: flags !== null,
     canEdit: !flags || (flags.has(PermissionFlag.MODIFY_CONTENTS) && flags.has(PermissionFlag.MODIFY_ANNOTATIONS)),
+    canPrint: !flags || flags.has(PermissionFlag.PRINT),
     canCopy: !flags || flags.has(PermissionFlag.COPY),
     signed: !!info.IsSignaturesPresent,
   }

@@ -36,6 +36,7 @@ function onKey(e: KeyboardEvent) {
   if (e.ctrlKey || e.metaKey) {
     if (key === 'o') return run(act.openDialog)
     if (key === 's') return run(() => act.save(e.shiftKey))
+    if (key === 'p') return run(act.print)
     if (key === 'f') return run(() => d && set({ search: { ...s.search, open: true } }))
     if (key === '0') return run(() => set({ zoom: { mode: 'width', scale: 1 } }))
     if (key === '=' || key === '+') return run(() => setZoom(liveScale * 1.2))
@@ -65,7 +66,7 @@ function onKey(e: KeyboardEvent) {
 export function App() {
   const t = useT()
   const doc = useDoc()
-  const { theme, lang, panels, busy, docs } = useStore()
+  const { theme, lang, panels, busy, cancel, docs } = useStore()
   const [over, setOver] = useState(false)
 
   useEffect(() => {
@@ -124,6 +125,7 @@ export function App() {
           <div className="flex items-center gap-3 rounded-lg border border-edge bg-panel px-5 py-3 shadow-lg">
             <span className="size-4 animate-spin rounded-full border-2 border-edge border-t-accent" />
             {busy}
+            {cancel && <button className="btn cursor-pointer !py-0.5" onClick={cancel}>{t('cancel')}</button>}
           </div>
         </div>
       )}

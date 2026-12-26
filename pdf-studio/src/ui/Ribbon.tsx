@@ -1,6 +1,6 @@
 import {
   ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Info, Languages, Lock, LockOpen,
-  type LucideIcon, Minus, Moon, MousePointer2, PenLine, Redo2, RotateCcw, RotateCw, Save, SaveAll, Search, Signature, Split, Square, SquarePlus, StickyNote,
+  type LucideIcon, Minus, Moon, MousePointer2, PenLine, Printer, Redo2, RotateCcw, RotateCw, Save, SaveAll, Search, Signature, Split, Square, SquarePlus, StickyNote,
   Strikethrough, Sun, Trash2, Type, Underline, Undo2,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -44,6 +44,7 @@ export function Ribbon() {
         { key: 'new', icon: FilePlus, run: act.newDocument },
         { key: 'save', icon: Save, run: () => act.save(), off: ro || (!isDirty(doc) && !!doc.target), keys: 'Ctrl+S' },
         { key: 'saveAs', icon: SaveAll, run: () => act.save(true), off: ro, keys: 'Ctrl+Shift+S' },
+        { key: 'print', icon: Printer, run: act.print, off: !doc?.canPrint, keys: 'Ctrl+P' },
       ]],
       ['history', [
         { key: 'undo', icon: Undo2, run: undo, off: !doc?.past.length, keys: 'Ctrl+Z' },

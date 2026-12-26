@@ -1,5 +1,6 @@
 import { rotatedSize } from '../core/geometry'
 import { decrypt, encrypt, isOwnerPassword, setQpdfWasm } from '../core/qpdf'
+import { type Paper, sheetFor } from '../core/paper'
 import { moveItems } from '../core/ranges'
 import { findInItems, type TextItem } from '../core/search'
 import { type Page, type Rot, totalRot, uid } from '../core/types'
@@ -8,6 +9,7 @@ import qpdfUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
 import { loadFonts } from '../services/fonts'
 import { importImage } from '../services/images'
 import * as pdfjs from '../services/pdfjs'
+import { printPages } from '../services/print'
 import { type Picked, pickFiles, pickFolder, pickTarget, writeMany, writeTarget } from '../services/platform'
 import { type Key, tr } from './i18n'
 import { activeDoc, ask, assets, type Doc, edit, get, goTo, isDirty, patchDoc, set, sources, toast } from './store'
@@ -22,7 +24,7 @@ async function busy<T>(key: Key, work: () => Promise<T>): Promise<T> {
   try {
     return await work()
   } finally {
-    set({ busy: null })
+    set({ busy: null, cancel: null })
   }
 }
 
@@ -33,6 +35,7 @@ interface Loaded {
   password: string | null
   locked: boolean
   canCopy: boolean
+  canPrint: boolean
   signed: boolean
 }
 
@@ -53,12 +56,13 @@ async function loadSource(file: Picked): Promise<Loaded | null> {
   }
   return busy('loading', async () => {
     const info = await pdfjs.describe(pdf)
-    const locked = info.encrypted && !info.canEdit && !(password && (await isOwnerPassword(file.bytes, password)))
+    // Printing counts too: a saved copy would no longer carry that restriction.
+    const locked = info.encrypted && !(info.canEdit && info.canPrint) && !(password && (await isOwnerPassword(file.bytes, password)))
     const bytes = info.encrypted && !locked ? await decrypt(file.bytes, password) : file.bytes
     const id = uid()
     const pages = await pdfjs.readPages(pdf, id)
     sources.set(id, { bytes, pdf })
-    return { pages, password: password ?? null, locked, canCopy: info.canCopy || !locked, signed: info.signed }
+    return { pages, password: password ?? null, locked, canCopy: info.canCopy || !locked, canPrint: info.canPrint || !locked, signed: info.signed }
   })
 }
 
@@ -86,7 +90,7 @@ async function imagePage(file: Picked): Promise<Page> {
 function addDoc(name: string, pages: Page[], extra: Partial<Doc> = {}) {
   const doc: Doc = {
     id: uid(), name, path: null, target: null, pages, past: [], future: [], saved: pages, password: null, savedPassword: null,
-    locked: false, canCopy: true, signed: false, selection: [], current: 0, object: null, ...extra,
+    locked: false, canCopy: true, canPrint: true, signed: false, selection: [], current: 0, object: null, ...extra,
   }
   set((s) => ({ docs: [...s.docs, doc], active: doc.id, tool: 'select', placing: null, editing: null, search: { ...s.search, hits: [], at: 0 } }))
 }
@@ -122,7 +126,7 @@ export async function unlock() {
     if (!(await isOwnerPassword(src.bytes, pw))) continue
     src.bytes = await decrypt(src.bytes, pw)
     // A file that opened without a password stays that way; otherwise keep protecting it.
-    patchDoc(d.id, { locked: false, canCopy: true })
+    patchDoc(d.id, { locked: false, canCopy: true, canPrint: true })
     toast(tr('unlocked'))
     return
   }
@@ -280,6 +284,37 @@ export async function split() {
     toast(tr('splitDone', groups.length))
   } catch (e) {
     reportSaveError(e)
+  }
+}
+
+// ---------------------------------------------------------------- printing
+
+export async function print() {
+  const d = activeDoc()
+  if (!d || !d.canPrint || get().busy || get().dialog) return
+  set({ editing: null })
+  const selected = d.pages.flatMap((p, i) => (d.selection.includes(p.id) ? [i] : []))
+  const answer = await ask<{ pages: number[]; paper: Paper }>({ kind: 'print', pages: d.pages.length, current: d.current, selected })
+  if (!answer) return
+  const pages = answer.pages.map((i) => d.pages[i])
+  const abort = new AbortController()
+  let built: pdfjs.PDFDocumentProxy | null = null
+  try {
+    await busy('preparingPrint', async () => {
+      set({ cancel: () => abort.abort() })
+      // Print what saving would produce. A locked document has no changes and cannot be rebuilt.
+      if (!d.locked) built = await pdfjs.openPdf(await build(pages, 'extract'))
+      await printPages(
+        pages.map((p, i) => ({ pdf: built ?? sources.get(p.src!)!.pdf, index: built ? i : p.index, rotation: totalRot(p), sheet: sheetFor(p, answer.paper) })),
+        abort.signal,
+        (n) => set({ busy: `${tr('preparingPrint')} ${n + 1}/${pages.length}` }),
+      )
+    })
+  } catch (e) {
+    console.warn(e)
+    toast(tr('printFailed', message(e)), 'error')
+  } finally {
+    void (built as pdfjs.PDFDocumentProxy | null)?.loadingTask.destroy()
   }
 }
 

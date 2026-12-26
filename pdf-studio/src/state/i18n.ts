@@ -6,6 +6,9 @@ const M = {
   file: ['파일', 'File'], history: ['편집', 'Edit'], view: ['보기', 'View'], markup: ['텍스트 표시', 'Text markup'], draw: ['그리기', 'Drawing'],
   arrange: ['정리', 'Arrange'], addPages: ['추가', 'Add'], output: ['내보내기', 'Export'], protection: ['보안', 'Security'], find: ['찾기', 'Find'], app: ['프로그램', 'App'],
   new: ['새 문서', 'New'], open: ['열기', 'Open'], save: ['저장', 'Save'], saveAs: ['다른 이름으로', 'Save as'],
+  print: ['인쇄', 'Print'], printTitle: ['인쇄', 'Print'], printPages: ['인쇄할 페이지', 'Pages to print'], printAll: ['전체', 'All'], printCurrent: ['현재 페이지 ({0})', 'Current page ({0})'], printSelected: ['선택한 페이지 ({0}개)', 'Selected pages ({0})'],
+  paper: ['용지', 'Paper'], paperOriginal: ['원본 페이지 크기', 'Same as page'], printHint: ['용지보다 큰 페이지만 줄여서 인쇄합니다. 프린터, 매수, 양면은 다음 창에서 고릅니다.', 'Only pages larger than the paper are shrunk. Choose printer, copies and duplex in the next window.'],
+  printCount: ['{0}쪽을 인쇄합니다.', '{0} pages will be printed.'], continueNext: ['계속', 'Continue'], preparingPrint: ['인쇄 준비 중', 'Preparing to print'], printFailed: ['인쇄를 준비하지 못했습니다. ({0})', 'Could not prepare printing. ({0})'],
   undo: ['실행 취소', 'Undo'], redo: ['다시 실행', 'Redo'], select: ['선택', 'Select'], hand: ['손', 'Hand'], search: ['검색', 'Search'],
   text: ['텍스트', 'Text'], image: ['이미지', 'Image'], signature: ['서명', 'Signature'],
   highlight: ['형광펜', 'Highlight'], underline: ['밑줄', 'Underline'], strikeout: ['취소선', 'Strikeout'], note: ['메모', 'Note'],
@@ -38,7 +41,7 @@ const M = {
   unsavedTitle: ['저장하지 않고 닫을까요?', 'Close without saving?'], unsavedBody: ['{0}의 변경 내용이 사라집니다.', 'Changes to {0} will be lost.'], discard: ['저장 안 함', "Don't save"],
   signedTitle: ['전자서명이 있는 문서입니다', 'This document is digitally signed'], signedBody: ['편집해서 저장한 파일에서는 기존 전자서명이 무효가 됩니다. 원본은 바뀌지 않습니다.', 'The saved copy will no longer have a valid signature. The original is not changed.'], continueSave: ['계속 저장', 'Save anyway'],
   signedStatus: ['전자서명 있음', 'Signed'], lockedStatus: ['편집 잠김', 'Editing locked'], protectedStatus: ['암호 보호', 'Protected'],
-  lockedOpen: ['작성자가 편집을 제한한 문서라 보기와 검색만 할 수 있습니다. 권한 암호를 알면 도구 탭에서 잠금을 해제할 수 있습니다.', 'The author restricted editing, so you can only view and search. Unlock it from the Tools tab if you have the permissions password.'],
+  lockedOpen: ['작성자가 편집이나 인쇄를 제한한 문서라 편집할 수 없습니다. 권한 암호를 알면 도구 탭에서 잠금을 해제할 수 있습니다.', 'The author restricted editing or printing, so it cannot be edited. Unlock it from the Tools tab if you have the permissions password.'],
   lockedInsert: ['{0}: 편집이 제한된 문서라 페이지를 가져올 수 없습니다.', '{0}: editing is restricted, so its pages cannot be inserted.'],
   unlocked: ['편집 잠금을 해제했습니다. 저장한 파일에는 기존 권한 제한이 적용되지 않습니다.', 'Editing unlocked. Files you save will not carry the old restrictions.'],
   passwordTitle: ['암호를 입력하세요', 'Enter the password'], passwordBody: ['{0}은(는) 암호로 보호되어 있습니다.', '{0} is password protected.'], ownerBody: ['{0}의 권한 암호를 입력하세요.', 'Enter the permissions password for {0}.'], passwordWrong: ['암호가 맞지 않습니다.', 'That password is not correct.'], password: ['암호', 'Password'], passwordAgain: ['암호 확인', 'Repeat password'], passwordMismatch: ['두 암호가 다릅니다.', 'The passwords do not match.'],
@@ -52,7 +55,7 @@ const M = {
   searchPlaceholder: ['문서에서 찾기', 'Find in document'], noResults: ['결과 없음', 'No results'], next: ['다음', 'Next'], prev: ['이전', 'Previous'], searching: ['검색 중', 'Searching'],
   selected: ['{0}개 선택', '{0} selected'], renderFailed: ['이 페이지를 표시할 수 없습니다.', 'This page cannot be displayed.'],
   aboutBody: ['오프라인 PDF 편집기. 파일을 외부로 보내지 않습니다.', 'Offline PDF editor. Files never leave this computer.'], shortcuts: ['단축키', 'Shortcuts'], notePlaceholder: ['메모 내용', 'Note text'], edited: ['수정됨', 'Edited'],
-  keysList: ['Ctrl+O 열기 / Ctrl+S 저장 / Ctrl+Shift+S 다른 이름으로 저장 / Ctrl+Z 실행 취소 / Ctrl+Y 다시 실행 / Ctrl+F 검색 / Ctrl+휠 확대·축소 / Ctrl+0 너비 맞춤 / Delete 삭제 / V 선택 / H 손 / T 텍스트 / Esc 취소', 'Ctrl+O open / Ctrl+S save / Ctrl+Shift+S save as / Ctrl+Z undo / Ctrl+Y redo / Ctrl+F find / Ctrl+wheel zoom / Ctrl+0 fit width / Delete remove / V select / H hand / T text / Esc cancel'],
+  keysList: ['Ctrl+O 열기 / Ctrl+S 저장 / Ctrl+Shift+S 다른 이름으로 저장 / Ctrl+P 인쇄 / Ctrl+Z 실행 취소 / Ctrl+Y 다시 실행 / Ctrl+F 검색 / Ctrl+휠 확대·축소 / Ctrl+0 너비 맞춤 / Delete 삭제 / V 선택 / H 손 / T 텍스트 / Esc 취소', 'Ctrl+O open / Ctrl+S save / Ctrl+Shift+S save as / Ctrl+P print / Ctrl+Z undo / Ctrl+Y redo / Ctrl+F find / Ctrl+wheel zoom / Ctrl+0 fit width / Delete remove / V select / H hand / T text / Esc cancel'],
 } satisfies Record<string, [string, string]>
 
 export type Key = keyof typeof M

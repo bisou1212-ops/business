@@ -29,6 +29,7 @@ export interface Doc {
   /** Opened without the permission to change it: view and search only. */
   locked: boolean
   canCopy: boolean
+  canPrint: boolean
   signed: boolean
   /** Thumbnail selection (page ids). */
   selection: string[]
@@ -58,6 +59,7 @@ export type DialogKind =
   | { kind: 'protect'; current: boolean }
   | { kind: 'split'; pages: number }
   | { kind: 'signature' }
+  | { kind: 'print'; pages: number; current: number; selected: number[] }
   | { kind: 'about' }
 
 interface State {
@@ -73,6 +75,8 @@ interface State {
   lang: Lang
   panels: { thumbs: boolean; inspector: boolean }
   busy: string | null
+  /** Stops the running job, when it can be stopped. */
+  cancel: (() => void) | null
   toasts: { id: number; text: string; tone: 'info' | 'error' }[]
   dialog: { spec: DialogKind; resolve: (v: unknown) => void } | null
   search: { open: boolean; query: string; hits: { page: string; n: number }[]; at: number; running: boolean }
@@ -101,6 +105,7 @@ export const useStore = create<State>(() => ({
   lang: stored('lang', ['ko', 'en'], navigator.language.startsWith('ko') ? 'ko' : 'en'),
   panels: { thumbs: true, inspector: true },
   busy: null,
+  cancel: null,
   toasts: [],
   dialog: null,
   search: { open: false, query: '', hits: [], at: 0, running: false },
