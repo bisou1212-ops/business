@@ -1,19 +1,26 @@
+import { type Shape, shapes } from './outline'
+
 /** Minimal TrueType reader: just the character map and widths needed to lay out and embed text. */
 export class Ttf {
   readonly unitsPerEm: number
   readonly ascent: number
   readonly descent: number
+  /** False when the font's licence flags forbid embedding. */
+  readonly embeddable: boolean
+  readonly shape: (gid: number) => Shape | null
   readonly bbox: [number, number, number, number]
   private cmap = new Map<number, number>()
   private hmtx: number
   private nHMetrics: number
   private view: DataView
 
-  constructor(readonly bytes: Uint8Array, readonly name: string) {
+  constructor(readonly bytes: Uint8Array, readonly name: string, readonly index = 0) {
     const v = (this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength))
     const tables = new Map<string, number>()
-    for (let i = 0, n = v.getUint16(4); i < n; i++) {
-      const p = 12 + i * 16
+    // A collection (.ttc) holds several fonts.
+    const start = v.getUint32(0) === 0x74746366 ? v.getUint32(12 + index * 4) : 0
+    for (let i = 0, n = v.getUint16(start + 4); i < n; i++) {
+      const p = start + 12 + i * 16
       tables.set(String.fromCharCode(...bytes.subarray(p, p + 4)), v.getUint32(p + 8))
     }
     const at = (t: string) => {
@@ -21,6 +28,10 @@ export class Ttf {
       if (o === undefined) throw new Error(`Font ${name}: missing ${t}`)
       return o
     }
+    // Only fonts with TrueType outlines: the writer embeds no others.
+    this.shape = shapes(v, { glyf: at('glyf'), loca: at('loca'), head: at('head'), maxp: at('maxp') }).shape
+    const os2 = tables.get('OS/2')
+    this.embeddable = os2 === undefined || (v.getUint16(os2 + 8) & 0xf) !== 2
     const head = at('head')
     this.unitsPerEm = v.getUint16(head + 18)
     this.bbox = [36, 38, 40, 42].map((o) => v.getInt16(head + o)) as typeof this.bbox

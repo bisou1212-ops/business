@@ -1,7 +1,7 @@
 import {
   ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Info, Languages, Lock, LockOpen,
   type LucideIcon, Minus, Moon, MousePointer2, PenLine, Printer, Redo2, RotateCcw, RotateCw, Save, SaveAll, Search, Signature, Split, Square, SquarePlus, StickyNote,
-  Strikethrough, Sun, Trash2, Type, Underline, Undo2,
+  TextCursorInput,  Strikethrough, Sun, Trash2, Type, Underline, Undo2,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { MarkupObj } from '../core/types'
@@ -50,7 +50,7 @@ export function Ribbon() {
         { key: 'undo', icon: Undo2, run: undo, off: !doc?.past.length, keys: 'Ctrl+Z' },
         { key: 'redo', icon: Redo2, run: redo, off: !doc?.future.length, keys: 'Ctrl+Y' },
       ]],
-      ['view', [select, hand, { key: 'search', icon: Search, off: !doc, keys: 'Ctrl+F', run: () => set((s) => ({ search: { ...s.search, open: true } })) }]],
+      ['view', [select, hand, toolItem('editText', TextCursorInput, 'E'), { key: 'search', icon: Search, off: !doc, keys: 'Ctrl+F', run: () => set((s) => ({ search: { ...s.search, open: true } })) }]],
     ],
     insert: [
       ['view', [select]],

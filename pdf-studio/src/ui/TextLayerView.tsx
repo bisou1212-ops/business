@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { findInItems, type TextItem } from '../core/search'
 import { type Page, totalRot } from '../core/types'
 import { TextLayer } from '../services/pdfjs'
+import { pageView } from '../services/pageDoc'
 import { pageText } from '../state/actions'
-import { sources, useStore } from '../state/store'
+import { useStore } from '../state/store'
 
 interface Mark {
   rects: { x: number; y: number; w: number; h: number }[]
@@ -24,27 +25,30 @@ export function TextLayerView({ page, pxPerPt, selectable }: { page: Page; pxPer
   })
 
   useEffect(() => {
-    const pdf = src ? sources.get(src)?.pdf : null
     const el = host.current!
-    if (!pdf) return
+    if (!src) return
     let stopped = false
     let tl: TextLayer | null = null
-    void (async () => {
-      const p = await pdf.getPage(index + 1)
+    const load = async () => {
+      const { pdf, index: at } = await pageView(page)
+      const p = await pdf.getPage(at + 1)
       const items = await pageText(page)
       if (stopped) return
       tl = new TextLayer({ textContentSource: p.streamTextContent(), container: el, viewport: p.getViewport({ scale: 1 / p.userUnit, rotation }) } as never)
       await tl.render()
       if (!stopped) setLayer({ divs: tl.textDivs, items })
-    })().catch((e) => !stopped && console.warn(e))
+    }
+    // Not on every keystroke while text is being edited.
+    const timer = setTimeout(() => load().catch((e) => !stopped && console.warn(e)), page.edits ? 400 : 0)
     return () => {
       stopped = true
+      clearTimeout(timer)
       tl?.cancel()
       el.replaceChildren()
       setLayer(null)
     }
     // Text depends only on the source page and rotation, not on added objects.
-  }, [src, index, rotation])
+  }, [src, index, rotation, page.edits])
 
   useEffect(() => {
     if (!layer || !query.trim()) return setMarks([])

@@ -65,7 +65,7 @@ function TextControls({ v, onChange }: { v: Pick<TextObj, 'font' | 'size' | 'bol
   )
 }
 
-function NumberField({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+export function NumberField({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
   const commit = (el: HTMLInputElement) => {
     const n = Number(el.value)
     if (el.value === '' || !Number.isFinite(n)) return void (el.value = String(+value.toFixed(1)))
@@ -182,7 +182,7 @@ function ObjectPanel({ o, page }: { o: Obj; page: string }) {
 }
 
 const HINTS: Record<string, Key> = {
-  highlight: 'hintMarkup', underline: 'hintMarkup', strikeout: 'hintMarkup', text: 'hintText', note: 'hintNote',
+  highlight: 'hintMarkup', underline: 'hintMarkup', strikeout: 'hintMarkup', text: 'hintText', editText: 'hintEditText', note: 'hintNote',
   rect: 'hintDraw', ellipse: 'hintDraw', line: 'hintDraw', arrow: 'hintDraw', ink: 'hintDraw',
 }
 

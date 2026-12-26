@@ -1,3 +1,5 @@
+import type { TextEdit } from './textEdit'
+
 export type Rot = 0 | 90 | 180 | 270
 export type Point = [number, number]
 
@@ -85,6 +87,8 @@ export interface Page {
   /** Rotation added by the user. */
   rotate: Rot
   objects: Obj[]
+  /** Changes to text that was already in the file. */
+  edits?: TextEdit[]
 }
 
 export interface Asset {

@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { encrypt } from '../../src/core/qpdf'
-import { makePdf, openPdf } from '../unit/helpers'
+import { PDFDocument } from 'pdf-lib'
+import { readPageText } from '../../src/core/pageText'
+import { buildPdf } from '../../src/core/writer'
+import { fonts, makePdf, openPdf, page as docPage, textObj } from '../unit/helpers'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAG0lEQVR4nGOQWyD3/9kWhv8MJ+Tk/svJnWgAAEl7B/wvbw9sAAAAAElFTkSuQmCC', 'base64')
 type File = { name: string; bytes: Uint8Array }
@@ -227,6 +230,112 @@ test('인쇄 준비를 취소할 수 있다', async ({ page }) => {
   await page.getByRole('status').getByRole('button', { name: '취소' }).click()
   await expect(page.getByText('인쇄 준비 중')).toHaveCount(0)
   await expect(page.locator('#print')).toHaveCount(0)
+})
+
+const textLine = (page: Page, s: string) => page.locator(`[data-line*="${s}"]`).first()
+/** A document made elsewhere: a subset Korean font, coloured text. */
+const invoice = async () =>
+  buildPdf({
+    pages: [
+      docPage(null, 0, { objects: [textObj('견적 금액 1,250원', { size: 20, color: '#1a4e8a', w: 300 }), textObj('납기 8주', { y: 200 })] }),
+      docPage(null, 0, { objects: [textObj('둘째 쪽')] }),
+    ],
+    source: () => { throw new Error() }, asset: () => { throw new Error() }, fonts,
+  })
+
+test('기존 텍스트를 같은 글꼴, 크기, 색으로 고치고 저장한다', async ({ page }) => {
+  await open(page, { name: '견적.pdf', bytes: await invoice() })
+  await cmd(page, '텍스트 편집')
+  await textLine(page, '견적').click()
+  const popup = page.getByRole('toolbar', { name: '글자 속성' })
+  await expect(popup).toBeVisible()
+  await expect(popup.getByLabel('글꼴')).toHaveValue('f0')
+  await expect(popup.getByLabel('글꼴').locator('option:checked')).toHaveText('NotoSansKR-Regular')
+  await expect(popup.getByLabel('크기')).toHaveValue('20')
+  await expect(popup.getByLabel('색')).toHaveValue('#1a4e8a')
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.type('0')
+  await expect(popup.getByText('비슷한 글꼴')).toHaveCount(0)
+  // Selection only: blue stays, one word becomes red and larger.
+  await page.keyboard.press('Home')
+  await page.keyboard.press('Shift+ArrowRight')
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect(popup.getByText('선택한 글자에 적용')).toBeVisible()
+  await popup.getByLabel('색').fill('#d92d20')
+  await popup.getByLabel('크기').fill('24')
+  await page.keyboard.press('Enter')
+  await popup.getByRole('button', { name: '완료' }).click()
+  await expect(popup).toHaveCount(0)
+  const { bytes } = await save(page)
+  expect(await texts(bytes)).toEqual(['견적 금액 1,2500원납기 8주', '둘째 쪽'])
+  const doc = await PDFDocument.load(bytes)
+  const line = readPageText(doc.context, doc.getPages()[0].node).lines[0]
+  expect(line.styles.map((s) => [s.font.name, Math.round(s.size), s.color])).toEqual([['NotoSansKR-Regular', 24, '#d92d20'], ['NotoSansKR-Regular', 20, '#1a4e8a']])
+})
+
+test('텍스트 편집을 실행 취소하고, 되돌리면 수정 표시가 사라지고, 검색에 반영된다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await invoice() })
+  await page.keyboard.press('e')
+  await textLine(page, '납기').click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' 확정')
+  await expect(page.getByText('비슷한 글꼴로 넣은 글자: 확 정')).toBeVisible()
+  await expect(page).toHaveTitle(/^●/)
+  await page.keyboard.press('Control+z')
+  await expect(page.getByLabel('편집할 줄')).toHaveValue('납기 8주')
+  await expect(page).not.toHaveTitle(/^●/)
+  await page.keyboard.press('Control+y')
+  await expect(page.getByLabel('편집할 줄')).toHaveValue('납기 8주 확정')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+f')
+  await page.getByPlaceholder('문서에서 찾기').fill('8주 확정')
+  await expect(page.getByText('1 / 1')).toBeVisible()
+  await page.getByPlaceholder('문서에서 찾기').press('Escape')
+  await textLine(page, '납기').click()
+  await page.getByRole('button', { name: '원래대로' }).click()
+  await expect(page.getByLabel('편집할 줄')).toHaveValue('납기 8주')
+  await expect(page.getByRole('button', { name: '원래대로' })).toBeDisabled()
+})
+
+test('회전한 페이지에서도 클릭한 줄을 고치고 화면과 저장 결과가 같다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await invoice() })
+  await tab(page, '페이지')
+  await cmd(page, '오른쪽 회전')
+  await page.keyboard.press('e')
+  await textLine(page, '납기').click()
+  await page.keyboard.press('Control+a')
+  await page.keyboard.type('주 8')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('v')
+  await page.waitForTimeout(700)
+  const before = await fingerprint(page, pageBox(page, 1))
+  const { bytes } = await save(page)
+  await open(page, { name: 'b.pdf', bytes })
+  await expect(page).toHaveTitle(/^b/)
+  await expect(pageBox(page, 1).locator('canvas')).toHaveCount(1)
+  await page.waitForTimeout(400)
+  const after = await fingerprint(page, pageBox(page, 1))
+  expect(before.filter((v) => v < 250).length).toBeGreaterThan(5)
+  expect(Math.max(...before.map((v, i) => Math.abs(v - after[i])))).toBeLessThan(20)
+  expect((await texts(bytes))[0]).toBe('견적 금액 1,250원주 8')
+})
+
+test('마우스로 글자를 선택하고 화면이 입력을 따라간다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await invoice() })
+  await page.keyboard.press('e')
+  await textLine(page, '견적').click()
+  const box = page.getByTestId('text-line')
+  const b = (await box.boundingBox())!
+  await drag(page, box, [2, b.height / 2], [b.width - 2, b.height / 2])
+  await expect(page.getByTestId('text-selection')).toBeVisible()
+  const field = page.getByLabel('편집할 줄')
+  expect(await field.evaluate((e: HTMLTextAreaElement) => [e.selectionStart, e.selectionEnd])).toEqual([0, 12])
+  await page.keyboard.press('Control+b')
+  await expect(page.getByRole('button', { name: '굵게' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: '줄 삭제' }).click()
+  await expect(page.locator('[data-line=""]')).toHaveCount(1)
+  expect((await texts((await save(page)).bytes))[0]).toBe('납기 8주')
 })
 
 /** Average colour of the page in a coarse grid: enough to notice anything moved, missing or recoloured. */

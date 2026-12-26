@@ -8,6 +8,7 @@ import { buildPdf } from '../core/writer'
 import qpdfUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
 import { loadFonts } from '../services/fonts'
 import { importImage } from '../services/images'
+import { forgetSource, pageView } from '../services/pageDoc'
 import * as pdfjs from '../services/pdfjs'
 import { printPages } from '../services/print'
 import { type Picked, pickFiles, pickFolder, pickTarget, writeMany, writeTarget } from '../services/platform'
@@ -92,7 +93,7 @@ function addDoc(name: string, pages: Page[], extra: Partial<Doc> = {}) {
     id: uid(), name, path: null, target: null, pages, past: [], future: [], saved: pages, password: null, savedPassword: null,
     locked: false, canCopy: true, canPrint: true, signed: false, selection: [], current: 0, object: null, ...extra,
   }
-  set((s) => ({ docs: [...s.docs, doc], active: doc.id, tool: 'select', placing: null, editing: null, search: { ...s.search, hits: [], at: 0 } }))
+  set((s) => ({ docs: [...s.docs, doc], active: doc.id, tool: 'select', placing: null, editing: null, textEdit: null, search: { ...s.search, hits: [], at: 0 } }))
 }
 
 export async function openFiles(files: Picked[]) {
@@ -146,6 +147,7 @@ function releaseUnused() {
     if (src.has(id)) continue
     void s.pdf.loadingTask.destroy()
     sources.delete(id)
+    forgetSource(id)
   }
   for (const [id, a] of assets) {
     if (pic.has(id)) continue
@@ -165,7 +167,7 @@ export async function closeDoc(id: string) {
   set((s) => {
     const i = s.docs.findIndex((x) => x.id === id)
     const docs = s.docs.filter((x) => x.id !== id)
-    return { docs, active: s.active === id ? (docs[Math.min(i, docs.length - 1)]?.id ?? null) : s.active, placing: null, editing: null, search: { ...s.search, hits: [], at: 0 } }
+    return { docs, active: s.active === id ? (docs[Math.min(i, docs.length - 1)]?.id ?? null) : s.active, placing: null, editing: null, textEdit: null, search: { ...s.search, hits: [], at: 0 } }
   })
   releaseUnused()
   return true
@@ -292,7 +294,7 @@ export async function split() {
 export async function print() {
   const d = activeDoc()
   if (!d || !d.canPrint || get().busy || get().dialog) return
-  set({ editing: null })
+  set({ editing: null, textEdit: null })
   const selected = d.pages.flatMap((p, i) => (d.selection.includes(p.id) ? [i] : []))
   const answer = await ask<{ pages: number[]; paper: Paper }>({ kind: 'print', pages: d.pages.length, current: d.current, selected })
   if (!answer) return
@@ -403,14 +405,14 @@ export async function placeImage(file?: Picked) {
   const f = file ?? (await pickFiles(['image'], false))[0]
   if (!f) return
   try {
-    set({ placing: { type: 'image', asset: (await addAsset(f)).id }, tool: 'select', editing: null })
+    set({ placing: { type: 'image', asset: (await addAsset(f)).id }, tool: 'select', editing: null, textEdit: null })
   } catch {
     toast(tr('imageFailed', f.name), 'error')
   }
 }
 export async function placeSignature() {
   const r = await ask<{ paths: [number, number][][]; ratio: number }>({ kind: 'signature' })
-  if (r) set({ placing: { type: 'signature', ...r }, tool: 'select', editing: null })
+  if (r) set({ placing: { type: 'signature', ...r }, tool: 'select', editing: null, textEdit: null })
 }
 
 // ---------------------------------------------------------------- search
@@ -419,12 +421,16 @@ const textCache = new Map<string, Promise<TextItem[]>>()
 /** Text of a source page, in the same order as the text layer's elements. */
 export function pageText(p: Page): Promise<TextItem[]> {
   if (!p.src) return Promise.resolve([])
+  const read = async () => {
+    const { pdf, index } = await pageView(p)
+    return ((await (await pdf.getPage(index + 1)).getTextContent()).items as TextItem[]).filter((i) => i.str !== undefined)
+  }
+  if (p.edits) return read()
   const key = `${p.src}/${p.index}`
   let t = textCache.get(key)
   if (!t) {
     if (textCache.size > 5000) textCache.clear()
-    const pdf = sources.get(p.src)!.pdf
-    t = pdf.getPage(p.index + 1).then(async (page) => ((await page.getTextContent()).items as TextItem[]).filter((i) => i.str !== undefined))
+    t = read()
     textCache.set(key, t)
   }
   return t

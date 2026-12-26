@@ -3,6 +3,8 @@ import { embedFont, glyphHex, type Subsetter } from './fontEmbed'
 import { apply, arrowHead, type Box, frameToPdf, lineEnds, type Matrix, transformBox } from './geometry'
 import { clonePage, collectGarbage, detachPage, dropPages, graftPages, setPages, visibleBox } from './pageTree'
 import { cleanText, layoutText } from './textLayout'
+import type { TextEdit } from './textEdit'
+import { applyTextEdits } from './textWrite'
 import type { Ttf } from './ttf'
 import { type Asset, type FontFamily, isContent, type MarkupObj, type Obj, type Page, totalRot, zOrder } from './types'
 
@@ -10,6 +12,7 @@ export interface FontSet {
   /** Fonts to try for each character, in order. */
   chain(family: FontFamily, bold: boolean): Ttf[]
   subset: Subsetter
+  installed?(name: string): Ttf | null
 }
 
 export interface BuildInput {
@@ -17,7 +20,7 @@ export interface BuildInput {
   /** Unencrypted source files by id. */
   source: (id: string) => Uint8Array | Promise<Uint8Array>
   asset: (id: string) => Asset
-  /** Only needed when there are text objects. */
+  /** Only needed when there are text objects or edited text. */
   fonts: () => Promise<FontSet>
   /**
    * 'document' keeps the first source's bookmarks, forms and attachments.
@@ -87,6 +90,7 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
   for (const [i, page] of pages.entries()) {
     const leaf = ctx.lookup(refs[i], PDFDict) as PDFPageLeaf
     leaf.set(N('Rotate'), PDFNumber.of(totalRot(page)))
+    if (page.edits?.length) overlay.editText(leaf, page.edits)
     if (page.objects.length) await overlay.draw(leaf, refs[i], page.objects)
   }
   overlay.finish()
@@ -100,7 +104,7 @@ class Overlay {
   private constructor(private doc: PDFDocument, private ctx: PDFContext, private input: BuildInput, private fonts: FontSet | null) {}
 
   static async create(doc: PDFDocument, input: BuildInput) {
-    const needsFonts = input.pages.some((p) => p.objects.some((o) => o.type === 'text'))
+    const needsFonts = input.pages.some((p) => p.edits?.length || p.objects.some((o) => o.type === 'text'))
     return new Overlay(doc, doc.context, input, needsFonts ? await input.fonts() : null)
   }
 
@@ -124,6 +128,11 @@ class Overlay {
       for (const o of annots) list.push(this.annotation(o, ref, frameToPdf(o.frame, crop)))
       leaf.set(N('Annots'), list)
     }
+  }
+
+  /** Before anything is added, so that the lines are found where they were in the source. */
+  editText(leaf: PDFPageLeaf, edits: TextEdit[]) {
+    applyTextEdits(this.ctx, leaf, edits, this.fonts!, (font, glyphs, text) => this.useFont(font, glyphs, text))
   }
 
   private form(box: Box, body: string, resources: Record<string, unknown>) {

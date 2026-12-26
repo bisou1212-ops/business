@@ -7,6 +7,26 @@ import { createSubsetter } from '../core/fontEmbed'
 import { Ttf } from '../core/ttf'
 import type { FontSet } from '../core/writer'
 import { fetchBytes } from './pdfjs'
+import { findInstalledFont } from './platform'
+
+/** Fonts of the edited documents, looked up on this computer. null = not installed or not usable. */
+const installed = new Map<string, Ttf | null>()
+/** Looks a font up once; true when it can now be used. */
+export async function findInstalled(name: string) {
+  if (!installed.has(name)) {
+    let font: Ttf | null = null
+    try {
+      const f = await findInstalledFont(name)
+      if (f) font = new Ttf(f.bytes, name.replace(/[^\w-]/g, '') || 'Font', f.index)
+      if (font && !font.embeddable) font = null
+    } catch (e) {
+      console.warn(e)
+      return false // may be allowed later
+    }
+    installed.set(name, font)
+  }
+  return !!installed.get(name)
+}
 
 let loading: Promise<FontSet> | null = null
 let loaded: FontSet | null = null
@@ -30,6 +50,7 @@ export const loadFonts = () =>
     return (loaded = {
       chain: (family, bold) => (family === 'serif' ? (bold ? [mb, sb] : [mr, sr]) : bold ? [sb] : [sr]),
       subset,
+      installed: (name) => installed.get(name) ?? null,
     })
   })().catch((e) => {
     loading = null

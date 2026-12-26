@@ -8,7 +8,8 @@
 | Annotation | 형광펜, 밑줄, 취소선, 메모, 도형 | MVP |
 | Object Insert | 새 텍스트, 이미지, 서명 삽입 | MVP |
 | Save | 다른 이름 저장, 저장 전 검증 | MVP |
-| Content Edit | 기존 텍스트/이미지 수정 | 후속 |
+| Content Edit | 기존 텍스트 수정(한 줄 단위) | 0.3.0 |
+| Content Edit | 기존 이미지 수정, 문단 재배치 | 후속 |
 | OCR | 한국어·영어 OCR, 검색 가능 PDF | 후속 |
 | Convert | 이미지·Office 형식 변환 | 후속 |
 | Security | 암호, 권한, 영구 삭제 | 후속 |

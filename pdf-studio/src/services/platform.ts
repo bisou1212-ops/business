@@ -27,6 +27,29 @@ export async function readPath(path: string): Promise<Picked> {
   return { name: baseName(path), path, bytes: new Uint8Array(await invoke<ArrayBuffer>('read_file', { path })) }
 }
 
+/** Compares font names the way src-tauri/src/fonts.rs does. */
+const fontKey = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace('psmt', '').replace('regular', '').replace(/(mt)+$/, '')
+
+interface LocalFont {
+  postscriptName: string
+  fullName: string
+  blob(): Promise<Blob>
+}
+type FontWindow = { queryLocalFonts?: () => Promise<LocalFont[]> }
+/** In a browser the user has to allow it, so it is only done on request. */
+export const canAskForFonts = !isDesktop && 'queryLocalFonts' in window
+
+/** The font of that name installed on this computer, if there is one. */
+export async function findInstalledFont(name: string): Promise<{ bytes: Uint8Array; index: number } | null> {
+  if (isDesktop) {
+    const all = new Uint8Array(await (await core()).invoke<ArrayBuffer>('find_font', { name }))
+    return all.length > 4 ? { bytes: all.slice(4), index: new DataView(all.buffer).getUint32(0, true) } : null
+  }
+  const list = await (window as FontWindow).queryLocalFonts?.()
+  const hit = list?.find((f) => [f.postscriptName, f.fullName].some((n) => fontKey(n) === fontKey(name)))
+  return hit ? { bytes: new Uint8Array(await (await hit.blob()).arrayBuffer()), index: 0 } : null
+}
+
 export const startupFiles = async () => (isDesktop ? (await core()).invoke<string[]>('startup_files') : [])
 
 export const fromFileList = (files: Iterable<File>): Promise<Picked[]> =>

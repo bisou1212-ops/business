@@ -10,6 +10,7 @@
 | pdf-lib | 1.17.1 | MIT |
 | qpdf (`@neslinesli93/qpdf-wasm`) | qpdf 12.2.0 / 0.3.1 | Apache-2.0 / ISC |
 | HarfBuzz (`harfbuzzjs`) | 1.6.4 | MIT |
+| fontdb (설치된 글꼴 찾기) | 0.23 | MIT |
 | zustand, fflate | 5.1.1, 0.8.4 | MIT |
 | lucide-react | 1.96.0 | ISC |
 | Noto Sans KR | 고정 굵기 2종으로 변환 | OFL-1.1 |

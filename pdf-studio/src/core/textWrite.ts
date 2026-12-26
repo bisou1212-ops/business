@@ -1,0 +1,244 @@
+import { type PDFContext, PDFDict, PDFName, type PDFObject, type PDFPageLeaf, type PDFRef } from 'pdf-lib'
+import { glyphHex } from './fontEmbed'
+import { apply, invert, type Matrix, mul } from './geometry'
+import type { Entry } from './lexer'
+import { escapeName, type Glyph, latin, readPageText, type Scope, type Show } from './pageText'
+import { PdfFont } from './pdfFont'
+import { type EditFonts, layoutEdit, type Placed, type TextEdit } from './textEdit'
+import type { Ttf } from './ttf'
+
+const N = (s: string) => PDFName.of(s)
+const f = (n: number) => String(+n.toFixed(5))
+const hexToRgb = (hex: string) => [1, 3, 5].map((i) => f(parseInt(hex.slice(i, i + 2), 16) / 255)).join(' ')
+const hexOf = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+
+/** Slant of made-up italics, and line width of made-up bold in em. */
+const SLANT = 0.21
+const BOLD = 0.03
+
+interface Touched {
+  resources: PDFDict | null
+  /** Replacement text by operator index. */
+  splices: Map<number, string>
+  removed: Map<Show, Set<Glyph>>
+  added: Map<Show, string[]>
+}
+
+/**
+ * Rewrites the edited lines inside the page's own content. The old characters are taken out of the
+ * file, new ones are written at the same point of the stream, and every other byte stays as it was.
+ */
+export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEdit[], fonts: EditFonts, useFont: (font: Ttf, glyphs: number[], text: string) => PDFRef) {
+  const text = readPageText(ctx, leaf)
+  const base: Matrix = [1, 0, 0, -1, -text.crop.x, text.crop.y + text.crop.h]
+  const touched = new Map<Scope, Touched>()
+  const touch = (s: Scope) => {
+    let t = touched.get(s)
+    if (!t) touched.set(s, (t = { resources: null, splices: new Map(), removed: new Map(), added: new Map() }))
+    return t
+  }
+  /** A private copy of the stream's resources, to add to without affecting other pages. */
+  const resources = (s: Scope, kind: string) => {
+    const t = touch(s)
+    t.resources ??= s.resources ? s.resources.clone(ctx) : ctx.obj({})
+    const old = t.resources.lookup(N(kind))
+    const key = `${kind}!`
+    const own = owned.get(t.resources) ?? new Map<string, PDFDict>()
+    owned.set(t.resources, own)
+    let d = own.get(key)
+    if (!d) {
+      d = old instanceof PDFDict ? old.clone(ctx) : (ctx.obj({}) as PDFDict)
+      own.set(key, d)
+      t.resources.set(N(kind), d)
+    }
+    return d
+  }
+  const owned = new Map<PDFDict, Map<string, PDFDict>>()
+  const addResource = (s: Scope, kind: string, value: PDFObject) => {
+    const d = resources(s, kind)
+    for (const [k, v] of d.entries()) if (v === value) return k.decodeText()
+    let i = 0
+    while (d.has(N(`PSe${i}`))) i++
+    d.set(N(`PSe${i}`), value)
+    return `PSe${i}`
+  }
+
+  for (const edit of edits) {
+    const line = text.lines.find((l) => l.id === edit.line)
+    if (!line?.editable) throw new Error(`Text line ${edit.line} not found`)
+    for (const g of [...line.chars.flatMap((c) => c.glyph ?? []), ...line.extra]) {
+      const { removed } = touch(g.show.scope)
+      if (!removed.has(g.show)) removed.set(g.show, new Set())
+      removed.get(g.show)!.add(g)
+    }
+    const { placed } = layoutEdit(text, line, edit, fonts)
+    const lastShow = new Map<number, Show>()
+    for (const run of runs(placed)) {
+      const style = edit.styles[run[0].style]
+      const from = line.styles[style.from]
+      // Where its own characters stood, so that the reading order of the file stays the same.
+      const kept = run.flatMap((p) => line.chars[edit.chars[p.i].g ?? -1] ?? []).find((c) => c.glyph && c.style === style.from)
+      const show = kept?.glyph?.show ?? lastShow.get(style.from) ?? from.show
+      lastShow.set(style.from, show)
+      const { state, tm, scope } = show
+      const name = run[0].font instanceof PdfFont
+        ? run[0].font === from.font && state.fontName ? state.fontName : addResource(scope, 'Font', run[0].font.raw)
+        : addResource(scope, 'Font', useFont(run[0].font as Ttf, run.map((p) => p.gid), run.map((p) => p.ch).join('')))
+      const size = (state.size * style.size) / from.size
+      const lift = from.rise
+      const at: [number, number] = [line.x + line.dir[0] * run[0].x + line.up[0] * lift, line.y + line.dir[1] * run[0].x + line.up[1] * lift]
+      const [e, g] = apply(invert(mul(base, state.ctm)), at)
+      let m: Matrix = [tm[0], tm[1], tm[2], tm[3], 0, 0]
+      if (style.italic) m = mul(m, [1, 0, SLANT / (state.th || 1), 1, 0, 0])
+      const out = [`/${escapeName(name)} ${f(size)} Tf 0 Tc 0 Tw 0 Ts`, `${[...m.slice(0, 4), e, g].map(f).join(' ')} Tm`]
+      if (style.color) out.push(`${hexToRgb(style.color)} rg`)
+      if (style.bold) {
+        const { space, paint, op } = state.fill
+        const stroke = style.color ? `${hexToRgb(style.color)} RG` : `${space ? `${space} CS ` : ''}${op ? `${paint} ${op.toUpperCase()}` : ''}`
+        const scale = Math.sqrt(Math.abs(state.ctm[0] * state.ctm[3] - state.ctm[1] * state.ctm[2])) || 1
+        out.push(`${stroke} ${f((style.size * BOLD) / scale)} w 1 j [] 0 d 2 Tr`)
+      }
+      // Advances are given in thousandths of the font size, before horizontal scaling.
+      const em = style.size * from.hscale
+      const parts = run.map((p, i) => {
+        const shown = p.code ? hexOf(p.code.bytes) : glyphHex([p.gid]).slice(1, -1)
+        const own = p.code ? p.code.w : (p.font as Ttf).advance(p.gid) / 1000
+        const wanted = run[i + 1] ? (run[i + 1].x - p.x) / em : own
+        return [shown, Math.round((own - wanted) * 1e5) / 100] as const
+      })
+      let body = '<'
+      for (const [shown, k] of parts) body += Math.abs(k) < 0.02 ? shown : `${shown}> ${k} <`
+      out.push(`[${body}>] TJ`)
+      const { added } = touch(scope)
+      if (!added.has(show)) added.set(show, [])
+      if (from.shift) {
+        const [e2, g2] = apply(invert(mul(base, state.ctm)), [at[0] + from.shift[0], at[1] + from.shift[1]])
+        out.push(`${[...m.slice(0, 4), e2, g2].map(f).join(' ')} Tm`, out[out.length - 1])
+      }
+      added.get(show)!.push(out.join(' '))
+    }
+  }
+
+  for (const [scope, t] of touched) {
+    for (const show of new Set([...t.removed.keys(), ...t.added.keys()])) {
+      t.splices.set(show.index, rewrite(show, t.removed.get(show) ?? new Set(), t.added.get(show) ?? []))
+      for (const i of show.marked) hideOldText(scope, i, t)
+    }
+  }
+  // Forms from the inside out: each changed one is written as a copy used by this page alone.
+  const depth = (s: Scope): number => (s.parent ? 1 + depth(s.parent) : 0)
+  const queue = [...touched.keys()]
+  while (queue.length) {
+    queue.sort((a, b) => depth(a) - depth(b))
+    const scope = queue.pop()!
+    const t = touched.get(scope)!
+    const stream = ctx.flateStream(splice(scope, t.splices))
+    if (!scope.parent) {
+      leaf.set(N('Contents'), ctx.register(stream))
+      if (t.resources) leaf.set(N('Resources'), t.resources)
+      continue
+    }
+    for (const [k, v] of scope.form!.dict.entries()) if (!['Filter', 'DecodeParms', 'Length'].includes(k.decodeText())) stream.dict.set(k, v)
+    if (t.resources) stream.dict.set(N('Resources'), t.resources)
+    if (!touched.has(scope.parent)) queue.push(scope.parent)
+    const parent = touch(scope.parent)
+    parent.splices.set(scope.at, `/${addResource(scope.parent, 'XObject', ctx.register(stream))} Do`)
+  }
+}
+
+/** Neighbouring characters that can be written with one operator. */
+function runs(placed: Placed[]) {
+  const out: Placed[][] = []
+  let open = false
+  for (const p of placed) {
+    if (!p.font) {
+      open = false
+      continue
+    }
+    const last = out[out.length - 1]
+    if (open && last[0].style === p.style && last[0].font === p.font) last.push(p)
+    else out.push([p])
+    open = true
+  }
+  return out
+}
+
+/** The original operator without the removed characters, followed by the new text. */
+function rewrite(show: Show, removed: Set<Glyph>, added: string[]) {
+  const { state, scope, index } = show
+  const op = scope.ops[index]
+  const out: string[] = []
+  if (op.op === '"') out.push(`${f(state.tw)} Tw ${f(state.tc)} Tc`)
+  if (op.op === "'" || op.op === '"') out.push('T*')
+  const size = state.size || 1
+  const items: string[] = []
+  let kept = ''
+  let skip = 0
+  const flush = () => {
+    if (kept) items.push(`<${kept}>`)
+    kept = ''
+  }
+  for (const it of show.items) {
+    if (typeof it === 'number') {
+      flush()
+      skip += it
+    } else if (removed.has(it)) {
+      flush()
+      const { bytes, w } = it.code
+      skip -= (w + (state.tc + (bytes.length === 1 && bytes[0] === 32 ? state.tw : 0)) / size) * 1000
+    } else {
+      if (skip) items.push(f(skip))
+      skip = 0
+      kept += hexOf(it.code.bytes)
+    }
+  }
+  flush()
+  if (skip) items.push(f(skip))
+  out.push(`[${items.join(' ')}] TJ`)
+  if (added.length) {
+    // Text objects of their own, each with its own colour and so on; afterwards the text position is put back where it was.
+    out.push('ET', ...added.map((a) => `q BT ${a} ET Q`), 'BT', `${show.tlm.map((n) => String(+n.toFixed(7))).join(' ')} Tm`)
+    const back = (-show.end * 1000) / (size * (state.th || 1))
+    if (Math.abs(back) > 0.001) out.push(`[${f(back)}] TJ`)
+  }
+  return out.join('\n')
+}
+
+/** Marked content can carry the words a second time, for copying and screen readers. */
+function hideOldText(scope: Scope, index: number, t: Touched) {
+  const op = scope.ops[index]
+  const props = op.args[1]
+  if (!props || t.splices.has(index)) return
+  const tag = latin(scope.bytes.subarray(op.args[0].s, op.args[0].e))
+  if (props.t === 'dict') {
+    const hit = props.v.filter((x: Entry) => x.key === 'ActualText' || x.key === 'Alt' || x.key === 'E')
+    if (!hit.length) return
+    const rest = props.v.filter((x) => !hit.includes(x)).map((x) => latin(scope.bytes.subarray(x.s, x.e)))
+    t.splices.set(index, `${tag} <<${rest.join(' ')}>> BDC`)
+  } else if (props.t === 'name') {
+    const all = scope.resources?.lookup(N('Properties'))
+    const d = all instanceof PDFDict ? all.lookup(N(props.v)) : undefined
+    if (!(d instanceof PDFDict) || !d.has(N('ActualText'))) return
+    const id = d.lookup(N('MCID'))
+    t.splices.set(index, id ? `${tag} <</MCID ${id}>> BDC` : `${tag} BMC`)
+  }
+}
+
+function splice(scope: Scope, splices: Map<number, string>) {
+  const enc = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0))
+  const parts: Uint8Array[] = []
+  let at = 0
+  for (const [i, text] of [...splices].sort((a, b) => a[0] - b[0])) {
+    const op = scope.ops[i]
+    parts.push(scope.bytes.subarray(at, op.s), enc(` ${text} `))
+    at = op.e
+  }
+  parts.push(scope.bytes.subarray(at))
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+  let o = 0
+  for (const p of parts) {
+    out.set(p, o)
+    o += p.length
+  }
+  return out
+}

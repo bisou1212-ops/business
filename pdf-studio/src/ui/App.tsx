@@ -60,6 +60,7 @@ function onKey(e: KeyboardEvent) {
   }
   if (key === 'v') run(() => pickTool('select'))
   else if (key === 'h') run(() => pickTool('hand'))
+  else if (key === 'e' && !d.locked) run(() => pickTool('editText'))
   else if (key === 't' && !d.locked) run(() => pickTool('text'))
 }
 
@@ -154,7 +155,7 @@ function Tabs() {
               if (d.id === active) return
               const { open } = get().search
               act.closeSearch()
-              set((s) => ({ active: d.id, placing: null, editing: null, search: { ...s.search, open } }))
+              set((s) => ({ active: d.id, placing: null, editing: null, textEdit: null, search: { ...s.search, open } }))
             }}
           >
             {d.name}

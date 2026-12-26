@@ -30,18 +30,18 @@ const NO_LAYOUT_CLOSURE = 0x200
 const SETS_DROP_TABLE_TAG = 3
 const tag = (s: string) => [...s].reduce((n, c) => (n << 8) | c.charCodeAt(0), 0) >>> 0
 
-export type Subsetter = (font: Uint8Array, glyphs: Iterable<number>) => Uint8Array
+export type Subsetter = (font: Uint8Array, glyphs: Iterable<number>, index?: number) => Uint8Array
 
 /** Subsets with HarfBuzz. (pdf-lib's own subsetter silently drops Hangul outlines.) */
 export async function createSubsetter(wasm: BufferSource): Promise<Subsetter> {
   const { instance } = await WebAssembly.instantiate(wasm, {})
   const hb = instance.exports as unknown as Hb
   hb._initialize?.()
-  return (font, glyphs) => {
+  return (font, glyphs, index = 0) => {
     const data = hb.malloc(font.length)
     new Uint8Array(hb.memory.buffer).set(font, data)
     const blob = hb.hb_blob_create(data, font.length, 1, 0, 0)
-    const face = hb.hb_face_create(blob, 0)
+    const face = hb.hb_face_create(blob, index)
     hb.hb_blob_destroy(blob)
     const input = hb.hb_subset_input_create_or_fail()
     // Keeping glyph numbers lets the PDF use them directly as CIDs.
@@ -73,7 +73,7 @@ export const glyphHex = (glyphs: number[]) => `<${glyphs.map(hex4).join('')}>`
 /** Writes a Type0 font containing only `used` (glyph → character) and returns its reference. */
 export function embedFont(ctx: PDFContext, font: Ttf, used: Map<number, string>, subset: Subsetter): PDFRef {
   const gids = [...used.keys()].sort((a, b) => a - b)
-  const file = subset(font.bytes, gids)
+  const file = subset(font.bytes, gids, font.index)
   // Six-letter prefix marks a subset; derive it from the content so different subsets differ.
   let h = 7
   for (const g of gids) h = (h * 31 + g) >>> 0

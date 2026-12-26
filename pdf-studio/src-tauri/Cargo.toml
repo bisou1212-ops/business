@@ -1,6 +1,6 @@
 [package]
 name = "pdf-studio"
-version = "0.2.0"
+version = "0.3.0"
 description = "Offline-first PDF editor"
 edition = "2021"
 
@@ -11,6 +11,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tempfile = "3"
+fontdb = "0.23"
 
 [dev-dependencies]
 

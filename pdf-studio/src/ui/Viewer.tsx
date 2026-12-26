@@ -7,6 +7,7 @@ import { type Doc, get, patchDoc, selectObject, set, useStore } from '../state/s
 import { markSelection } from './markup'
 import { ObjectLayer } from './ObjectLayer'
 import { PageCanvas } from './PageCanvas'
+import { TextEditLayer } from './TextEditLayer'
 import { TextLayerView } from './TextLayerView'
 
 /** CSS pixels per point at 100 %. */
@@ -26,6 +27,8 @@ export function Viewer({ doc }: { doc: Doc }) {
   const zoom = useStore((s) => s.zoom)
   const tool = useStore((s) => s.tool)
   const jump = useStore((s) => s.jump)
+  // Its properties window may reach over the next page.
+  const textPage = useStore((s) => s.textEdit?.page)
   /** Set by jumps so that a page too short to reach the top still counts as current. */
   const pinned = useRef<{ top: number } | null>(null)
   const pointer = useRef<{ x: number; y: number } | null>(null)
@@ -162,7 +165,7 @@ export function Viewer({ doc }: { doc: Doc }) {
             const i = first + k
             const [w, h] = sizes[i]
             return (
-              <div key={p.id} className="absolute" style={{ left: (layout.width - w * px) / 2, top: layout.tops[i], width: w * px, height: h * px }}>
+              <div key={p.id} className="absolute" style={{ left: (layout.width - w * px) / 2, top: layout.tops[i], width: w * px, height: h * px, zIndex: p.id === textPage ? 1 : undefined }}>
                 <PageView page={p} px={px} index={i} selectable={(tool === 'select' || !!markup) && doc.canCopy} />
               </div>
             )
@@ -187,12 +190,14 @@ function pageAt(tops: number[], y: number) {
 const PageView = memo(function PageView({ page, px, index, selectable }: { page: Page; px: number; index: number; selectable: boolean }) {
   const t = useT()
   const [failed, setFailed] = useState(false)
+  const editingText = useStore((s) => s.tool === 'editText')
   return (
     <section data-page={page.id} aria-label={`${t('page')} ${index + 1}`} className="relative isolate size-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.28)]">
       <PageCanvas page={page} pxPerPt={px} onError={setFailed} />
       {failed && <p className="absolute inset-0 grid place-items-center text-[#b42318]">{t('renderFailed')}</p>}
       {page.src && <TextLayerView page={page} pxPerPt={px} selectable={selectable} />}
       <ObjectLayer page={page} px={px} />
+      {editingText && page.src && <TextEditLayer page={page} px={px} />}
     </section>
   )
 })

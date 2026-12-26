@@ -37,7 +37,7 @@ export interface Doc {
   object: { page: string; id: string } | null
 }
 
-export type Tool = 'select' | 'hand' | Exclude<ObjType, 'image' | 'signature'>
+export type Tool = 'select' | 'hand' | 'editText' | Exclude<ObjType, 'image' | 'signature'>
 export type Placing = { type: 'image'; asset: string } | { type: 'signature'; paths: [number, number][][]; ratio: number }
 export type Lang = 'ko' | 'en'
 export type Theme = 'light' | 'dark'
@@ -69,6 +69,10 @@ interface State {
   placing: Placing | null
   /** Text or note whose content is being typed. */
   editing: string | null
+  /** Line of the original text being edited. */
+  textEdit: { page: string; line: string } | null
+  /** Goes up when a newly found font may change how edited text looks. */
+  fontRev: number
   style: Style
   zoom: { mode: 'width' | 'page' | 'custom'; scale: number }
   theme: Theme
@@ -99,6 +103,8 @@ export const useStore = create<State>(() => ({
   tool: 'select',
   placing: null,
   editing: null,
+  textEdit: null,
+  fontRev: 0,
   style: { highlight: '#ffd400', line: '#d92d20', stroke: 2, fill: null, text: '#111827', font: 'sans', size: 14, bold: false },
   zoom: { mode: 'width', scale: 1 },
   theme: stored('theme', ['light', 'dark'], matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
@@ -217,6 +223,6 @@ export function selectObject(object: Doc['object']) {
 }
 export const goTo = (index: number) => set((s) => ({ jump: { index, seq: s.jump.seq + 1 } }))
 export const pickTool = (tool: Tool) => {
-  set({ tool, placing: null, editing: null })
+  set({ tool, placing: null, editing: null, textEdit: null })
   selectObject(null)
 }

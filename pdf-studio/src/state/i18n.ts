@@ -10,6 +10,12 @@ const M = {
   paper: ['용지', 'Paper'], paperOriginal: ['원본 페이지 크기', 'Same as page'], printHint: ['용지보다 큰 페이지만 줄여서 인쇄합니다. 프린터, 매수, 양면은 다음 창에서 고릅니다.', 'Only pages larger than the paper are shrunk. Choose printer, copies and duplex in the next window.'],
   printCount: ['{0}쪽을 인쇄합니다.', '{0} pages will be printed.'], continueNext: ['계속', 'Continue'], preparingPrint: ['인쇄 준비 중', 'Preparing to print'], printFailed: ['인쇄를 준비하지 못했습니다. ({0})', 'Could not prepare printing. ({0})'],
   undo: ['실행 취소', 'Undo'], redo: ['다시 실행', 'Redo'], select: ['선택', 'Select'], hand: ['손', 'Hand'], search: ['검색', 'Search'],
+  editText: ['텍스트 편집', 'Edit text'], hintEditText: ['고칠 글자를 클릭하세요. 글꼴, 크기, 색은 그대로 이어집니다.', 'Click the text to change. Its font, size and colour carry on.'],
+  docFonts: ['문서의 글꼴', 'Fonts in the document'], appFonts: ['기본 글꼴', 'Built-in fonts'], sansBold: ['고딕 굵게', 'Sans bold'], serifBold: ['명조 굵게', 'Serif bold'], italic: ['기울임', 'Italic'], tracking: ['자간 (%)', 'Letter spacing (%)'],
+  anchorLeft: ['왼쪽 끝 고정', 'Keep left edge'], anchorCenter: ['가운데 고정', 'Keep centre'], anchorRight: ['오른쪽 끝 고정', 'Keep right edge'], textProps: ['글자 속성', 'Text properties'],
+  resetLine: ['원래대로', 'Restore original'], deleteLine: ['줄 삭제', 'Delete line'], done: ['완료', 'Done'], wholeLine: ['줄 전체에 적용', 'Applies to the line'], onSelection: ['선택한 글자에 적용', 'Applies to the selection'], alreadyBold: ['원래 굵은 글꼴입니다', 'The font itself is bold'], alreadyItalic: ['원래 기울어진 글꼴입니다', 'The font itself is italic'],
+  substituted: ['원래 글꼴에 없어 비슷한 글꼴로 넣은 글자: {0}', 'Not in the original font, set in a similar one: {0}'], findFont: ['이 컴퓨터에서 원래 글꼴 찾기', 'Look for the font on this computer'], fontNotFound: ['이 컴퓨터에 {0} 글꼴이 없습니다.', '{0} is not installed on this computer.'],
+  textNotEditable: ['이 글자는 글꼴 정보가 부족해 편집할 수 없습니다.', 'This text cannot be edited: the file lacks the font details.'], noTextHere: ['이 페이지에는 편집할 글자가 없습니다. 스캔한 이미지일 수 있습니다.', 'There is no text to edit on this page. It may be a scanned image.'], originalText: ['편집할 줄', 'Line to edit'],
   text: ['텍스트', 'Text'], image: ['이미지', 'Image'], signature: ['서명', 'Signature'],
   highlight: ['형광펜', 'Highlight'], underline: ['밑줄', 'Underline'], strikeout: ['취소선', 'Strikeout'], note: ['메모', 'Note'],
   rect: ['사각형', 'Rectangle'], ellipse: ['타원', 'Ellipse'], line: ['선', 'Line'], arrow: ['화살표', 'Arrow'], ink: ['펜', 'Pen'],
@@ -55,7 +61,7 @@ const M = {
   searchPlaceholder: ['문서에서 찾기', 'Find in document'], noResults: ['결과 없음', 'No results'], next: ['다음', 'Next'], prev: ['이전', 'Previous'], searching: ['검색 중', 'Searching'],
   selected: ['{0}개 선택', '{0} selected'], renderFailed: ['이 페이지를 표시할 수 없습니다.', 'This page cannot be displayed.'],
   aboutBody: ['오프라인 PDF 편집기. 파일을 외부로 보내지 않습니다.', 'Offline PDF editor. Files never leave this computer.'], shortcuts: ['단축키', 'Shortcuts'], notePlaceholder: ['메모 내용', 'Note text'], edited: ['수정됨', 'Edited'],
-  keysList: ['Ctrl+O 열기 / Ctrl+S 저장 / Ctrl+Shift+S 다른 이름으로 저장 / Ctrl+P 인쇄 / Ctrl+Z 실행 취소 / Ctrl+Y 다시 실행 / Ctrl+F 검색 / Ctrl+휠 확대·축소 / Ctrl+0 너비 맞춤 / Delete 삭제 / V 선택 / H 손 / T 텍스트 / Esc 취소', 'Ctrl+O open / Ctrl+S save / Ctrl+Shift+S save as / Ctrl+P print / Ctrl+Z undo / Ctrl+Y redo / Ctrl+F find / Ctrl+wheel zoom / Ctrl+0 fit width / Delete remove / V select / H hand / T text / Esc cancel'],
+  keysList: ['Ctrl+O 열기 / Ctrl+S 저장 / Ctrl+Shift+S 다른 이름으로 저장 / Ctrl+P 인쇄 / Ctrl+Z 실행 취소 / Ctrl+Y 다시 실행 / Ctrl+F 검색 / Ctrl+휠 확대·축소 / Ctrl+0 너비 맞춤 / Delete 삭제 / V 선택 / H 손 / E 텍스트 편집 / T 텍스트 / Esc 취소', 'Ctrl+O open / Ctrl+S save / Ctrl+Shift+S save as / Ctrl+P print / Ctrl+Z undo / Ctrl+Y redo / Ctrl+F find / Ctrl+wheel zoom / Ctrl+0 fit width / Delete remove / V select / H hand / E edit text / T text / Esc cancel'],
 } satisfies Record<string, [string, string]>
 
 export type Key = keyof typeof M

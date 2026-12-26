@@ -1,5 +1,5 @@
 import {
-  getDocument, GlobalWorkerOptions, PasswordException, PermissionFlag, TextLayer, type PDFDocumentProxy, type PDFPageProxy,
+  getDocument, GlobalWorkerOptions, PasswordException, PDFWorker, PermissionFlag, TextLayer, type PDFDocumentProxy, type PDFPageProxy,
 } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { rotatedSize } from '../core/geometry'
@@ -40,11 +40,19 @@ const setup = () =>
       : workerUrl
   })())
 
-export async function openPdf(bytes: Uint8Array, password?: string): Promise<PDFDocumentProxy> {
+let shared: PDFWorker | null = null
+/** For many small documents in a row: starting a worker for each would take longer than showing it. */
+export async function openPreview(bytes: Uint8Array) {
+  await setup()
+  return openPdf(bytes, undefined, (shared ??= new PDFWorker()))
+}
+
+export async function openPdf(bytes: Uint8Array, password?: string, worker?: PDFWorker): Promise<PDFDocumentProxy> {
   await setup()
   return getDocument({
     data: bytes.slice(), // PDF.js takes ownership of what it is given
     password,
+    worker,
     BinaryDataFactory: BundledData,
     cMapUrl: 'bundled/',
     standardFontDataUrl: 'bundled/',
