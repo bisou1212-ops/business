@@ -70,7 +70,8 @@ interface State {
   /** Text or note whose content is being typed. */
   editing: string | null
   /** Line of the original text being edited. */
-  textEdit: { page: string; line: string } | null
+  /** `lines` when a whole paragraph is open rather than one line. */
+  textEdit: { page: string; line: string; lines?: string[] } | null
   /** Goes up when a newly found font may change how edited text looks. */
   fontRev: number
   style: Style

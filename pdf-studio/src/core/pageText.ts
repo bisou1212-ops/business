@@ -2,6 +2,7 @@ import { type PDFContext, PDFArray, PDFDict, PDFName, PDFNumber, type PDFObject,
 import { apply, applyVec, type Box, invert, type Matrix, mul } from './geometry'
 import { type Op, parseOps, type Tok } from './lexer'
 import { visibleBox } from './pageTree'
+import type { Align } from './textEdit'
 import { type Code, PdfFont, streamBytes } from './pdfFont'
 
 const N = (s: string) => PDFName.of(s)
@@ -62,6 +63,8 @@ export interface Glyph {
 }
 
 export interface LineStyle {
+  /** Equal for characters that look the same. */
+  key: string
   show: Show
   font: PdfFont
   /** Height of the em on the page, and how wide an em is relative to that. */
@@ -99,7 +102,7 @@ export interface TextLine {
   /** Second copies, removed together with the line. */
   extra: Glyph[]
   editable: boolean
-  anchor: 'left' | 'center' | 'right'
+  anchor: Align
 }
 export interface PageText {
   lines: TextLine[]
@@ -412,7 +415,7 @@ function makeLine(parts: Seg[], metrics: Map<Show, Metric>, twins: Map<Glyph, Gl
     let i = keys.get(k)
     if (i === undefined) {
       keys.set(k, (i = styles.length))
-      styles.push({ show: g.show, font: state.font!, size: m.size, hscale: m.hscale, color: state.color, tracking: 0, rise, shift: twin ? [twin.x - g.x, twin.y - g.y] : null })
+      styles.push({ key: k, show: g.show, font: state.font!, size: m.size, hscale: m.hscale, color: state.color, tracking: 0, rise, shift: twin ? [twin.x - g.x, twin.y - g.y] : null })
     }
     return i
   }

@@ -174,6 +174,22 @@ describe('editing the original text', () => {
     expect(shape(1)).toBeNull()
   })
 
+  it('does not borrow letters from another weight of the same name', async () => {
+    const a = await buildPdf({
+      pages: [page(null, 0, { width: 400, height: 300, objects: [textObj('사업 계획', { bold: true }), textObj('추가 조건', { y: 200 })] })],
+      source: () => { throw new Error() }, asset: () => { throw new Error() },
+      fonts: async () => ({ ...(await fonts()), chain: (_, bold) => [bold ? font('NotoSansKR-Bold') : sans] }),
+    })
+    const t = await lines(a)
+    const [head, body] = [line(t, '사업'), line(t, '추가')]
+    const names = t.fonts.map((f) => f.name)
+    t.fonts.forEach((f) => Object.assign(f, { name: 'NotoSansKR-Thin', bold: false }))
+    const { placed, substituted } = layoutEdit(t, head, retype(startEdit(head), '사업 추가'), await fonts())
+    expect(new Set(names).size).toBe(2)
+    expect(placed.some((x) => x.font === body.styles[0].font)).toBe(false)
+    expect(substituted).toEqual(['추', '가'])
+  })
+
   it('removes the hidden second copy of the words', async () => {
     const a = await raw('/Span <</MCID 0 /ActualText (Secret name)>> BDC BT /F1 12 Tf 20 200 Td (Secret name) Tj ET EMC BT /F1 12 Tf 20 100 Td (Other) Tj ET')
     const out = await save(a, [retype(startEdit(line(await lines(a), 'Secret')), 'Public')])

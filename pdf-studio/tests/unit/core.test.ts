@@ -26,7 +26,7 @@ describe('geometry', () => {
 describe('text layout', () => {
   const lines = (s: string, w: number) => layoutText(s, 10, w, 'left', [sans]).runs.map((r) => r.text)
   it('breaks English between words and Korean between syllables, never before punctuation', () => {
-    expect(lines('hello wonderful world', 60)).toEqual(['hello', 'wonderful', 'world'])
+    expect(lines('hello wonderful world', 60)).toEqual(['hello ', 'wonderful ', 'world'])
     expect(lines('가나다라마', 30)).toEqual(['가나다', '라마'])
     expect(lines('가나다.라마', 30).every((l) => !l.startsWith('.'))).toBe(true)
     expect(lines('abcdefghijklmnop', 30).join('')).toBe('abcdefghijklmnop')

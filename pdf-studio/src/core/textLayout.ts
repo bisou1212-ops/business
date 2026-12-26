@@ -59,7 +59,8 @@ export function layoutText(text: string, size: number, width: number, align: 'le
     let x = align === 'left' ? 0 : align === 'right' ? width - used : (width - used) / 2
     const baseline = i * lh + (lh - asc - desc) / 2 + asc
     let run: Run | null = null
-    for (const g of line.slice(0, end)) {
+    // One space stays at the end, so that the words can be told apart when the text is edited or copied later.
+    for (const g of line.slice(0, end && end + 1)) {
       if (!run || run.font !== g.font) runs.push((run = { font: g.font, text: '', glyphs: [], x, baseline }))
       run.text += g.ch
       run.glyphs.push(g.gid)

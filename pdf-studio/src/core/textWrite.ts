@@ -4,6 +4,7 @@ import { apply, invert, type Matrix, mul } from './geometry'
 import type { Entry } from './lexer'
 import { escapeName, type Glyph, latin, readPageText, type Scope, type Show } from './pageText'
 import { PdfFont } from './pdfFont'
+import { isParagraph, originalOf } from './paragraph'
 import { type EditFonts, layoutEdit, type Placed, type TextEdit } from './textEdit'
 import type { Ttf } from './ttf'
 
@@ -64,21 +65,26 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
   }
 
   for (const edit of edits) {
-    const line = text.lines.find((l) => l.id === edit.line)
+    const line = originalOf(text, edit.line, edit.flow?.lines)
     if (!line?.editable) throw new Error(`Text line ${edit.line} not found`)
-    for (const g of [...line.chars.flatMap((c) => c.glyph ?? []), ...line.extra]) {
+    const layout = layoutEdit(text, line, edit, fonts)
+    // Lines of a paragraph that stay the same are not touched at all.
+    const kept = layout.rows.flatMap((r) => (r.kept !== undefined && isParagraph(line) ? [line.rows[r.kept]] : []))
+    const old = line.chars.filter((_, i) => !kept.some((r) => i >= r.from && i < r.to))
+    const extra = isParagraph(line) ? line.flow.lines.filter((id) => !kept.some((r) => r.id === id)).flatMap((id) => text.lines.find((l) => l.id === id)!.extra) : line.extra
+    for (const g of [...old.flatMap((c) => c.glyph ?? []), ...extra]) {
       const { removed } = touch(g.show.scope)
       if (!removed.has(g.show)) removed.set(g.show, new Set())
       removed.get(g.show)!.add(g)
     }
-    const { placed } = layoutEdit(text, line, edit, fonts)
+    const placed = layout.placed.filter((p) => !layout.rows.some((r) => r.kept !== undefined && p.i >= r.from && p.i < r.to))
     const lastShow = new Map<number, Show>()
     for (const run of runs(placed)) {
       const style = edit.styles[run[0].style]
       const from = line.styles[style.from]
       // Where its own characters stood, so that the reading order of the file stays the same.
-      const kept = run.flatMap((p) => line.chars[edit.chars[p.i].g ?? -1] ?? []).find((c) => c.glyph && c.style === style.from)
-      const show = kept?.glyph?.show ?? lastShow.get(style.from) ?? from.show
+      const own = run.flatMap((p) => line.chars[edit.chars[p.i].g ?? -1] ?? []).find((c) => c.glyph && c.style === style.from)
+      const show = own?.glyph?.show ?? lastShow.get(style.from) ?? from.show
       lastShow.set(style.from, show)
       const { state, tm, scope } = show
       const name = run[0].font instanceof PdfFont
@@ -86,7 +92,7 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
         : addResource(scope, 'Font', useFont(run[0].font as Ttf, run.map((p) => p.gid), run.map((p) => p.ch).join('')))
       const size = (state.size * style.size) / from.size
       const lift = from.rise
-      const at: [number, number] = [line.x + line.dir[0] * run[0].x + line.up[0] * lift, line.y + line.dir[1] * run[0].x + line.up[1] * lift]
+      const at: [number, number] = [line.x + line.dir[0] * run[0].x + line.up[0] * (lift - run[0].y), line.y + line.dir[1] * run[0].x + line.up[1] * (lift - run[0].y)]
       const [e, g] = apply(invert(mul(base, state.ctm)), at)
       let m: Matrix = [tm[0], tm[1], tm[2], tm[3], 0, 0]
       if (style.italic) m = mul(m, [1, 0, SLANT / (state.th || 1), 1, 0, 0])
@@ -156,7 +162,7 @@ function runs(placed: Placed[]) {
       continue
     }
     const last = out[out.length - 1]
-    if (open && last[0].style === p.style && last[0].font === p.font) last.push(p)
+    if (open && last[0].style === p.style && last[0].font === p.font && last[0].y === p.y) last.push(p)
     else out.push([p])
     open = true
   }

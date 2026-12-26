@@ -338,6 +338,111 @@ test('마우스로 글자를 선택하고 화면이 입력을 따라간다', asy
   expect((await texts((await save(page)).bytes))[0]).toBe('납기 8주')
 })
 
+const CONTRACT = '본 계약은 공급자와 구매자 사이에 체결되며 납기는 발주일로부터 여덟 주 이내로 한다 다만 상황에 따라 협의하여 조정할 수 있다'
+const contract = async () =>
+  buildPdf({
+    pages: [docPage(null, 0, { objects: [textObj('계약 안내', { size: 20, y: 40 }), textObj(CONTRACT, { w: 260, h: 80, y: 100 }), textObj('끝', { y: 170 })] })],
+    source: () => { throw new Error() }, asset: () => { throw new Error() }, fonts,
+  })
+const rowsOn = async (bytes: Uint8Array) => {
+  const doc = await PDFDocument.load(bytes)
+  return readPageText(doc.context, doc.getPages()[0].node).lines.map((l) => l.chars.map((c) => c.ch).join(''))
+}
+
+test('문단을 고치면 줄이 다시 나뉘고 저장된다', async ({ page }) => {
+  const bytes = await contract()
+  const before = await rowsOn(bytes)
+  await open(page, { name: '계약.pdf', bytes })
+  await page.keyboard.press('e')
+  const para = textLine(page, '본 계약은')
+  await expect(para).toHaveAttribute('data-rows', String(before.length - 2))
+  await para.click()
+  const popup = page.getByRole('toolbar', { name: '글자 속성' })
+  const field = page.getByLabel('편집할 줄')
+  const caret = () => field.evaluate((e: HTMLTextAreaElement) => e.selectionEnd)
+  // The keys follow the lines on the page.
+  await page.keyboard.press('Control+Home')
+  await page.keyboard.press('End')
+  const first = before[1].length
+  expect(await caret()).toBe(before[1].trimEnd().length)
+  await page.keyboard.press('ArrowDown')
+  expect(await caret()).toBeGreaterThan(first + 5)
+  await page.keyboard.press('Home')
+  expect(await caret()).toBe(first)
+  await page.keyboard.press('ArrowUp')
+  expect(await caret()).toBe(0)
+  await page.keyboard.press('Shift+ArrowDown')
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(page.getByTestId('text-selection')).toHaveCount(2)
+  await page.keyboard.press('Control+Home')
+  await page.keyboard.type('다음 내용에 따라 ')
+  await expect(popup.getByText('문단 전체에 적용')).toBeVisible()
+  await expect(popup.getByRole('button', { name: '문단', exact: true })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  const saved = await rowsOn((await save(page)).bytes)
+  expect(saved.filter((l) => l !== '계약 안내' && l !== '끝').join('')).toBe(`다음 내용에 따라 ${CONTRACT}`)
+  expect(saved.find((l) => l.startsWith('다음'))).toContain('본 계약은')
+})
+
+test('문단의 폭, 정렬, 줄 간격을 바꾸고 겹치면 알린다', async ({ page }) => {
+  await open(page, { name: '계약.pdf', bytes: await contract() })
+  await page.keyboard.press('e')
+  await textLine(page, '본 계약은').click()
+  const popup = page.getByRole('toolbar', { name: '글자 속성' })
+  await expect(popup.getByRole('alert')).toHaveCount(0)
+  const grip = page.getByTestId('text-width').locator('rect').last()
+  const b = (await grip.boundingBox())!
+  const box = page.getByTestId('text-line')
+  const tall = (await box.boundingBox())!.height
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b.x - 120, b.y + b.height / 2, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(async () => (await box.boundingBox())!.height).toBeGreaterThan(tall * 1.4)
+  await expect(popup.getByRole('alert')).toContainText('겹치거나')
+  await page.keyboard.press('Control+z')
+  await expect.poll(async () => (await box.boundingBox())!.height).toBeCloseTo(tall, 0)
+  await popup.getByRole('button', { name: '오른쪽 정렬' }).click()
+  await expect(popup.getByRole('button', { name: '오른쪽 정렬' })).toHaveAttribute('aria-pressed', 'true')
+  await popup.getByLabel('줄 간격(%)').fill('110')
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => (await box.boundingBox())!.height).toBeLessThan(tall)
+  // Everything in the popup stays inside it.
+  const outer = (await popup.boundingBox())!
+  for (const el of await popup.locator('button, input, select').all()) {
+    const r = (await el.boundingBox())!
+    expect(r.x + r.width).toBeLessThanOrEqual(outer.x + outer.width)
+  }
+})
+
+test('문단을 한 줄씩 고치다가 다시 문단으로 묶고, 긴 제목을 줄바꿈한다', async ({ page }) => {
+  await open(page, { name: '계약.pdf', bytes: await contract() })
+  await page.keyboard.press('e')
+  const popup = page.getByRole('toolbar', { name: '글자 속성' })
+  const wrap = popup.getByRole('button', { name: '문단', exact: true })
+  const field = page.getByLabel('편집할 줄')
+  await textLine(page, '본 계약은').click()
+  await page.keyboard.press('Control+Home')
+  await wrap.click()
+  await expect(popup.getByText('줄 전체에 적용')).toBeVisible()
+  await page.keyboard.press('Home')
+  await page.keyboard.type('제1조 ')
+  await expect(field).toHaveValue(/^제1조 본 계약은/)
+  await wrap.click()
+  await expect(field).toHaveValue(`제1조 ${CONTRACT}`)
+  await page.keyboard.press('Escape')
+  await textLine(page, '계약 안내').click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' 다만 상황에 따라 협의하여 조정할 수 있다 납기는 발주일로부터 여덟 주 이내로 한다')
+  const box = page.getByTestId('text-line')
+  const flat = (await box.boundingBox())!.height
+  await wrap.click()
+  await expect.poll(async () => (await box.boundingBox())!.height).toBeGreaterThan(flat * 1.6)
+  await page.keyboard.press('Escape')
+  const rows = await rowsOn((await save(page)).bytes)
+  expect(rows.join('')).toContain(`제1조 ${CONTRACT}`)
+})
+
 /** Average colour of the page in a coarse grid: enough to notice anything moved, missing or recoloured. */
 async function fingerprint(page: Page, box: Locator) {
   const png = (await box.screenshot({ scale: 'css' })).toString('base64')
