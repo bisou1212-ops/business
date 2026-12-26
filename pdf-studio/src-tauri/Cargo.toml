@@ -1,0 +1,21 @@
+[package]
+name = "pdf-studio"
+version = "0.1.0"
+description = "Offline-first PDF editor"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tempfile = "3"
+
+[dev-dependencies]
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 4
+opt-level = "s"

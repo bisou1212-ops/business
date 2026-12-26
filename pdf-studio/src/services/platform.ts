@@ -1,0 +1,128 @@
+import { zipSync } from 'fflate'
+
+/** A file the user picked. `path` is only known in the desktop app. */
+export interface Picked {
+  name: string
+  path: string | null
+  bytes: Uint8Array
+}
+/** Where a document is saved. */
+export type Target =
+  | { kind: 'path'; path: string; name: string }
+  | { kind: 'handle'; handle: FileSystemFileHandle; name: string }
+  | { kind: 'download'; name: string }
+
+export const isDesktop = '__TAURI_INTERNALS__' in window
+const core = () => import('@tauri-apps/api/core')
+const dialog = () => import('@tauri-apps/plugin-dialog')
+const baseName = (p: string) => p.split(/[\\/]/).pop()!
+
+const TYPES = {
+  pdf: { label: 'PDF', ext: ['pdf'], mime: 'application/pdf' },
+  image: { label: 'Image', ext: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'], mime: 'image/*' },
+}
+
+export async function readPath(path: string): Promise<Picked> {
+  const { invoke } = await core()
+  return { name: baseName(path), path, bytes: new Uint8Array(await invoke<ArrayBuffer>('read_file', { path })) }
+}
+
+export const startupFiles = async () => (isDesktop ? (await core()).invoke<string[]>('startup_files') : [])
+
+export const fromFileList = (files: Iterable<File>): Promise<Picked[]> =>
+  Promise.all([...files].map(async (f) => ({ name: f.name, path: null, bytes: new Uint8Array(await f.arrayBuffer()) })))
+
+export async function pickFiles(kinds: (keyof typeof TYPES)[], multiple: boolean): Promise<Picked[]> {
+  if (isDesktop) {
+    const extensions = kinds.flatMap((k) => TYPES[k].ext)
+    const picked = await (await dialog()).open({ multiple, filters: [{ name: kinds.map((k) => TYPES[k].label).join(', '), extensions }] })
+    const paths = picked === null ? [] : Array.isArray(picked) ? picked : [picked]
+    return Promise.all(paths.map(readPath))
+  }
+  return new Promise((resolve) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.multiple = multiple
+    input.accept = kinds.flatMap((k) => TYPES[k].ext.map((e) => `.${e}`)).join(',')
+    input.onchange = () => resolve(fromFileList(input.files ?? []))
+    input.oncancel = () => resolve([])
+    input.click()
+  })
+}
+
+/** Asks where to save. The system dialog itself confirms replacing an existing file. */
+export async function pickTarget(name: string, near?: string | null): Promise<Target | null> {
+  if (isDesktop) {
+    let path = await (await dialog()).save({ defaultPath: near ? near.slice(0, near.length - baseName(near).length) + name : name, filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+    if (!path) return null
+    if (!/\.pdf$/i.test(path)) path += '.pdf'
+    return { kind: 'path', path, name: baseName(path) }
+  }
+  const picker = (window as { showSaveFilePicker?: (o: object) => Promise<FileSystemFileHandle> }).showSaveFilePicker
+  if (picker) {
+    try {
+      const handle = await picker({ suggestedName: name, types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] })
+      return { kind: 'handle', handle, name: handle.name }
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return null
+      // Not available here (for example inside a frame): fall back to a download.
+    }
+  }
+  return { kind: 'download', name }
+}
+
+async function writePath(path: string, bytes: Uint8Array, overwrite: boolean) {
+  const { invoke } = await core()
+  await invoke('save_file', bytes, { headers: { path: encodeURIComponent(path), overwrite: overwrite ? '1' : '0' } })
+}
+
+export async function writeTarget(target: Target, bytes: Uint8Array) {
+  if (target.kind === 'path') return writePath(target.path, bytes, true)
+  if (target.kind === 'handle') {
+    // The browser writes to a temporary file and swaps it in on close().
+    const stream = await target.handle.createWritable()
+    await stream.write(bytes as Uint8Array<ArrayBuffer>)
+    return stream.close()
+  }
+  download(target.name, bytes, 'application/pdf')
+}
+
+function download(name: string, bytes: Uint8Array, type: string) {
+  const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type }))
+  const a = Object.assign(document.createElement('a'), { href: url, download: name })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+/** Desktop: a folder chosen by the user, never replacing files. Browser: one ZIP file. */
+export async function pickFolder(): Promise<string | null | 'zip'> {
+  return isDesktop ? (await dialog()).open({ directory: true }) : 'zip'
+}
+export async function writeMany(folder: string, zipName: string, files: { name: string; bytes: Uint8Array }[]) {
+  if (folder === 'zip') return download(zipName, zipSync(Object.fromEntries(files.map((f) => [f.name, f.bytes])), { level: 0 }), 'application/zip')
+  const { invoke } = await core()
+  const sep = folder.includes('\\') ? '\\' : '/'
+  for (const f of files) {
+    const stem = `${folder.replace(/[\\/]$/, '')}${sep}${f.name.replace(/\.pdf$/i, '')}`
+    let path = `${stem}.pdf`
+    for (let i = 2; await invoke<boolean>('path_exists', { path }); i++) path = `${stem} (${i}).pdf`
+    await writePath(path, f.bytes, false)
+  }
+}
+
+export async function setTitle(title: string) {
+  document.title = title
+  if (isDesktop) await (await import('@tauri-apps/api/window')).getCurrentWindow().setTitle(title)
+}
+
+/** Runs `allowed` when the window is about to close; the window stays open if it returns false. */
+export async function guardClose(dirty: () => boolean, allowed: () => Promise<boolean>) {
+  if (!isDesktop) {
+    window.addEventListener('beforeunload', (e) => dirty() && e.preventDefault())
+    return
+  }
+  const { getCurrentWindow } = await import('@tauri-apps/api/window')
+  await getCurrentWindow().onCloseRequested(async (e) => {
+    if (dirty() && !(await allowed())) e.preventDefault()
+  })
+}

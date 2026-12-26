@@ -1,0 +1,217 @@
+import { create } from 'zustand'
+import type { Asset, FontFamily, Obj, ObjType, Page } from '../core/types'
+import type { PDFDocumentProxy } from '../services/pdfjs'
+import type { Target } from '../services/platform'
+
+export interface Source {
+  /** Unencrypted unless the document is locked. */
+  bytes: Uint8Array
+  pdf: PDFDocumentProxy
+}
+// Large binary data lives outside the store; pages refer to it by id.
+export const sources = new Map<string, Source>()
+export const assets = new Map<string, Asset & { url: string }>()
+
+export interface Doc {
+  id: string
+  name: string
+  /** The file it was opened from (desktop only). */
+  path: string | null
+  /** Set by the first save; later saves go there without asking. */
+  target: Target | null
+  pages: Page[]
+  past: Page[][]
+  future: Page[][]
+  /** What is on disk, for the unsaved-changes mark. */
+  saved: Page[] | null
+  password: string | null
+  savedPassword: string | null
+  /** Opened without the permission to change it: view and search only. */
+  locked: boolean
+  canCopy: boolean
+  signed: boolean
+  /** Thumbnail selection (page ids). */
+  selection: string[]
+  current: number
+  object: { page: string; id: string } | null
+}
+
+export type Tool = 'select' | 'hand' | Exclude<ObjType, 'image' | 'signature'>
+export type Placing = { type: 'image'; asset: string } | { type: 'signature'; paths: [number, number][][]; ratio: number }
+export type Lang = 'ko' | 'en'
+export type Theme = 'light' | 'dark'
+
+export interface Style {
+  highlight: string
+  line: string
+  stroke: number
+  fill: string | null
+  text: string
+  font: FontFamily
+  size: number
+  bold: boolean
+}
+
+export type DialogKind =
+  | { kind: 'confirm'; title: string; body: string; ok: string; alt?: string; danger?: boolean }
+  | { kind: 'password'; file: string; wrong: boolean; owner?: boolean }
+  | { kind: 'protect'; current: boolean }
+  | { kind: 'split'; pages: number }
+  | { kind: 'signature' }
+  | { kind: 'about' }
+
+interface State {
+  docs: Doc[]
+  active: string | null
+  tool: Tool
+  placing: Placing | null
+  /** Text or note whose content is being typed. */
+  editing: string | null
+  style: Style
+  zoom: { mode: 'width' | 'page' | 'custom'; scale: number }
+  theme: Theme
+  lang: Lang
+  panels: { thumbs: boolean; inspector: boolean }
+  busy: string | null
+  toasts: { id: number; text: string; tone: 'info' | 'error' }[]
+  dialog: { spec: DialogKind; resolve: (v: unknown) => void } | null
+  search: { open: boolean; query: string; hits: { page: string; n: number }[]; at: number; running: boolean }
+  /** Asks the viewer to bring a page into view; `seq` makes repeated requests distinct. */
+  jump: { index: number; seq: number }
+}
+
+const stored = <T extends string>(key: string, allowed: T[], fallback: T): T => {
+  try {
+    const v = localStorage.getItem(key) as T
+    return allowed.includes(v) ? v : fallback
+  } catch {
+    return fallback
+  }
+}
+
+export const useStore = create<State>(() => ({
+  docs: [],
+  active: null,
+  tool: 'select',
+  placing: null,
+  editing: null,
+  style: { highlight: '#ffd400', line: '#d92d20', stroke: 2, fill: null, text: '#111827', font: 'sans', size: 14, bold: false },
+  zoom: { mode: 'width', scale: 1 },
+  theme: stored('theme', ['light', 'dark'], matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
+  lang: stored('lang', ['ko', 'en'], navigator.language.startsWith('ko') ? 'ko' : 'en'),
+  panels: { thumbs: true, inspector: true },
+  busy: null,
+  toasts: [],
+  dialog: null,
+  search: { open: false, query: '', hits: [], at: 0, running: false },
+  jump: { index: 0, seq: 0 },
+}))
+
+export const get = useStore.getState
+export const set = useStore.setState
+
+export function remember(key: 'theme' | 'lang', value: Theme | Lang) {
+  set({ [key]: value } as Partial<State>)
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // Storage can be unavailable; the choice then lasts for this session.
+  }
+}
+
+export const activeDoc = (s: State = get()) => s.docs.find((d) => d.id === s.active) ?? null
+export const useDoc = () => useStore((s) => activeDoc(s))
+export const isDirty = (d: Doc) => d.pages !== d.saved || d.password !== d.savedPassword
+
+export const patchDoc = (id: string, patch: Partial<Doc> | ((d: Doc) => Partial<Doc>)) =>
+  set((s) => ({ docs: s.docs.map((d) => (d.id === id ? { ...d, ...(typeof patch === 'function' ? patch(d) : patch) } : d)) }))
+
+export function toast(text: string, tone: 'info' | 'error' = 'info') {
+  const id = Date.now() + Math.random()
+  set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, tone }] }))
+  setTimeout(() => dismissToast(id), tone === 'error' ? 9000 : 4500)
+}
+export const dismissToast = (id: number) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }))
+
+export const ask = <T,>(spec: DialogKind): Promise<T | null> =>
+  new Promise((resolve) => {
+    set({
+      dialog: {
+        spec,
+        resolve: (v) => {
+          set({ dialog: null })
+          resolve(v as T | null)
+        },
+      },
+    })
+  })
+
+const HISTORY = 200
+let lastKey: string | null = null
+let lastTime = 0
+
+/**
+ * The single way document content changes. Edits with the same `merge` key in quick succession
+ * (typing, dragging a slider) become one undo step.
+ */
+export function edit(change: (pages: Page[]) => Page[], merge?: string) {
+  const d = activeDoc()
+  if (!d || d.locked) return
+  const pages = change(d.pages)
+  if (pages === d.pages) return
+  const now = Date.now()
+  const joined = merge !== undefined && merge === lastKey && now - lastTime < 1000 && d.past.length > 0
+  lastKey = merge ?? null
+  lastTime = now
+  const ids = new Set(pages.map((p) => p.id))
+  patchDoc(d.id, {
+    pages,
+    past: joined ? d.past : [...d.past.slice(-HISTORY + 1), d.pages],
+    future: [],
+    selection: d.selection.filter((id) => ids.has(id)),
+    current: Math.max(0, Math.min(d.current, pages.length - 1)),
+  })
+}
+
+function travel(from: 'past' | 'future', to: 'past' | 'future') {
+  const d = activeDoc()
+  const pages = d?.[from].at(-1)
+  if (!d || !pages) return
+  lastKey = null
+  const ids = new Set(pages.map((p) => p.id))
+  set({ editing: null })
+  patchDoc(d.id, {
+    pages,
+    [from]: d[from].slice(0, -1),
+    [to]: [...d[to], d.pages],
+    object: d.object && pages.some((p) => p.objects.some((o) => o.id === d.object!.id)) ? d.object : null,
+    selection: d.selection.filter((id) => ids.has(id)),
+    current: Math.max(0, Math.min(d.current, pages.length - 1)),
+  })
+}
+export const undo = () => travel('past', 'future')
+export const redo = () => travel('future', 'past')
+
+export const updatePage = (id: string, fn: (p: Page) => Page, merge?: string) =>
+  edit((pages) => pages.map((p) => (p.id === id ? fn(p) : p)), merge)
+
+export function addObject(page: string, o: Obj, select = true) {
+  updatePage(page, (p) => ({ ...p, objects: [...p.objects, o] }))
+  if (select) selectObject({ page, id: o.id })
+}
+export const updateObject = (page: string, id: string, patch: Partial<Obj>, merge?: string) =>
+  updatePage(page, (p) => ({ ...p, objects: p.objects.map((o) => (o.id === id ? ({ ...o, ...patch } as Obj) : o)) }), merge)
+
+export function removeObject(page: string, id: string) {
+  updatePage(page, (p) => ({ ...p, objects: p.objects.filter((o) => o.id !== id) }))
+  selectObject(null)
+}
+export function selectObject(object: Doc['object']) {
+  const d = activeDoc()
+  if (d) patchDoc(d.id, { object })
+}
+export const goTo = (index: number) => set((s) => ({ jump: { index, seq: s.jump.seq + 1 } }))
+export const pickTool = (tool: Tool) => {
+  set({ tool, placing: null, editing: null })
+  selectObject(null)
+}

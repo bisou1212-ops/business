@@ -1,0 +1,198 @@
+import { useEffect, useRef, useState } from 'react'
+import { chunk, parseRanges } from '../core/ranges'
+import type { Point } from '../core/types'
+import { useT } from '../state/i18n'
+import { type DialogKind, useStore } from '../state/store'
+
+type Props<K extends DialogKind['kind']> = { spec: Extract<DialogKind, { kind: K }>; done: (v: unknown) => void }
+
+export function Dialogs() {
+  const dialog = useStore((s) => s.dialog)
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (dialog) ref.current?.showModal()
+  }, [dialog])
+  if (!dialog) return null
+  const { spec, resolve } = dialog
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="dialog-title"
+      onCancel={(e) => {
+        e.preventDefault()
+        resolve(null)
+      }}
+      onKeyDown={(e) => e.stopPropagation()}
+      className="m-auto w-[min(92vw,440px)] rounded-lg border border-edge bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40"
+    >
+      {spec.kind === 'confirm' && <Confirm spec={spec} done={resolve} />}
+      {spec.kind === 'password' && <Password spec={spec} done={resolve} />}
+      {spec.kind === 'protect' && <Protect spec={spec} done={resolve} />}
+      {spec.kind === 'split' && <SplitForm spec={spec} done={resolve} />}
+      {spec.kind === 'signature' && <SignaturePad spec={spec} done={resolve} />}
+      {spec.kind === 'about' && <About spec={spec} done={resolve} />}
+    </dialog>
+  )
+}
+
+const Title = ({ children }: { children: React.ReactNode }) => (
+  <h2 id="dialog-title" className="mb-2 text-base font-semibold">
+    {children}
+  </h2>
+)
+const Actions = ({ children }: { children: React.ReactNode }) => <div className="mt-5 flex justify-end gap-2">{children}</div>
+
+function Confirm({ spec, done }: Props<'confirm'>) {
+  const t = useT()
+  return (
+    <>
+      <Title>{spec.title}</Title>
+      <p className="break-words">{spec.body}</p>
+      <Actions>
+        <button className="btn" onClick={() => done(null)}>{t('cancel')}</button>
+        {spec.alt && <button className="btn" onClick={() => done('alt')}>{spec.alt}</button>}
+        <button autoFocus className={spec.danger ? 'btn border-danger text-danger' : 'btn-main'} onClick={() => done('ok')}>{spec.ok}</button>
+      </Actions>
+    </>
+  )
+}
+
+function Password({ spec, done }: Props<'password'>) {
+  const t = useT()
+  const [value, setValue] = useState('')
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); done(value) }}>
+      <Title>{t('passwordTitle')}</Title>
+      <p className="mb-3 break-words">{t(spec.owner ? 'ownerBody' : 'passwordBody', spec.file)}</p>
+      <input autoFocus type="password" aria-label={t('password')} className="field" value={value} onChange={(e) => setValue(e.target.value)} />
+      {spec.wrong && <p role="alert" className="mt-2 text-danger">{t('passwordWrong')}</p>}
+      <Actions>
+        <button type="button" className="btn" onClick={() => done(null)}>{t('cancel')}</button>
+        <button className="btn-main" disabled={!value}>{t('ok')}</button>
+      </Actions>
+    </form>
+  )
+}
+
+function Protect({ spec, done }: Props<'protect'>) {
+  const t = useT()
+  const [a, setA] = useState('')
+  const [b, setB] = useState('')
+  const differ = b !== '' && a !== b
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (a && a === b) done({ password: a }) }}>
+      <Title>{t('protectTitle')}</Title>
+      <p className="mb-3">{t('protectBody')}</p>
+      <div className="grid gap-3">
+        <label className="grid gap-1">{t('password')}<input autoFocus type="password" className="field" value={a} onChange={(e) => setA(e.target.value)} /></label>
+        <label className="grid gap-1">{t('passwordAgain')}<input type="password" className="field" value={b} onChange={(e) => setB(e.target.value)} /></label>
+      </div>
+      {differ && <p role="alert" className="mt-2 text-danger">{t('passwordMismatch')}</p>}
+      <Actions>
+        {spec.current && <button type="button" className="btn mr-auto" onClick={() => done({ password: null })}>{t('removePassword')}</button>}
+        <button type="button" className="btn" onClick={() => done(null)}>{t('cancel')}</button>
+        <button className="btn-main" disabled={!a || a !== b}>{t('setPassword')}</button>
+      </Actions>
+    </form>
+  )
+}
+
+function SplitForm({ spec, done }: Props<'split'>) {
+  const t = useT()
+  const [mode, setMode] = useState<'every' | 'ranges'>('every')
+  const [every, setEvery] = useState('1')
+  const [ranges, setRanges] = useState(`1-${Math.ceil(spec.pages / 2)}, ${Math.ceil(spec.pages / 2) + 1}-${spec.pages}`)
+  const n = Number(every)
+  const groups = mode === 'ranges' ? parseRanges(ranges, spec.pages) : Number.isInteger(n) && n >= 1 && n <= spec.pages ? chunk(spec.pages, n) : null
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (groups) done(groups) }}>
+      <Title>{t('splitTitle')}</Title>
+      <div className="mb-3 flex gap-4">
+        {(['every', 'ranges'] as const).map((m) => (
+          <label key={m} className="flex items-center gap-1.5">
+            <input type="radio" name="mode" checked={mode === m} onChange={() => setMode(m)} className="accent-accent" />
+            {t(m === 'every' ? 'splitEvery' : 'splitRanges')}
+          </label>
+        ))}
+      </div>
+      {mode === 'every' ? (
+        <label className="grid gap-1">{t('pagesPerFile')}<input autoFocus type="number" min={1} max={spec.pages} className="field" value={every} onChange={(e) => setEvery(e.target.value)} /></label>
+      ) : (
+        <label className="grid gap-1">{t('ranges')}<input autoFocus className="field" value={ranges} onChange={(e) => setRanges(e.target.value)} /></label>
+      )}
+      <p className={`mt-2 ${groups ? 'text-dim' : 'text-danger'}`}>{groups ? t('splitResult', groups.length) : t('badRange', spec.pages)}</p>
+      <Actions>
+        <button type="button" className="btn" onClick={() => done(null)}>{t('cancel')}</button>
+        <button className="btn-main" disabled={!groups}>{t('split')}</button>
+      </Actions>
+    </form>
+  )
+}
+
+function SignaturePad({ done }: Props<'signature'>) {
+  const t = useT()
+  const svg = useRef<SVGSVGElement>(null)
+  const drawing = useRef(false)
+  const [paths, setPaths] = useState<Point[][]>([])
+  const at = (e: { clientX: number; clientY: number }): Point => {
+    const r = svg.current!.getBoundingClientRect()
+    return [e.clientX - r.left, e.clientY - r.top]
+  }
+  const place = () => {
+    const xs = paths.flat().map((p) => p[0])
+    const ys = paths.flat().map((p) => p[1])
+    const [x, y] = [Math.min(...xs), Math.min(...ys)]
+    const w = Math.max(4, Math.max(...xs) - x)
+    const h = Math.max(4, Math.max(...ys) - y)
+    done({ paths: paths.map((p) => p.map(([a, b]) => [(a - x) / w, (b - y) / h])), ratio: h / w })
+  }
+  return (
+    <>
+      <Title>{t('signTitle')}</Title>
+      <p className="mb-3">{t('signBody')}</p>
+      <svg
+        ref={svg}
+        data-testid="signature-pad"
+        className="h-44 w-full cursor-crosshair touch-none rounded border border-edge bg-white"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          drawing.current = true
+          const p = at(e)
+          setPaths((s) => [...s, [p]])
+        }}
+        onPointerMove={(e) => {
+          if (!drawing.current) return
+          const more = (e.nativeEvent.getCoalescedEvents?.() ?? []).map(at)
+          const pts = more.length ? more : [at(e)]
+          setPaths((s) => [...s.slice(0, -1), [...s[s.length - 1], ...pts]])
+        }}
+        onPointerUp={() => (drawing.current = false)}
+        onPointerCancel={() => (drawing.current = false)}
+      >
+        {paths.map((p, i) => (
+          <polyline key={i} points={(p.length > 1 ? p : [p[0], p[0]]).join(' ')} fill="none" stroke="#101828" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+        ))}
+      </svg>
+      <Actions>
+        <button className="btn mr-auto" disabled={!paths.length} onClick={() => setPaths([])}>{t('clear')}</button>
+        <button className="btn" onClick={() => done(null)}>{t('cancel')}</button>
+        <button className="btn-main" disabled={!paths.length} onClick={place}>{t('place')}</button>
+      </Actions>
+    </>
+  )
+}
+
+function About({ done }: Props<'about'>) {
+  const t = useT()
+  return (
+    <>
+      <Title>PDF Studio {__APP_VERSION__}</Title>
+      <p>{t('aboutBody')}</p>
+      <h3 className="mt-4 mb-1 font-semibold">{t('shortcuts')}</h3>
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-dim">
+        {t('keysList').split(' / ').map((s) => <li key={s}>{s}</li>)}
+      </ul>
+      <Actions><button autoFocus className="btn-main" onClick={() => done(null)}>{t('close')}</button></Actions>
+    </>
+  )
+}

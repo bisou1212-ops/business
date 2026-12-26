@@ -1,0 +1,333 @@
+import { PDFArray, PDFContext, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFPageLeaf, PDFRef, PDFString } from 'pdf-lib'
+import { embedFont, glyphHex, type Subsetter } from './fontEmbed'
+import { apply, arrowHead, type Box, frameToPdf, lineEnds, type Matrix, transformBox } from './geometry'
+import { clonePage, collectGarbage, detachPage, dropPages, graftPages, setPages, visibleBox } from './pageTree'
+import { cleanText, layoutText } from './textLayout'
+import type { Ttf } from './ttf'
+import { type Asset, type FontFamily, isContent, type MarkupObj, type Obj, type Page, totalRot, zOrder } from './types'
+
+export interface FontSet {
+  /** Fonts to try for each character, in order. */
+  chain(family: FontFamily, bold: boolean): Ttf[]
+  subset: Subsetter
+}
+
+export interface BuildInput {
+  pages: Page[]
+  /** Unencrypted source files by id. */
+  source: (id: string) => Uint8Array | Promise<Uint8Array>
+  asset: (id: string) => Asset
+  /** Only needed when there are text objects. */
+  fonts: () => Promise<FontSet>
+  /**
+   * 'document' keeps the first source's bookmarks, forms and attachments.
+   * 'extract' leaves them out, since they describe pages that are not part of the result.
+   */
+  mode?: 'document' | 'extract'
+}
+
+const N = (s: string) => PDFName.of(s)
+const f = (n: number) => String(+n.toFixed(4))
+const cm = (m: Matrix) => `${m.map((n) => String(+n.toFixed(6))).join(' ')} cm`
+export const hexToRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+const rgb = (hex: string, op: 'rg' | 'RG') => `${hexToRgb(hex).map(f).join(' ')} ${op}`
+
+export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
+  const { pages } = input
+  if (!pages.length) throw new Error('No pages')
+
+  const loaded = new Map<string, PDFDocument>()
+  for (const id of new Set(pages.map((p) => p.src))) {
+    if (id) loaded.set(id, await PDFDocument.load(await input.source(id), { updateMetadata: false }))
+  }
+  const baseId = pages.find((p) => p.src)?.src ?? null
+  const doc = baseId ? loaded.get(baseId)! : await PDFDocument.create()
+  const ctx = doc.context
+
+  const refs = new Array<PDFRef>(pages.length)
+  // Copy from the other files before touching the base document.
+  for (const [id, src] of loaded) {
+    if (id === baseId) continue
+    const first = new Map<number, PDFRef>()
+    const indices = [...new Set(pages.filter((p) => p.src === id).map((p) => p.index))]
+    graftPages(ctx, src, indices).forEach((ref, i) => first.set(indices[i], ref))
+    const used = new Set<number>()
+    pages.forEach((p, i) => {
+      if (p.src !== id) return
+      const ref = first.get(p.index)!
+      refs[i] = used.has(p.index) ? clonePage(ctx, ref) : ref
+      used.add(p.index)
+    })
+  }
+  if (baseId) {
+    const own = doc.getPages().map((p) => p.ref)
+    for (const p of doc.getPages()) detachPage(p.node)
+    const used = new Set<number>()
+    pages.forEach((p, i) => {
+      if (p.src !== baseId) return
+      if (!own[p.index]) throw new Error(`Page ${p.index + 1} not found in source`)
+      refs[i] = used.has(p.index) ? clonePage(ctx, own[p.index]) : own[p.index]
+      used.add(p.index)
+    })
+    dropPages(doc, own.filter((_, i) => !used.has(i)))
+    if (input.mode === 'extract') {
+      const keep = ['Type', 'Pages', 'AcroForm', 'OCProperties', 'Lang', 'Version', 'ViewerPreferences']
+      for (const key of [...doc.catalog.keys()]) if (!keep.includes(key.decodeText())) doc.catalog.delete(key)
+    }
+  }
+  pages.forEach((p, i) => {
+    if (p.src) return
+    const leaf = PDFPageLeaf.withContextAndParent(ctx, ctx.nextRef())
+    leaf.set(N('MediaBox'), ctx.obj([0, 0, p.width, p.height]))
+    refs[i] = ctx.register(leaf)
+  })
+  setPages(doc, refs)
+
+  const overlay = await Overlay.create(doc, input)
+  for (const [i, page] of pages.entries()) {
+    const leaf = ctx.lookup(refs[i], PDFDict) as PDFPageLeaf
+    leaf.set(N('Rotate'), PDFNumber.of(totalRot(page)))
+    if (page.objects.length) await overlay.draw(leaf, refs[i], page.objects)
+  }
+  overlay.finish()
+  collectGarbage(ctx)
+  return doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false })
+}
+
+class Overlay {
+  private images = new Map<string, PDFRef>()
+  private fontRefs = new Map<Ttf, { ref: PDFRef; used: Map<number, string> }>()
+  private constructor(private doc: PDFDocument, private ctx: PDFContext, private input: BuildInput, private fonts: FontSet | null) {}
+
+  static async create(doc: PDFDocument, input: BuildInput) {
+    const needsFonts = input.pages.some((p) => p.objects.some((o) => o.type === 'text'))
+    return new Overlay(doc, doc.context, input, needsFonts ? await input.fonts() : null)
+  }
+
+  finish() {
+    for (const [font, { ref, used }] of this.fontRefs) {
+      const made = embedFont(this.ctx, font, used, this.fonts!.subset)
+      this.ctx.assign(ref, this.ctx.lookup(made)!)
+      this.ctx.delete(made)
+    }
+  }
+
+  async draw(leaf: PDFPageLeaf, ref: PDFRef, objects: Obj[]) {
+    const crop = visibleBox(leaf)
+    const content = objects.filter(isContent)
+    if (content.length) await this.drawContent(leaf, crop, content)
+    const annots = zOrder(objects).filter((o) => !isContent(o))
+    if (annots.length) {
+      const old = leaf.lookup(N('Annots'))
+      const list = PDFArray.withContext(this.ctx)
+      if (old instanceof PDFArray) for (const a of old.asArray()) list.push(a)
+      for (const o of annots) list.push(this.annotation(o, ref, frameToPdf(o.frame, crop)))
+      leaf.set(N('Annots'), list)
+    }
+  }
+
+  private form(box: Box, body: string, resources: Record<string, unknown>) {
+    return this.ctx.register(
+      this.ctx.flateStream(body, {
+        Type: 'XObject',
+        Subtype: 'Form',
+        BBox: [box.x, box.y, box.x + box.w, box.y + box.h],
+        Resources: resources as never,
+      }),
+    )
+  }
+
+  /** All added content of a page goes into one form, so the page's own resources stay untouched. */
+  private async drawContent(leaf: PDFPageLeaf, crop: Box, objects: Obj[]) {
+    const { ctx } = this
+    const Font: Record<string, PDFRef> = {}
+    const XObject: Record<string, PDFRef> = {}
+    const ExtGState: Record<string, object> = {}
+    const names = new Map<Ttf, string>()
+    const out: string[] = []
+    for (const o of objects) {
+      out.push('q', cm(frameToPdf(o.frame, crop)))
+      if (o.opacity < 1) {
+        const key = `G${Math.round(o.opacity * 100)}`
+        ExtGState[key] = { ca: o.opacity, CA: o.opacity }
+        out.push(`/${key} gs`)
+      }
+      if (o.type === 'text') {
+        const { runs } = layoutText(o.text, o.size, o.w, o.align, this.fonts!.chain(o.font, o.bold))
+        out.push('BT', rgb(o.color, 'rg'))
+        for (const run of runs) {
+          let name = names.get(run.font)
+          if (!name) names.set(run.font, (name = `F${names.size}`))
+          Font[name] = this.useFont(run.font, run.glyphs, run.text)
+          out.push(`/${name} ${f(o.size)} Tf`, `1 0 0 -1 ${f(o.x + run.x)} ${f(o.y + run.baseline)} Tm`, `${glyphHex(run.glyphs)} Tj`)
+        }
+        out.push('ET')
+      } else if (o.type === 'image') {
+        const name = `I${o.asset}`
+        XObject[name] = await this.image(o.asset)
+        out.push(`${f(o.w)} 0 0 ${f(-o.h)} ${f(o.x)} ${f(o.y + o.h)} cm`, `/${name} Do`)
+      } else out.push(drawing(o))
+      out.push('Q')
+    }
+    const form = this.form(crop, out.join('\n'), { Font, XObject, ExtGState })
+
+    const old = leaf.lookup(N('Resources'))
+    const resources = old instanceof PDFDict ? old.clone(ctx) : ctx.obj({})
+    const oldX = resources.lookup(N('XObject'))
+    const xobjects = oldX instanceof PDFDict ? oldX.clone(ctx) : ctx.obj({})
+    let name = 'PdfStudio'
+    while (xobjects.has(N(name))) name += 'x'
+    xobjects.set(N(name), form)
+    resources.set(N('XObject'), xobjects)
+    leaf.set(N('Resources'), resources)
+
+    // Isolate the original content so whatever state it leaves behind cannot affect ours.
+    const contents = PDFArray.withContext(ctx)
+    contents.push(ctx.register(ctx.stream('q\n')))
+    const raw = leaf.get(N('Contents'))
+    const prev = leaf.lookup(N('Contents'))
+    if (prev instanceof PDFArray) for (const c of prev.asArray()) contents.push(c)
+    else if (raw && prev) contents.push(raw)
+    contents.push(ctx.register(ctx.stream(`\nQ\nq /${name} Do Q\n`)))
+    leaf.set(N('Contents'), contents)
+  }
+
+  private useFont(font: Ttf, glyphs: number[], text: string) {
+    let entry = this.fontRefs.get(font)
+    if (!entry) this.fontRefs.set(font, (entry = { ref: this.ctx.nextRef(), used: new Map() }))
+    const chars = [...text]
+    glyphs.forEach((g, i) => entry.used.set(g, chars[i]))
+    return entry.ref
+  }
+
+  private async image(id: string) {
+    let ref = this.images.get(id)
+    if (!ref) {
+      const asset = this.input.asset(id)
+      const img = asset.mime === 'image/png' ? await this.doc.embedPng(asset.bytes) : await this.doc.embedJpg(asset.bytes)
+      await img.embed()
+      this.images.set(id, (ref = img.ref))
+    }
+    return ref
+  }
+
+  private annotation(o: Obj, page: PDFRef, m: Matrix): PDFRef {
+    const { ctx } = this
+    const now = PDFString.fromDate(new Date())
+    const pad = 'stroke' in o ? o.stroke + (o.type === 'arrow' ? 6 + o.stroke * 3 : 0) : o.type === 'note' ? 0 : 1
+    const r = transformBox(m, { x: o.x - pad, y: o.y - pad, w: o.w + pad * 2, h: o.h + pad * 2 })
+    const pt = (p: [number, number]) => apply(m, p)
+    const d = ctx.obj({
+      Type: 'Annot',
+      Rect: [r.x, r.y, r.x + r.w, r.y + r.h],
+      P: page,
+      F: 4,
+      NM: PDFHexString.fromText(o.id),
+      M: now,
+      CreationDate: now,
+      CA: o.opacity,
+    }) as PDFDict
+    if ('color' in o) d.set(N('C'), ctx.obj(hexToRgb(o.color)))
+    if ('stroke' in o) d.set(N('BS'), ctx.obj({ W: o.stroke }))
+    const set = (k: string, v: unknown) => d.set(N(k), ctx.obj(v as never))
+    switch (o.type) {
+      case 'highlight':
+      case 'underline':
+      case 'strikeout':
+        set('Subtype', { highlight: 'Highlight', underline: 'Underline', strikeout: 'StrikeOut' }[o.type])
+        set('QuadPoints', o.rects.flatMap(([x, y, w, h]) => [pt([x, y]), pt([x + w, y]), pt([x, y + h]), pt([x + w, y + h])].flat()))
+        break
+      case 'note':
+        set('Subtype', 'Text')
+        set('Name', 'Comment')
+        d.set(N('Contents'), PDFHexString.fromText(cleanText(o.text)))
+        break
+      case 'rect':
+      case 'ellipse':
+        set('Subtype', o.type === 'rect' ? 'Square' : 'Circle')
+        if (o.fill) set('IC', hexToRgb(o.fill))
+        break
+      case 'line':
+      case 'arrow':
+        set('Subtype', 'Line')
+        set('L', lineEnds(o).flatMap(pt))
+        set('LE', ['None', o.type === 'arrow' ? 'OpenArrow' : 'None'])
+        break
+      case 'ink':
+        set('Subtype', 'Ink')
+        set('InkList', o.paths.map((path) => path.flatMap(([x, y]) => pt([o.x + x * o.w, o.y + y * o.h]))))
+        break
+    }
+    const gs = { ca: o.opacity, CA: o.opacity, ...(o.type === 'highlight' ? { BM: 'Multiply' } : {}) }
+    const ap = this.form(r, `q ${cm(m)} /G gs\n${drawing(o)}\nQ`, { ExtGState: { G: gs } })
+    set('AP', { N: ap })
+    return ctx.register(d)
+  }
+}
+
+/** Vector drawing of an object in its own frame. */
+function drawing(o: Obj): string {
+  const move = ([x, y]: [number, number]) => `${f(x)} ${f(y)}`
+  switch (o.type) {
+    case 'highlight':
+      return [rgb(o.color, 'rg'), ...o.rects.map((r) => `${r.map(f).join(' ')} re f`)].join('\n')
+    case 'underline':
+    case 'strikeout':
+      return [
+        rgb(o.color, 'RG'),
+        ...o.rects.map(([x, y, w, h]) => {
+          const ly = markupLine(o.type, y, h)
+          return `${f(Math.max(0.6, h * 0.06))} w ${f(x)} ${f(ly)} m ${f(x + w)} ${f(ly)} l S`
+        }),
+      ].join('\n')
+    case 'note':
+      return `${rgb(o.color, 'rg')} 0.2 0.2 0.2 RG 0.8 w\n${NOTE_SHAPE(o.x, o.y)
+        .map((p, i) => `${move(p)} ${i ? 'l' : 'm'}`)
+        .join(' ')} b\n${[6, 9.5].map((d) => `${f(o.x + 4)} ${f(o.y + d)} m ${f(o.x + 16)} ${f(o.y + d)} l S`).join('\n')}`
+    case 'rect':
+    case 'ellipse': {
+      const paint = o.fill ? (o.stroke ? 'B' : 'f') : 'S'
+      const head = `${rgb(o.color, 'RG')} ${o.fill ? rgb(o.fill, 'rg') : ''} ${f(o.stroke)} w`
+      if (o.type === 'rect') return `${head} ${[o.x, o.y, o.w, o.h].map(f).join(' ')} re ${paint}`
+      const [rx, ry] = [o.w / 2, o.h / 2]
+      const [cx, cy] = [o.x + rx, o.y + ry]
+      const [kx, ky] = [rx * 0.5523, ry * 0.5523]
+      const c = (...n: number[]) => `${n.map(f).join(' ')} c`
+      return [
+        head,
+        `${f(cx + rx)} ${f(cy)} m`,
+        c(cx + rx, cy + ky, cx + kx, cy + ry, cx, cy + ry),
+        c(cx - kx, cy + ry, cx - rx, cy + ky, cx - rx, cy),
+        c(cx - rx, cy - ky, cx - kx, cy - ry, cx, cy - ry),
+        c(cx + kx, cy - ry, cx + rx, cy - ky, cx + rx, cy),
+        `h ${paint}`,
+      ].join('\n')
+    }
+    case 'line':
+    case 'arrow': {
+      const [a, b] = lineEnds(o)
+      const lines = [`${rgb(o.color, 'RG')} ${f(o.stroke)} w 1 J 1 j`, `${move(a)} m ${move(b)} l S`]
+      if (o.type === 'arrow') {
+        const [p, q] = arrowHead(a, b, o.stroke)
+        lines.push(`${move(p)} m ${move(b)} l ${move(q)} l S`)
+      }
+      return lines.join('\n')
+    }
+    case 'ink':
+    case 'signature':
+      return [
+        `${rgb(o.color, 'RG')} ${f(o.stroke)} w 1 J 1 j`,
+        ...o.paths.map((path) => {
+          const pts = path.map(([x, y]) => move([o.x + x * o.w, o.y + y * o.h]))
+          return `${pts[0]} m ${(pts.length > 1 ? pts.slice(1) : pts).map((p) => `${p} l`).join(' ')} S`
+        }),
+      ].join('\n')
+    default:
+      return ''
+  }
+}
+
+export const markupLine = (type: MarkupObj['type'], y: number, h: number) => y + h * (type === 'underline' ? 0.93 : 0.55)
+export const NOTE_SIZE = 20
+export const NOTE_SHAPE = (x: number, y: number) =>
+  ([[1, 1], [19, 1], [19, 14], [10, 14], [5, 19], [5, 14], [1, 14]] as [number, number][]).map(([dx, dy]): [number, number] => [x + dx, y + dy])

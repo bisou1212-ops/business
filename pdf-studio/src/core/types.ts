@@ -1,0 +1,100 @@
+export type Rot = 0 | 90 | 180 | 270
+export type Point = [number, number]
+
+/**
+ * Objects the user adds on top of a page.
+ *
+ * Geometry is in points, top-left origin, y down, in the page as it was displayed when the object
+ * was created (`frame` = the page's total rotation at that moment). That keeps every object
+ * axis-aligned in its own frame; geometry.ts converts frames to the current view and to PDF space.
+ */
+interface Base {
+  id: string
+  frame: Rot
+  x: number
+  y: number
+  w: number
+  h: number
+  opacity: number
+}
+
+export type FontFamily = 'sans' | 'serif'
+
+export interface TextObj extends Base {
+  type: 'text'
+  text: string
+  font: FontFamily
+  bold: boolean
+  size: number
+  color: string
+  align: 'left' | 'center' | 'right'
+}
+export interface ImageObj extends Base {
+  type: 'image'
+  asset: string
+}
+export interface MarkupObj extends Base {
+  type: 'highlight' | 'underline' | 'strikeout'
+  color: string
+  /** One rectangle per text line: x, y, w, h. */
+  rects: [number, number, number, number][]
+}
+export interface NoteObj extends Base {
+  type: 'note'
+  color: string
+  text: string
+}
+export interface ShapeObj extends Base {
+  type: 'rect' | 'ellipse'
+  color: string
+  fill: string | null
+  stroke: number
+}
+export interface LineObj extends Base {
+  type: 'line' | 'arrow'
+  color: string
+  stroke: number
+  /** Which corner of the box the line starts from (0 or 1 on each axis); it ends at the opposite one. */
+  from: [0 | 1, 0 | 1]
+}
+export interface InkObj extends Base {
+  type: 'ink' | 'signature'
+  color: string
+  stroke: number
+  /** Points relative to the box, 0..1. */
+  paths: Point[][]
+}
+export type Obj = TextObj | ImageObj | MarkupObj | NoteObj | ShapeObj | LineObj | InkObj
+export type ObjType = Obj['type']
+
+/** Written into the page content; everything else becomes a standard PDF annotation. */
+export const isContent = (o: Obj) => o.type === 'text' || o.type === 'image' || o.type === 'signature'
+/** Drawing order, on screen and in the file: page content, then highlights, then other annotations. */
+export const layerOf = (o: Obj) => (isContent(o) ? 0 : o.type === 'highlight' ? 1 : 2)
+export const zOrder = (objs: Obj[]) => [0, 1, 2].flatMap((n) => objs.filter((o) => layerOf(o) === n))
+
+export interface Page {
+  id: string
+  /** null = blank page */
+  src: string | null
+  index: number
+  /** Unrotated visible size (crop box). */
+  width: number
+  height: number
+  baseRotate: Rot
+  /** Rotation added by the user. */
+  rotate: Rot
+  objects: Obj[]
+}
+
+export interface Asset {
+  bytes: Uint8Array
+  mime: 'image/png' | 'image/jpeg'
+  width: number
+  height: number
+}
+
+export const totalRot = (p: Page) => ((p.baseRotate + p.rotate) % 360) as Rot
+
+let n = 0
+export const uid = () => `${Date.now().toString(36)}${(n++).toString(36)}${Math.random().toString(36).slice(2, 6)}`

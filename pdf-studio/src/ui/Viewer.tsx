@@ -1,0 +1,198 @@
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { rotatedSize } from '../core/geometry'
+import type { MarkupObj, Page } from '../core/types'
+import { totalRot } from '../core/types'
+import { useT } from '../state/i18n'
+import { type Doc, get, patchDoc, selectObject, set, useStore } from '../state/store'
+import { markSelection } from './markup'
+import { ObjectLayer } from './ObjectLayer'
+import { PageCanvas } from './PageCanvas'
+import { TextLayerView } from './TextLayerView'
+
+/** CSS pixels per point at 100 %. */
+const PX = 96 / 72
+const GAP = 14
+const PAD = 18
+export const clampZoom = (z: number) => Math.min(6, Math.max(0.1, z))
+
+export const setZoom = (scale: number) => set({ zoom: { mode: 'custom', scale: clampZoom(scale) } })
+/** The scale on screen right now, whatever the zoom mode. */
+export let liveScale = 1
+
+export function Viewer({ doc }: { doc: Doc }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [scroll, setScroll] = useState(0)
+  const zoom = useStore((s) => s.zoom)
+  const tool = useStore((s) => s.tool)
+  const jump = useStore((s) => s.jump)
+  /** Set by jumps so that a page too short to reach the top still counts as current. */
+  const pinned = useRef<{ top: number } | null>(null)
+  const pointer = useRef<{ x: number; y: number } | null>(null)
+
+  const sizes = useMemo(() => doc.pages.map((p) => rotatedSize(totalRot(p), p.width, p.height)), [doc.pages])
+  const widest = useMemo(() => Math.max(...sizes.map((s) => s[0])), [sizes])
+  const current = sizes[doc.current] ?? sizes[0]
+  const room = Math.max(50, size.w - PAD * 2)
+  const scale =
+    zoom.mode === 'width' ? clampZoom(room / widest / PX) : zoom.mode === 'page' ? clampZoom(Math.min(room / current[0], (size.h - PAD * 2) / current[1]) / PX) : zoom.scale
+  const px = scale * PX
+  liveScale = scale
+
+  const layout = useMemo(() => {
+    const tops: number[] = []
+    let y = PAD
+    for (const [, h] of sizes) {
+      tops.push(y)
+      y += h * px + GAP
+    }
+    return { tops, height: y - GAP + PAD, width: Math.max(size.w, widest * px + PAD * 2) }
+  }, [sizes, px, widest, size.w])
+  const last = useRef({ layout, px, doc: doc.id })
+
+  useLayoutEffect(() => {
+    const el = box.current!
+    const observe = () => setSize({ w: el.clientWidth, h: el.clientHeight })
+    observe()
+    const ro = new ResizeObserver(observe)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  // Keep the same spot of the page under the pointer (or the middle of the window) when zooming.
+  useLayoutEffect(() => {
+    const el = box.current!
+    const prev = last.current
+    last.current = { layout, px, doc: doc.id }
+    if (prev.doc !== doc.id || prev.px === px) return
+    const at = pointer.current ?? { x: el.clientWidth / 2, y: 0 }
+    pointer.current = null
+    const y = el.scrollTop + at.y
+    const i = pageAt(prev.layout.tops, y)
+    const inside = (y - prev.layout.tops[i]) / prev.px
+    el.scrollTop = layout.tops[i] + (inside < 0 ? inside * prev.px : inside * px) - at.y
+    const fromCentre = (el.scrollLeft + at.x - prev.layout.width / 2) / prev.px
+    el.scrollLeft = layout.width / 2 + fromCentre * px - at.x
+    if (pinned.current) pinned.current = { top: el.scrollTop }
+  }, [layout, px, doc.id])
+
+  const show = useCallback((index: number) => {
+    const el = box.current!
+    const top = last.current.layout.tops[index]
+    if (top === undefined) return
+    el.scrollTop = top - PAD
+    pinned.current = { top: el.scrollTop }
+    setScroll(el.scrollTop)
+  }, [])
+
+  useLayoutEffect(() => {
+    const el = box.current!
+    show(doc.current)
+    el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
+    // Only when switching documents; `current` changes while scrolling.
+  }, [doc.id, show, size.w > 0])
+
+  // A layout effect, so that it runs before a search match scrolls itself into view.
+  useLayoutEffect(() => {
+    if (!jump.seq) return
+    patchDoc(doc.id, { current: jump.index })
+    show(jump.index)
+  }, [jump])
+
+  // Wheel must be registered by hand to be able to stop the browser's own zoom.
+  useEffect(() => {
+    const el = box.current!
+    const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      const r = el.getBoundingClientRect()
+      pointer.current = { x: e.clientX - r.left, y: e.clientY - r.top }
+      setZoom(liveScale * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.003))
+    }
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => el.removeEventListener('wheel', wheel)
+  }, [])
+
+  const onScroll = () => {
+    const el = box.current!
+    setScroll(el.scrollTop)
+    if (pinned.current && Math.abs(el.scrollTop - pinned.current.top) < 3) return
+    pinned.current = null
+    const now = pageAt(last.current.layout.tops, el.scrollTop + el.clientHeight * 0.4)
+    // A single selected page follows the view, so page commands act on what is visible.
+    patchDoc(doc.id, (d) => (d.current === now ? {} : { current: now, selection: d.selection.length > 1 ? d.selection : [] }))
+  }
+
+  const pan = (e: React.PointerEvent) => {
+    const el = box.current!
+    if (!(tool === 'hand' && e.button === 0) && e.button !== 1) return
+    e.preventDefault()
+    const from = { x: e.clientX + el.scrollLeft, y: e.clientY + el.scrollTop }
+    const move = (m: PointerEvent) => el.scrollTo(from.x - m.clientX, from.y - m.clientY)
+    const up = () => {
+      removeEventListener('pointermove', move)
+      removeEventListener('pointerup', up)
+    }
+    addEventListener('pointermove', move)
+    addEventListener('pointerup', up)
+  }
+
+  const markup = (['highlight', 'underline', 'strikeout'] as string[]).includes(tool) ? (tool as MarkupObj['type']) : null
+  const first = Math.max(0, pageAt(layout.tops, scroll) - 1)
+  const end = Math.min(doc.pages.length - 1, pageAt(layout.tops, scroll + size.h) + 1)
+
+  return (
+    <div
+      ref={box}
+      tabIndex={0}
+      aria-label={doc.name}
+      data-testid="viewer"
+      className="absolute inset-0 overflow-auto bg-desk outline-none"
+      style={{ cursor: tool === 'hand' ? 'grab' : undefined }}
+      onScroll={onScroll}
+      onPointerDownCapture={pan}
+      onPointerDown={(e) => {
+        if (tool === 'select' && !get().placing && !(e.target as Element).closest('[data-object],[data-handle],textarea')) selectObject(null)
+      }}
+      onPointerUp={() => markup && markSelection(markup, getSelection()?.isCollapsed)}
+    >
+      <div className="relative" style={{ width: layout.width, height: layout.height }}>
+        {size.w > 0 &&
+          doc.pages.slice(first, end + 1).map((p, k) => {
+            const i = first + k
+            const [w, h] = sizes[i]
+            return (
+              <div key={p.id} className="absolute" style={{ left: (layout.width - w * px) / 2, top: layout.tops[i], width: w * px, height: h * px }}>
+                <PageView page={p} px={px} index={i} selectable={(tool === 'select' || !!markup) && doc.canCopy} />
+              </div>
+            )
+          })}
+      </div>
+    </div>
+  )
+}
+
+/** Index of the page at height y (binary search over page tops). */
+function pageAt(tops: number[], y: number) {
+  let lo = 0
+  let hi = tops.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (tops[mid] <= y) lo = mid
+    else hi = mid - 1
+  }
+  return lo
+}
+
+const PageView = memo(function PageView({ page, px, index, selectable }: { page: Page; px: number; index: number; selectable: boolean }) {
+  const t = useT()
+  const [failed, setFailed] = useState(false)
+  return (
+    <section data-page={page.id} aria-label={`${t('page')} ${index + 1}`} className="relative isolate size-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.28)]">
+      <PageCanvas page={page} pxPerPt={px} onError={setFailed} />
+      {failed && <p className="absolute inset-0 grid place-items-center text-[#b42318]">{t('renderFailed')}</p>}
+      {page.src && <TextLayerView page={page} pxPerPt={px} selectable={selectable} />}
+      <ObjectLayer page={page} px={px} />
+    </section>
+  )
+})

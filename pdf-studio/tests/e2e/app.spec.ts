@@ -1,0 +1,350 @@
+import { readFileSync } from 'node:fs'
+import { expect, type Locator, type Page, test } from '@playwright/test'
+import { encrypt } from '../../src/core/qpdf'
+import { makePdf, openPdf } from '../unit/helpers'
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAG0lEQVR4nGOQWyD3/9kWhv8MJ+Tk/svJnWgAAEl7B/wvbw9sAAAAAElFTkSuQmCC', 'base64')
+type File = { name: string; bytes: Uint8Array }
+
+test.beforeEach(async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  ;(page as Page & { errors?: string[] }).errors = errors
+  // The system save dialog cannot be driven from a test; without it the app downloads the file.
+  await page.addInitScript(() => delete (window as { showSaveFilePicker?: unknown }).showSaveFilePicker)
+  await page.goto('/')
+})
+test.afterEach(({ page }) => expect((page as Page & { errors?: string[] }).errors).toEqual([]))
+
+const payload = (f: File) => ({ name: f.name, mimeType: f.name.endsWith('.png') ? 'image/png' : 'application/pdf', buffer: Buffer.from(f.bytes) })
+async function choose(page: Page, trigger: Locator, ...files: File[]) {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), trigger.click()])
+  await chooser.setFiles(files.map(payload))
+}
+const open = async (page: Page, ...files: File[]) => {
+  await tab(page, '홈')
+  await choose(page, page.getByRole('button', { name: '열기', exact: true }), ...files)
+  const last = files[files.length - 1].name
+  await expect(page.getByRole('button', { name: `닫기 ${last}` }).or(page.getByRole('dialog'))).toBeVisible()
+}
+const tab = (page: Page, name: string) => page.getByRole('tab', { name }).click()
+const cmd = (page: Page, name: string) => page.getByRole('tabpanel').getByRole('button', { name, exact: true }).click()
+const pageBox = (page: Page, n: number) => page.getByRole('region', { name: `페이지 ${n}`, exact: true })
+const thumb = (page: Page, n: number) => page.getByRole('option', { name: `페이지 ${n}`, exact: true })
+
+async function download(page: Page, act: () => Promise<unknown>) {
+  const [d] = await Promise.all([page.waitForEvent('download'), act()])
+  return { name: d.suggestedFilename(), bytes: new Uint8Array(readFileSync(await d.path())) }
+}
+const save = (page: Page) => download(page, () => page.keyboard.press('Control+s'))
+const texts = async (b: Uint8Array, pw?: string) => (await openPdf(b, pw)).pages.map((p) => p.text)
+
+async function drag(page: Page, box: Locator, from: [number, number], to: [number, number]) {
+  const b = (await box.boundingBox())!
+  await page.mouse.move(b.x + from[0], b.y + from[1])
+  await page.mouse.down()
+  await page.mouse.move(b.x + (from[0] + to[0]) / 2, b.y + (from[1] + to[1]) / 2)
+  await page.mouse.move(b.x + to[0], b.y + to[1])
+  await page.mouse.up()
+}
+
+test('페이지 회전, 삭제, 복제, 이동 후 저장하고 실행 취소한다', async ({ page }) => {
+  await open(page, { name: '보고서.pdf', bytes: await makePdf('A', 5) })
+  await expect(page.getByRole('option')).toHaveCount(5)
+  await tab(page, '페이지')
+  await thumb(page, 2).click()
+  await cmd(page, '삭제')
+  await thumb(page, 1).click()
+  await cmd(page, '오른쪽 회전')
+  await cmd(page, '뒤로')
+  await thumb(page, 4).click()
+  await cmd(page, '복제')
+  const out = await save(page)
+  expect(out.name).toBe('보고서_편집.pdf')
+  const { pages } = await openPdf(out.bytes)
+  expect(pages.map((p) => p.text)).toEqual(['A-3', 'A-1', 'A-4', 'A-5', 'A-5'])
+  expect(pages.map((p) => p.rotate)).toEqual([0, 90, 0, 0, 0])
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Control+z')
+  await expect(page.getByRole('option')).toHaveCount(5)
+  await page.keyboard.press('Control+y')
+  await expect(page.getByRole('option')).toHaveCount(4)
+})
+
+test('썸네일을 끌어 순서를 바꾸고 여러 개를 추출한다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 4) })
+  await thumb(page, 1).dragTo(thumb(page, 3), { targetPosition: { x: 60, y: 170 } })
+  await expect(thumb(page, 3)).toHaveAttribute('aria-selected', 'true')
+  await thumb(page, 1).click()
+  await thumb(page, 3).click({ modifiers: ['Control'] })
+  await expect(page.getByText('2개 선택')).toBeVisible()
+  await tab(page, '페이지')
+  const out = await download(page, () => cmd(page, '추출'))
+  expect(await texts(out.bytes)).toEqual(['A-2', 'A-1'])
+  expect(await texts((await save(page)).bytes)).toEqual(['A-2', 'A-3', 'A-1', 'A-4'])
+})
+
+test('파일을 병합하고 이미지와 빈 페이지를 넣는다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 2) })
+  await tab(page, '페이지')
+  await choose(page, page.getByRole('button', { name: '파일 삽입' }), { name: 'b.pdf', bytes: await makePdf('B', 2) }, { name: 'p.png', bytes: PNG })
+  await expect(page.getByRole('option')).toHaveCount(5)
+  await cmd(page, '빈 페이지')
+  expect(await texts((await save(page)).bytes)).toEqual(['A-1', 'B-1', 'B-2', '', '', 'A-2'])
+})
+
+test('문서를 분할해 ZIP으로 받는다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 5) })
+  await tab(page, '페이지')
+  await cmd(page, '분할')
+  await page.getByLabel('파일당 페이지 수').fill('9')
+  await expect(page.getByText('1부터 5 사이')).toBeVisible()
+  await page.getByLabel('범위 지정').check()
+  await page.getByLabel('범위 (쉼표마다 파일 하나)').fill('1-2, 5')
+  const zip = await download(page, () => page.getByRole('dialog').getByRole('button', { name: '분할' }).click())
+  const { unzipSync } = await import('fflate')
+  const files = unzipSync(zip.bytes)
+  expect(Object.keys(files)).toEqual(['a_1.pdf', 'a_2.pdf'])
+  expect(await texts(files['a_1.pdf'])).toEqual(['A-1', 'A-2'])
+  expect(await texts(files['a_2.pdf'])).toEqual(['A-5'])
+})
+
+test('텍스트를 선택해 형광펜과 밑줄을 긋는다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('Hello', 1) })
+  await page.getByRole('button', { name: '페이지 맞춤' }).click()
+  const word = page.locator('.textLayer span', { hasText: 'Hello-1' })
+  await tab(page, '주석')
+  for (const name of ['형광펜', '밑줄']) {
+    await cmd(page, name)
+    const b = (await word.boundingBox())!
+    await page.mouse.move(b.x + 1, b.y + b.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(b.x + b.width - 1, b.y + b.height / 2, { steps: 5 })
+    await page.mouse.up()
+  }
+  const [p] = (await openPdf((await save(page)).bytes)).pages
+  expect(p.annotations.map((a) => a.subtype)).toEqual(['Highlight', 'Underline'])
+  const [x1, y1, x2, y2] = p.annotations[0].rect
+  // The word is drawn at (50, 100) in 20 pt Helvetica.
+  expect(x1).toBeGreaterThan(44)
+  expect(x2).toBeGreaterThan(100)
+  expect(x2).toBeLessThan(130)
+  expect(y1).toBeLessThan(100)
+  expect(y2).toBeGreaterThan(112)
+  expect(y2).toBeLessThan(128)
+})
+
+test('한글 텍스트를 입력하고 옮기고 속성을 바꾼다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 1) })
+  await page.keyboard.press('t')
+  await pageBox(page, 1).click({ position: { x: 100, y: 100 } })
+  await expect(page.locator('foreignObject textarea')).toBeFocused()
+  await page.keyboard.type('계약서 검토 완료 ①㎡')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-object=text]')).toContainText('계약서')
+  await page.getByLabel('크기', { exact: true }).getByRole('spinbutton').fill('24')
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: '굵게' }).click()
+  await page.getByRole('combobox', { name: '글꼴' }).selectOption('serif')
+  const before = (await page.locator('[data-object=text]').boundingBox())!
+  await drag(page, page.locator('[data-object=text]'), [10, 10], [110, 60])
+  const after = (await page.locator('[data-object=text]').boundingBox())!
+  expect(after.x - before.x).toBeCloseTo(100, 0)
+  expect(after.y - before.y).toBeCloseTo(50, 0)
+  const [p] = (await openPdf((await save(page)).bytes)).pages
+  expect(p.text).toContain('계약서')
+  expect(p.text).toContain('①㎡')
+  expect(p.items.find((i) => i.str.includes('계약서'))!.transform[0]).toBeCloseTo(24)
+  // Emptying a text box removes it.
+  await page.locator('[data-object=text]').dblclick()
+  await page.keyboard.press('Control+a')
+  await page.keyboard.press('Delete')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-object=text]')).toHaveCount(0)
+})
+
+/** Average colour of the page in a coarse grid: enough to notice anything moved, missing or recoloured. */
+async function fingerprint(page: Page, box: Locator) {
+  const png = (await box.screenshot({ scale: 'css' })).toString('base64')
+  return page.evaluate(async (data) => {
+    const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())
+    const c = new OffscreenCanvas(60, 80)
+    const g = c.getContext('2d')!
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(img, 0, 0, 60, 80)
+    return [...g.getImageData(0, 0, 60, 80).data]
+  }, png)
+}
+
+for (const rotate of [0, 90, 180, 270]) {
+  test(`원본 회전 ${rotate}° 페이지에서 저장 결과가 화면과 같다`, async ({ page }) => {
+    await open(page, { name: 'a.pdf', bytes: await makePdf('A', 1, { rotate }) })
+    const box = pageBox(page, 1)
+    await tab(page, '주석')
+    let y = 60
+    for (const name of ['사각형', '타원', '선', '화살표', '펜']) {
+      await cmd(page, name)
+      await drag(page, box, [60, y], [260, y + 45])
+      y += 65
+    }
+    await cmd(page, '메모')
+    await box.click({ position: { x: 330, y: 90 } })
+    await page.getByLabel('내용').fill('확인')
+    await tab(page, '삽입')
+    await cmd(page, '텍스트')
+    await box.click({ position: { x: 330, y: 160 } })
+    await expect(page.locator('foreignObject textarea')).toBeFocused()
+    await page.keyboard.type('화면과 저장한 파일이 같아야 합니다. The quick brown fox 漢字')
+    await page.keyboard.press('Escape')
+    await choose(page, page.getByRole('button', { name: '이미지' }), { name: 'p.png', bytes: PNG })
+    await box.click({ position: { x: 400, y: 330 } })
+    // Tiny picture: drag its corner to make it visible.
+    const h = (await page.locator('[data-handle="1,1"]').boundingBox())!
+    await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(h.x + 60, h.y + 60, { steps: 3 })
+    await page.mouse.up()
+    // Turn the page after drawing on it: the objects must turn with it.
+    await tab(page, '페이지')
+    await cmd(page, '오른쪽 회전')
+    await page.keyboard.press('Escape')
+    await expect(box.locator('canvas')).toHaveCount(1)
+    await page.waitForTimeout(400)
+    const before = await fingerprint(page, box)
+    const out = await save(page)
+    expect((await openPdf(out.bytes)).pages[0].rotate).toBe((rotate + 90) % 360)
+    await open(page, { name: 'saved.pdf', bytes: out.bytes })
+    await expect(page).toHaveTitle(/^saved/)
+    await expect(box.locator('canvas')).toHaveCount(1)
+    await expect(page.getByRole('status').filter({ hasText: '저장했습니다' })).toHaveCount(0, { timeout: 8000 })
+    const after = await fingerprint(page, box)
+    const diff = before.map((v, i) => Math.abs(v - after[i]))
+    expect(before.filter((v) => v < 200).length).toBeGreaterThan(50)
+    expect(Math.max(...diff)).toBeLessThan(60)
+    expect(diff.reduce((a, b) => a + b) / diff.length).toBeLessThan(0.2)
+  })
+}
+
+test('서명을 그려 넣는다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 1) })
+  await tab(page, '삽입')
+  await cmd(page, '서명')
+  await drag(page, page.getByTestId('signature-pad'), [40, 40], [240, 110])
+  await page.getByRole('button', { name: '문서에 넣기' }).click()
+  await pageBox(page, 1).click({ position: { x: 300, y: 300 } })
+  await expect(page.locator('[data-object=signature]')).toHaveCount(1)
+  await page.keyboard.press('Delete')
+  await expect(page.locator('[data-object=signature]')).toHaveCount(0)
+})
+
+test('검색 결과를 찾아 이동한다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('Find', 30) })
+  await page.keyboard.press('Control+f')
+  await page.getByRole('textbox', { name: '검색' }).fill('find-2')
+  await expect(page.getByText('1 / 11')).toBeVisible()
+  await expect(page.locator('[data-hit=active]')).toBeInViewport()
+  await page.keyboard.press('Shift+Enter')
+  await expect(page.getByText('11 / 11')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: '페이지' })).toHaveValue('29')
+  await expect(page.locator('[data-hit=active]')).toBeInViewport()
+  await page.getByRole('textbox', { name: '검색' }).fill('zzz')
+  await expect(page.getByText('결과 없음')).toBeVisible()
+})
+
+test('암호 문서를 열고 암호를 유지해 저장한다', async ({ page }) => {
+  await open(page, { name: 'locked.pdf', bytes: await encrypt(await makePdf('A', 2), '비밀1') })
+  await page.getByRole('textbox', { name: '암호' }).fill('wrong')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('암호가 맞지 않습니다.')).toBeVisible()
+  await page.getByRole('textbox', { name: '암호' }).fill('비밀1')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('암호 보호', { exact: true }).first()).toBeVisible()
+  await tab(page, '페이지')
+  await cmd(page, '삭제')
+  const out = await save(page)
+  await expect(openPdf(out.bytes)).rejects.toThrow()
+  expect(await texts(out.bytes, '비밀1')).toEqual(['A-2'])
+  await tab(page, '도구')
+  await cmd(page, '암호')
+  await page.getByRole('button', { name: '암호 제거' }).click()
+  expect(await texts((await save(page)).bytes)).toEqual(['A-2'])
+})
+
+test('편집이 제한된 문서는 보기만 허용하고 권한 암호로 해제한다', async ({ page }) => {
+  await open(page, { name: 'ro.pdf', bytes: await restricted(await makePdf('A', 2)) })
+  await expect(page.getByText('편집 잠김')).toBeVisible()
+  await tab(page, '페이지')
+  await expect(page.getByRole('button', { name: '삭제', exact: true })).toBeDisabled()
+  await thumb(page, 1).click()
+  await page.keyboard.press('Delete')
+  await expect(page.getByRole('option')).toHaveCount(2)
+  await tab(page, '도구')
+  await cmd(page, '편집 잠금 해제')
+  await page.getByRole('textbox', { name: '암호' }).fill('owner')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('편집 잠김')).toHaveCount(0)
+  await thumb(page, 1).click()
+  await page.keyboard.press('Delete')
+  expect(await texts((await save(page)).bytes)).toEqual(['A-2'])
+})
+
+test('손상된 파일은 오류로 안내하고 다른 파일은 연다', async ({ page }) => {
+  await open(page, { name: 'bad.pdf', bytes: new TextEncoder().encode('not a pdf') }, { name: 'ok.pdf', bytes: await makePdf('A', 1) })
+  await expect(page.getByRole('alert')).toContainText('bad.pdf')
+  await expect(page.getByRole('option')).toHaveCount(1)
+})
+
+test('저장하지 않은 문서를 닫으면 확인한다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 2) })
+  await page.getByRole('button', { name: '닫기 a.pdf' }).click()
+  await expect(page.getByText('PDF를 여기에 끌어다 놓으세요')).toBeVisible()
+  await cmd(page, '새 문서')
+  await page.getByRole('button', { name: '닫기 새 문서.pdf' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '취소' }).click()
+  await expect(page.getByRole('option')).toHaveCount(1)
+  await page.getByRole('button', { name: '닫기 새 문서.pdf' }).click()
+  await page.getByRole('button', { name: '저장 안 함' }).click()
+  await expect(page.getByRole('option')).toHaveCount(0)
+})
+
+test('500쪽 문서를 열고 끝으로 이동해 저장한다', async ({ page }) => {
+  await open(page, { name: 'big.pdf', bytes: await makePdf('P', 500) })
+  await expect(page.getByText('/ 500')).toBeVisible()
+  await page.getByRole('textbox', { name: '페이지' }).fill('500')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.textLayer', { hasText: 'P-500' })).toBeInViewport()
+  expect(await page.locator('canvas').count()).toBeLessThan(25)
+  await tab(page, '페이지')
+  await cmd(page, '삭제')
+  const { pdf } = await openPdf((await save(page)).bytes)
+  expect(pdf.numPages).toBe(499)
+})
+
+test('확대·축소, 맞춤, 테마와 언어를 바꾼다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 3) })
+  await page.getByRole('button', { name: '페이지 맞춤' }).click()
+  const b = (await pageBox(page, 1).boundingBox())!
+  expect(b.height).toBeLessThan(860)
+  await pageBox(page, 1).hover()
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, -100)
+  await page.keyboard.up('Control')
+  expect((await pageBox(page, 1).boundingBox())!.height).toBeGreaterThan(b.height)
+  await tab(page, '도구')
+  const was = await page.locator('html').getAttribute('data-theme')
+  await page.getByRole('button', { name: /테마/ }).click()
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', was!)
+  await cmd(page, 'English')
+  await expect(page.getByRole('tab', { name: 'Annotate' })).toBeVisible()
+})
+
+/** Opens without a password but forbids changes; the owner password is "owner". */
+async function restricted(pdf: Uint8Array) {
+  const createModule = (await import('@neslinesli93/qpdf-wasm')).default as unknown as (o: object) => Promise<{
+    callMain(a: string[]): number
+    FS: { writeFile(p: string, d: Uint8Array): void; readFile(p: string): Uint8Array }
+  }>
+  const q = await createModule({ noInitialRun: true, locateFile: () => new URL('../../node_modules/@neslinesli93/qpdf-wasm/dist/qpdf.wasm', import.meta.url).pathname })
+  q.FS.writeFile('/i.pdf', pdf)
+  q.callMain(['--encrypt', '', 'owner', '256', '--modify=none', '--', '/i.pdf', '/o.pdf'])
+  return new Uint8Array(q.FS.readFile('/o.pdf'))
+}

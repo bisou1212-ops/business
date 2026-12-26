@@ -1,0 +1,97 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+  --bar: #f4f6f6;
+  --panel: #fcfdfd;
+  --desk: #dbe1e1;
+  --edge: #cdd5d5;
+  --ink: #172324;
+  --dim: #566667;
+  --hover: #e4eaea;
+  --accent: #0b5d5e;
+  --accent-ink: #ffffff;
+  --accent-soft: #d3e6e4;
+  --danger: #b42318;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bar: #1d2425;
+  --panel: #232b2c;
+  --desk: #111617;
+  --edge: #384344;
+  --ink: #e6eded;
+  --dim: #a0afb0;
+  --hover: #303a3b;
+  --accent: #5cc0b8;
+  --accent-ink: #08201f;
+  --accent-soft: #1f4443;
+  --danger: #ff8a7d;
+}
+
+@theme inline {
+  --color-bar: var(--bar);
+  --color-panel: var(--panel);
+  --color-desk: var(--desk);
+  --color-edge: var(--edge);
+  --color-ink: var(--ink);
+  --color-dim: var(--dim);
+  --color-hover: var(--hover);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', 'NotoSansKR-Regular', sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body { background: var(--desk); color: var(--ink); font-size: 13px; overflow: hidden; user-select: none; }
+button:not(:disabled), select, summary { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input, select, textarea { user-select: text; }
+
+@layer components {
+  .field { @apply w-full rounded border border-edge bg-bar px-2 py-1 text-ink; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded border border-edge bg-panel px-3 py-1.5 hover:bg-hover disabled:opacity-45; }
+  .btn-main { @apply inline-flex items-center justify-center gap-1.5 rounded bg-accent px-3.5 py-1.5 text-accent-ink hover:opacity-90 disabled:opacity-45; }
+  .icon-btn { @apply grid size-7 shrink-0 place-items-center rounded hover:bg-hover disabled:opacity-40; }
+}
+
+/* Text layer: the invisible, selectable text over each rendered page (from PDF.js's viewer). */
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  user-select: text;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.textLayer .markedContent { display: contents; }
+.textLayer ::selection { background: rgb(0 110 200 / 0.3); }
+.textLayer br::selection { background: transparent; }
+.textLayer[data-main-rotation='90'] { transform: rotate(90deg) translateY(-100%); }
+.textLayer[data-main-rotation='180'] { transform: rotate(180deg) translate(-100%, -100%); }
+.textLayer[data-main-rotation='270'] { transform: rotate(270deg) translateX(-100%); }
+
+.added-text { font-kerning: none; font-variant-ligatures: none; font-weight: 400; white-space: pre; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

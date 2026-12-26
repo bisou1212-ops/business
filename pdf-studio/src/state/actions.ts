@@ -1,0 +1,429 @@
+import { rotatedSize } from '../core/geometry'
+import { decrypt, encrypt, isOwnerPassword, setQpdfWasm } from '../core/qpdf'
+import { moveItems } from '../core/ranges'
+import { findInItems, type TextItem } from '../core/search'
+import { type Page, type Rot, totalRot, uid } from '../core/types'
+import { buildPdf } from '../core/writer'
+import qpdfUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
+import { loadFonts } from '../services/fonts'
+import { importImage } from '../services/images'
+import * as pdfjs from '../services/pdfjs'
+import { type Picked, pickFiles, pickFolder, pickTarget, writeMany, writeTarget } from '../services/platform'
+import { type Key, tr } from './i18n'
+import { activeDoc, ask, assets, type Doc, edit, get, goTo, isDirty, patchDoc, set, sources, toast } from './store'
+
+setQpdfWasm(qpdfUrl)
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).split('\n')[0].slice(0, 160)
+const stem = (name: string) => name.replace(/\.pdf$/i, '')
+
+async function busy<T>(key: Key, work: () => Promise<T>): Promise<T> {
+  set({ busy: tr(key) })
+  try {
+    return await work()
+  } finally {
+    set({ busy: null })
+  }
+}
+
+// ---------------------------------------------------------------- loading
+
+interface Loaded {
+  pages: Page[]
+  password: string | null
+  locked: boolean
+  canCopy: boolean
+  signed: boolean
+}
+
+/** Opens one PDF as a source, asking for its password if needed. null = the user cancelled. */
+async function loadSource(file: Picked): Promise<Loaded | null> {
+  let pdf: pdfjs.PDFDocumentProxy
+  let password: string | undefined
+  for (;;) {
+    try {
+      pdf = await busy('loading', () => pdfjs.openPdf(file.bytes, password))
+      break
+    } catch (e) {
+      if (!pdfjs.isPasswordError(e)) throw e
+      const answer = await ask<string>({ kind: 'password', file: file.name, wrong: password !== undefined })
+      if (answer === null) return null
+      password = answer
+    }
+  }
+  return busy('loading', async () => {
+    const info = await pdfjs.describe(pdf)
+    const locked = info.encrypted && !info.canEdit && !(password && (await isOwnerPassword(file.bytes, password)))
+    const bytes = info.encrypted && !locked ? await decrypt(file.bytes, password) : file.bytes
+    const id = uid()
+    const pages = await pdfjs.readPages(pdf, id)
+    sources.set(id, { bytes, pdf })
+    return { pages, password: password ?? null, locked, canCopy: info.canCopy || !locked, signed: info.signed }
+  })
+}
+
+const isPdf = (f: Picked) => /\.pdf$/i.test(f.name) || String.fromCharCode(...f.bytes.subarray(0, 5)) === '%PDF-'
+
+async function addAsset(file: Picked) {
+  const asset = await importImage(file.bytes)
+  const id = uid()
+  assets.set(id, { ...asset, url: URL.createObjectURL(new Blob([asset.bytes as Uint8Array<ArrayBuffer>], { type: asset.mime })) })
+  return { id, asset }
+}
+
+const blankPage = (width = 595.28, height = 841.89): Page => ({
+  id: uid(), src: null, index: 0, width, height, baseRotate: 0, rotate: 0, objects: [],
+})
+
+/** A picture as a page of its own: A4-sized on the long side, or smaller if the picture is. */
+async function imagePage(file: Picked): Promise<Page> {
+  const { id, asset } = await addAsset(file)
+  const k = Math.min(0.75, 841.89 / Math.max(asset.width, asset.height))
+  const [w, h] = [asset.width * k, asset.height * k]
+  return { ...blankPage(w, h), objects: [{ id: uid(), type: 'image', asset: id, frame: 0, x: 0, y: 0, w, h, opacity: 1 }] }
+}
+
+function addDoc(name: string, pages: Page[], extra: Partial<Doc> = {}) {
+  const doc: Doc = {
+    id: uid(), name, path: null, target: null, pages, past: [], future: [], saved: pages, password: null, savedPassword: null,
+    locked: false, canCopy: true, signed: false, selection: [], current: 0, object: null, ...extra,
+  }
+  set((s) => ({ docs: [...s.docs, doc], active: doc.id, tool: 'select', placing: null, editing: null, search: { ...s.search, hits: [], at: 0 } }))
+}
+
+export async function openFiles(files: Picked[]) {
+  for (const f of files) {
+    try {
+      if (!isPdf(f)) {
+        addDoc(`${f.name.replace(/\.[^.]+$/, '')}.pdf`, [await imagePage(f)], { saved: null })
+        continue
+      }
+      const r = await loadSource(f)
+      if (!r) continue
+      const { pages, password, ...flags } = r
+      addDoc(f.name, pages, { ...flags, path: f.path, password, savedPassword: password })
+      if (r.locked) toast(tr('lockedOpen'))
+    } catch (e) {
+      console.warn(e)
+      toast(tr('openFailed', f.name), 'error')
+    }
+  }
+}
+export const openDialog = async () => openFiles(await pickFiles(['pdf', 'image'], true))
+export const newDocument = () => addDoc(`${tr('untitled')}.pdf`, [blankPage()], { saved: null })
+
+export async function unlock() {
+  const d = activeDoc()
+  const src = d?.locked ? sources.get(d.pages[0].src!) : null
+  if (!d || !src) return
+  for (let wrong = false; ; wrong = true) {
+    const pw = await ask<string>({ kind: 'password', file: d.name, wrong, owner: true })
+    if (pw === null) return
+    if (!(await isOwnerPassword(src.bytes, pw))) continue
+    src.bytes = await decrypt(src.bytes, pw)
+    // A file that opened without a password stays that way; otherwise keep protecting it.
+    patchDoc(d.id, { locked: false, canCopy: true })
+    toast(tr('unlocked'))
+    return
+  }
+}
+
+/** Frees files and pictures no open document (or its undo history) uses any more. */
+function releaseUnused() {
+  const src = new Set<string | null>()
+  const pic = new Set<string>()
+  for (const d of get().docs)
+    for (const pages of [d.pages, ...d.past, ...d.future])
+      for (const p of pages) {
+        src.add(p.src)
+        for (const o of p.objects) if (o.type === 'image') pic.add(o.asset)
+      }
+  for (const [id, s] of sources) {
+    if (src.has(id)) continue
+    void s.pdf.loadingTask.destroy()
+    sources.delete(id)
+  }
+  for (const [id, a] of assets) {
+    if (pic.has(id)) continue
+    URL.revokeObjectURL(a.url)
+    assets.delete(id)
+  }
+}
+
+export async function closeDoc(id: string) {
+  const d = get().docs.find((x) => x.id === id)
+  if (!d) return true
+  if (isDirty(d)) {
+    set({ active: id })
+    const answer = await ask<'ok' | 'alt'>({ kind: 'confirm', title: tr('unsavedTitle'), body: tr('unsavedBody', d.name), ok: tr('save'), alt: tr('discard') })
+    if (answer === null || (answer === 'ok' && !(await save()))) return false
+  }
+  set((s) => {
+    const i = s.docs.findIndex((x) => x.id === id)
+    const docs = s.docs.filter((x) => x.id !== id)
+    return { docs, active: s.active === id ? (docs[Math.min(i, docs.length - 1)]?.id ?? null) : s.active, placing: null, editing: null, search: { ...s.search, hits: [], at: 0 } }
+  })
+  releaseUnused()
+  return true
+}
+export async function closeAll() {
+  for (const d of [...get().docs]) if (!(await closeDoc(d.id))) return false
+  return true
+}
+
+// ---------------------------------------------------------------- saving
+
+const build = (pages: Page[], mode: 'document' | 'extract' = 'document') =>
+  buildPdf({ pages, mode, source: (id) => sources.get(id)!.bytes, asset: (id) => assets.get(id)!, fonts: loadFonts })
+
+/** Builds, protects and re-reads the file. Nothing is written until this succeeds. */
+async function produce(pages: Page[], password: string | null, mode?: 'document' | 'extract') {
+  let bytes = await build(pages, mode)
+  if (password) bytes = await encrypt(bytes, password)
+  set({ busy: tr('verifying') })
+  try {
+    await pdfjs.verify(bytes, pages, password ?? undefined)
+  } catch (e) {
+    throw new VerifyError(message(e))
+  }
+  return bytes
+}
+class VerifyError extends Error {}
+
+const reportSaveError = (e: unknown) => {
+  console.warn(e)
+  toast(tr(e instanceof VerifyError ? 'verifyFailed' : 'saveFailed', message(e)), 'error')
+}
+
+const confirmSigned = async (d: Doc) =>
+  !d.signed || (await ask({ kind: 'confirm', title: tr('signedTitle'), body: tr('signedBody'), ok: tr('continueSave') })) !== null
+
+/** Saves to the file chosen earlier in this session, or asks. The opened original is never the default. */
+export async function save(as = false): Promise<boolean> {
+  const d = activeDoc()
+  if (!d || d.locked || get().busy) return false
+  if (!as && !isDirty(d) && d.target) return true
+  if (!(await confirmSigned(d))) return false
+  let target = as ? null : d.target
+  if (!target) {
+    const suggested = d.target?.name ?? (d.saved ? `${stem(d.name)}${tr('editedSuffix')}.pdf` : d.name)
+    try {
+      target = await pickTarget(suggested, d.target?.kind === 'path' ? d.target.path : d.path)
+    } catch (e) {
+      reportSaveError(e)
+      return false
+    }
+    if (!target) return false
+    if (target.kind === 'path' && target.path === d.path) {
+      const yes = await ask({ kind: 'confirm', title: tr('overwriteTitle'), body: tr('overwriteBody', target.name), ok: tr('overwrite'), danger: true })
+      if (yes === null) return false
+    }
+  }
+  const to = target
+  try {
+    await busy('saving', async () => writeTarget(to, await produce(d.pages, d.password)))
+  } catch (e) {
+    reportSaveError(e)
+    return false
+  }
+  // Compared by identity, so edits made meanwhile still count as unsaved.
+  patchDoc(d.id, { target: to, name: to.name, saved: d.pages, savedPassword: d.password })
+  toast(tr('saved', to.name))
+  return true
+}
+
+export async function protect() {
+  const d = activeDoc()
+  if (!d || d.locked) return
+  const answer = await ask<{ password: string | null }>({ kind: 'protect', current: !!d.password })
+  if (!answer) return
+  patchDoc(d.id, { password: answer.password })
+  toast(tr(answer.password ? 'passwordSet' : 'passwordRemoved'))
+}
+
+export async function extract() {
+  const d = activeDoc()
+  if (!d || d.locked) return
+  const pages = selectedPages(d)
+  try {
+    const target = await pickTarget(`${stem(d.name)}${tr('extractSuffix')}.pdf`, d.path)
+    if (!target) return
+    if (target.kind === 'path' && target.path === d.path) {
+      const yes = await ask({ kind: 'confirm', title: tr('overwriteTitle'), body: tr('overwriteBody', target.name), ok: tr('overwrite'), danger: true })
+      if (yes === null) return
+    }
+    await busy('saving', async () => writeTarget(target, await produce(pages, d.password, 'extract')))
+    toast(tr('saved', target.name))
+  } catch (e) {
+    reportSaveError(e)
+  }
+}
+
+export async function split() {
+  const d = activeDoc()
+  if (!d || d.locked) return
+  const groups = await ask<number[][]>({ kind: 'split', pages: d.pages.length })
+  if (!groups) return
+  try {
+    const folder = await pickFolder()
+    if (!folder) return
+    await busy('saving', async () => {
+      const width = String(groups.length).length
+      const files = []
+      for (const [i, g] of groups.entries()) {
+        const name = `${stem(d.name)}_${String(i + 1).padStart(width, '0')}.pdf`
+        files.push({ name, bytes: await produce(g.map((n) => d.pages[n]), d.password, 'extract') })
+        set({ busy: `${tr('saving')} ${i + 1}/${groups.length}` })
+      }
+      await writeMany(folder, `${stem(d.name)}.zip`, files)
+    })
+    toast(tr('splitDone', groups.length))
+  } catch (e) {
+    reportSaveError(e)
+  }
+}
+
+// ---------------------------------------------------------------- pages
+
+/** The selected pages, or the current one when nothing is selected. */
+export const selectedPages = (d: Doc) => {
+  const picked = d.pages.filter((p) => d.selection.includes(p.id))
+  return picked.length ? picked : d.pages.slice(d.current, d.current + 1)
+}
+const withSelected = (fn: (d: Doc, ids: Set<string>) => void) => () => {
+  const d = activeDoc()
+  if (d && !d.locked) fn(d, new Set(selectedPages(d).map((p) => p.id)))
+}
+
+export const rotate = (by: 90 | 270) =>
+  withSelected((_, ids) => edit((pages) => pages.map((p) => (ids.has(p.id) ? { ...p, rotate: ((p.rotate + by) % 360) as Rot } : p))))()
+
+export const deletePages = withSelected((d, ids) => {
+  if (ids.size >= d.pages.length) return toast(tr('lastPage'), 'error')
+  edit((pages) => pages.filter((p) => !ids.has(p.id)))
+})
+
+export const duplicatePages = withSelected((d, ids) => {
+  const copies = d.pages.filter((p) => ids.has(p.id)).map((p) => ({ ...p, id: uid(), objects: p.objects.map((o) => ({ ...o, id: uid() })) }))
+  insertAfter(d, copies)
+})
+
+export function movePages(to: number) {
+  const d = activeDoc()
+  if (!d) return
+  const ids = new Set(selectedPages(d).map((p) => p.id))
+  const first = d.pages[d.current]?.id
+  edit((pages) => moveItems(pages, (p) => ids.has(p.id), to))
+  patchDoc(d.id, (x) => ({ current: Math.max(0, x.pages.findIndex((p) => p.id === first)) }))
+}
+export const nudgePages = (dir: -1 | 1) =>
+  withSelected((d, ids) => {
+    const at = d.pages.flatMap((p, i) => (ids.has(p.id) ? [i] : []))
+    movePages(dir < 0 ? Math.max(0, at[0] - 1) : Math.min(d.pages.length, at[at.length - 1] + 2))
+  })()
+
+function insertAfter(d: Doc, fresh: Page[], at = d.pages.findLastIndex((p) => selectedPages(d).includes(p)) + 1) {
+  if (!fresh.length) return
+  edit((pages) => [...pages.slice(0, at), ...fresh, ...pages.slice(at)])
+  patchDoc(d.id, { selection: fresh.map((p) => p.id), current: at })
+  goTo(at)
+}
+
+export function insertBlank() {
+  const d = activeDoc()
+  if (!d || d.locked) return
+  const near = d.pages[d.current]
+  insertAfter(d, [blankPage(...(near ? rotatedSize(totalRot(near), near.width, near.height) : []))])
+}
+
+/** Merges files into the open document. */
+export async function insertFiles(files: Picked[], at?: number) {
+  const d = activeDoc()
+  if (!d || d.locked) return
+  const fresh: Page[] = []
+  for (const f of files) {
+    try {
+      if (!isPdf(f)) {
+        fresh.push(await imagePage(f))
+        continue
+      }
+      const r = await loadSource(f)
+      if (!r) continue
+      if (r.locked) toast(tr('lockedInsert', f.name), 'error')
+      else fresh.push(...r.pages)
+    } catch (e) {
+      console.warn(e)
+      toast(tr('openFailed', f.name), 'error')
+    }
+  }
+  // The user may have switched tabs while a password was being asked for.
+  set({ active: d.id })
+  insertAfter(activeDoc()!, fresh, at)
+}
+export const insertDialog = async () => insertFiles(await pickFiles(['pdf', 'image'], true))
+
+// ---------------------------------------------------------------- objects that are placed with a click
+
+export async function placeImage(file?: Picked) {
+  const f = file ?? (await pickFiles(['image'], false))[0]
+  if (!f) return
+  try {
+    set({ placing: { type: 'image', asset: (await addAsset(f)).id }, tool: 'select', editing: null })
+  } catch {
+    toast(tr('imageFailed', f.name), 'error')
+  }
+}
+export async function placeSignature() {
+  const r = await ask<{ paths: [number, number][][]; ratio: number }>({ kind: 'signature' })
+  if (r) set({ placing: { type: 'signature', ...r }, tool: 'select', editing: null })
+}
+
+// ---------------------------------------------------------------- search
+
+const textCache = new Map<string, Promise<TextItem[]>>()
+/** Text of a source page, in the same order as the text layer's elements. */
+export function pageText(p: Page): Promise<TextItem[]> {
+  if (!p.src) return Promise.resolve([])
+  const key = `${p.src}/${p.index}`
+  let t = textCache.get(key)
+  if (!t) {
+    if (textCache.size > 5000) textCache.clear()
+    const pdf = sources.get(p.src)!.pdf
+    t = pdf.getPage(p.index + 1).then(async (page) => ((await page.getTextContent()).items as TextItem[]).filter((i) => i.str !== undefined))
+    textCache.set(key, t)
+  }
+  return t
+}
+
+let searchRun = 0
+export async function runSearch(query: string) {
+  const run = ++searchRun
+  const d = activeDoc()
+  set((s) => ({ search: { ...s.search, query, hits: [], at: 0, running: !!query.trim() } }))
+  if (!d || !query.trim()) return
+  const hits: { page: string; n: number }[] = []
+  const later = () => run !== searchRun
+  for (const [i, p] of d.pages.entries()) {
+    const items = await pageText(p).catch(() => [])
+    if (later()) return
+    const found = findInItems(items, query)
+    if (!found.length) continue
+    const firstHit = !hits.length
+    found.forEach((_, n) => hits.push({ page: p.id, n }))
+    if (firstHit) goTo(i)
+    set((s) => ({ search: { ...s.search, hits: [...hits] } }))
+  }
+  set((s) => ({ search: { ...s.search, running: false } }))
+}
+export function stepSearch(by: 1 | -1) {
+  const { search } = get()
+  if (!search.hits.length) return
+  const at = (search.at + by + search.hits.length) % search.hits.length
+  set({ search: { ...search, at } })
+  const i = activeDoc()?.pages.findIndex((p) => p.id === search.hits[at].page) ?? -1
+  if (i >= 0) goTo(i)
+}
+export const closeSearch = () => {
+  searchRun++
+  set({ search: { open: false, query: '', hits: [], at: 0, running: false } })
+}
