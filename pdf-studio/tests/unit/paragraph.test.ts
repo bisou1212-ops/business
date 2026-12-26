@@ -77,7 +77,7 @@ describe('paragraphs', () => {
     const long = retype(s, `${editText(s)} Added words that need one more line.`)
     const l = layoutEdit(t, p, long, set)
     expect(l.rows.map((r) => r.y)).toEqual([0, 14, 28, 42])
-    expect(collides(t, p, long, l, p.flow.lines)).toBe(true)
+    expect(collides(t, p, long, l, p.flow.lines, () => [0, 0])).toBe(true)
     const short = retype(s, 'Now a single line.')
     expect(rowsOf(short, layoutEdit(t, p, short, set))).toEqual(['Now a single line.'])
     expect((await openPdf(await save(bytes, [short]))).pages[0].text).toMatch(/^Now a single line\.\s*Below$/)

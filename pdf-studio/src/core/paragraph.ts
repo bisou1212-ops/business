@@ -312,7 +312,7 @@ export function joinLines(text: PageText, lines: TextLine[], col?: [number, numb
     size: Math.max(...lines.map((l) => l.size)),
     width: right,
     extra: lines.flatMap((l) => l.extra),
-    flow: { lines: lines.map((l) => l.id), width: right - left, leading },
+    flow: { lines: lines.map((l) => l.id), width: right - left, leading, push: true },
   }
 }
 

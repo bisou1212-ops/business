@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { apply, invert, type Matrix, mul, rotatedSize, rotation } from '../core/geometry'
 import type { PageText, TextLine } from '../core/pageText'
 import { findParagraphs, isParagraph, mergeEdits, originalOf, paragraphWith } from '../core/paragraph'
-import { charRange, collides, columnOf, type EditFonts, editText, isUnchanged, layoutEdit, type LineLayout, restyle, type RowLayout, retype, startEdit, type TextEdit } from '../core/textEdit'
+import { type PushPlan, planPush } from '../core/push'
+import { moveObjects } from '../core/pushObjects'
+import { charRange, collides, columnOf, cutOff, type EditFonts, editText, isUnchanged, layoutEdit, type LineLayout, restyle, type RowLayout, retype, startEdit, type TextEdit } from '../core/textEdit'
 import { type Page, totalRot } from '../core/types'
 import { currentFonts, findInstalled, loadFonts } from '../services/fonts'
 import { fontsChanged, originalText } from '../services/pageDoc'
@@ -16,7 +18,10 @@ const ASCENT = 0.92
 const DESCENT = 0.26
 
 /** Line coordinates (x along the baseline, y down from it) → page as displayed. */
-const lineToView = (l: TextLine, page: Page): Matrix => mul(rotation(totalRot(page), page.width, page.height), [l.dir[0], l.dir[1], -l.up[0], -l.up[1], l.x, l.y])
+const lineToView = (l: TextLine, page: Page, plan: PushPlan): Matrix => {
+  const [dx, dy] = plan.line(l.id)
+  return mul(rotation(totalRot(page), page.width, page.height), [l.dir[0], l.dir[1], -l.up[0], -l.up[1], l.x + dx, l.y + dy])
+}
 
 /** Text offset at which each character starts, and the end. */
 const offsets = (e: TextEdit) => {
@@ -81,7 +86,7 @@ export function TextEditLayer({ page, px }: { page: Page; px: number }) {
       ([t]) => !gone && setText(t),
       (e) => {
         console.warn(e)
-        if (!gone) setText({ lines: [], fonts: [], crop: { x: 0, y: 0, w, h }, root: null as never })
+        if (!gone) setText({ lines: [], fonts: [], crop: { x: 0, y: 0, w, h }, root: null as never, shows: [], paths: [], units: [] })
       },
     )
     return () => void (gone = true)
@@ -93,6 +98,8 @@ export function TextEditLayer({ page, px }: { page: Page; px: number }) {
     return [((e.clientX - r.left) * w) / r.width, ((e.clientY - r.top) * h) / r.height]
   }
   const fonts = currentFonts()
+  const fontRev = useStore((s) => s.fontRev)
+  const plan = useMemo(() => (text && fonts ? planPush(text, page.edits, fonts) : null), [text, page.edits, fonts, fontRev])
   const line = text && open && originalOf(text, open.line, open.lines)
   // What a click opens: paragraphs, except where single lines of them have been edited, and all other lines.
   const units = useMemo((): Unit[] => {
@@ -115,7 +122,7 @@ export function TextEditLayer({ page, px }: { page: Page; px: number }) {
     e.preventDefault()
     e.stopPropagation()
     if (!l.editable) return toast(tr('textNotEditable'))
-    const [x, y] = apply(invert(lineToView(l, page)), at(e))
+    const [x, y] = apply(invert(lineToView(l, page, plan!)), at(e))
     // The desktop app can use the full original font for letters the file does not contain.
     if (isDesktop) await lookUpFonts(l.styles.map((s) => s.font.name))
     const edit = had ?? startEdit(l)
@@ -125,7 +132,7 @@ export function TextEditLayer({ page, px }: { page: Page; px: number }) {
     patchDoc(doc.id, { current: doc.pages.findIndex((p) => p.id === page.id), selection: [], object: null })
   }
 
-  if (!text || !fonts) return null
+  if (!text || !fonts || !plan) return null
   return (
     <div data-testid="text-edit" className="absolute inset-0" style={{ cursor: 'default' }}>
       <svg
@@ -148,7 +155,7 @@ export function TextEditLayer({ page, px }: { page: Page; px: number }) {
               data-line={edit ? editText(edit) : l.chars.map((c) => c.ch).join('')}
               data-rows={rows.length || 1}
               data-editable={l.editable}
-              transform={`matrix(${lineToView(l, page).join(' ')})`}
+              transform={`matrix(${lineToView(l, page, plan).join(' ')})`}
               x={gone ? 0 : start}
               y={-l.size * ASCENT}
               width={Math.max(gone ? l.width : width, l.size * 0.3)}
@@ -162,7 +169,7 @@ export function TextEditLayer({ page, px }: { page: Page; px: number }) {
           )
         })}
       </svg>
-      {line && open && <LineEditor key={`${line.id} ${open.lines}`} page={page} px={px} text={text} line={line} lines={open.lines} fonts={fonts} caret={caret} onCaret={setCaret} at={at} size={[w, h]} />}
+      {line && open && <LineEditor key={`${line.id} ${open.lines}`} page={page} px={px} text={text} plan={plan} line={line} lines={open.lines} fonts={fonts} caret={caret} onCaret={setCaret} at={at} size={[w, h]} />}
     </div>
   )
 }
@@ -177,6 +184,7 @@ interface EditorProps {
   page: Page
   px: number
   text: PageText
+  plan: PushPlan
   line: TextLine
   /** Set for a paragraph: the lines it is made of. */
   lines?: string[]
@@ -192,7 +200,7 @@ interface EditorProps {
  * The page itself shows the text, drawn from the edited file, so what is seen is what gets saved.
  * An invisible text field takes the keyboard and input methods; caret and selection are drawn here.
  */
-function LineEditor({ page, px, text, line, lines, fonts, caret, onCaret, at, size }: EditorProps) {
+function LineEditor({ page, px, text, plan, line, lines, fonts, caret, onCaret, at, size }: EditorProps) {
   const field = useRef<HTMLTextAreaElement>(null)
   const popup = useRef<HTMLDivElement>(null)
   useStore((s) => s.fontRev)
@@ -223,13 +231,15 @@ function LineEditor({ page, px, text, line, lines, fonts, caret, onCaret, at, si
   }
   useEffect(() => select(caret, caret), [])
 
+  const withEdits = (p: Page, edits: TextEdit[]): Page => ({ ...p, edits: edits.length ? edits : undefined, objects: moveObjects(p, planPush(text, p.edits, fonts), planPush(text, edits, fonts)) })
   const commit = (next: TextEdit, merge: string) => {
     if (next === latest.current) return
     latest.current = next
     updatePage(page.id, (p) => {
       const edits = (p.edits ?? []).filter((e) => !covers(e))
-      if (!isUnchanged(line, next)) edits.push(next)
-      return { ...p, edits: edits.length ? edits : undefined }
+      // Turning off "push" before typing has to last until the text is typed.
+      if (!isUnchanged(line, next) || next.flow?.push === false) edits.push(next)
+      return withEdits(p, edits)
     }, `${merge}:${page.id}:${line.id}`)
   }
   const chars = (): [number, number] => (from === to ? [0, edit.chars.length] : charRange(edit, from, to))
@@ -239,7 +249,7 @@ function LineEditor({ page, px, text, line, lines, fonts, caret, onCaret, at, si
   const patch = (p: Parameters<typeof restyle>[2]) => commit(restyle(latest.current, chars(), p), `style-${Object.keys(p)[0]}`)
   const close = () => set({ textEdit: null })
 
-  const m = lineToView(line, page)
+  const m = lineToView(line, page, plan)
   const inv = invert(m)
   const point = (e: { clientX: number; clientY: number }) => {
     const [x, y] = apply(inv, at(e))
@@ -268,7 +278,7 @@ function LineEditor({ page, px, text, line, lines, fonts, caret, onCaret, at, si
   })
   const [colLeft, colRight] = para ? columnOf(para, edit) : [0, 0]
   const grip = edit.anchor === 'right' ? colLeft : colRight
-  const crowded = !!para && !isUnchanged(line, edit) && collides(text, line, edit, layout, ids)
+  const crowded = !!para && !isUnchanged(line, edit) && (collides(text, line, edit, layout, ids, plan.line) || (!edit.flow!.push && cutOff(line, layout)))
 
   /** Up, down, Home and End follow the lines on the page, which the text field knows nothing about. */
   const move = (key: string, extend: boolean) => {
@@ -301,17 +311,18 @@ function LineEditor({ page, px, text, line, lines, fonts, caret, onCaret, at, si
       if (!p) return
       const old = page.edits?.filter((e) => p.flow.lines.includes(e.line)) ?? []
       const next = mergeEdits(p, startEdit(p), old)
-      if (old.length) updatePage(page.id, (q) => ({ ...q, edits: [...q.edits!.filter((e) => !old.includes(e)), ...(isUnchanged(p, next) ? [] : [next])] }))
+      if (old.length) updatePage(page.id, (q) => withEdits(q, [...q.edits!.filter((e) => !old.includes(e)), ...(isUnchanged(p, next) ? [] : [next])]))
       onCaret(Math.max(0, editText(next).indexOf(value.trim())) + to)
       set({ textEdit: { page: page.id, line: p.id, lines: p.flow.lines } })
     } else if (para.rows.length === 1) {
       const { flow: _, ...rest } = edit
       const next: TextEdit = { ...rest, anchor: edit.anchor === 'justify' ? 'left' : edit.anchor, chars: edit.chars.map((c) => (c.c === '\n' ? { ...c, c: ' ' } : c)) }
       const single = originalOf(text, line.id)!
-      if (page.edits?.some(covers)) updatePage(page.id, (q) => ({ ...q, edits: [...q.edits!.filter((e) => !covers(e)), ...(isUnchanged(single, next) ? [] : [next])] }))
+      if (page.edits?.some(covers)) updatePage(page.id, (q) => withEdits(q, [...q.edits!.filter((e) => !covers(e)), ...(isUnchanged(single, next) ? [] : [next])]))
       onCaret(to)
       set({ textEdit: { page: page.id, line: line.id } })
     } else {
+      if (page.edits?.some(covers)) updatePage(page.id, (q) => withEdits(q, q.edits!.filter((e) => !covers(e))))
       const row = para.rows[spot.row]
       onCaret(to - starts[row.from])
       set({ textEdit: { page: page.id, line: row.id } })
@@ -450,6 +461,9 @@ function LineEditor({ page, px, text, line, lines, fonts, caret, onCaret, at, si
           missing={layout.missing}
           changed={!isUnchanged(line, edit)}
           crowded={crowded}
+          push={para && edit.flow!.push}
+          noRoom={plan.blocked.has(line.id)}
+          onPush={() => commit({ ...latest.current, flow: { ...latest.current.flow!, push: !latest.current.flow!.push } }, 'push')}
           leading={para && (edit.flow!.leading / line.size) * 100}
           canToggle={!para || para.rows.length === 1 || isUnchanged(line, edit)}
           onToggle={toggle}

@@ -390,6 +390,7 @@ test('문단의 폭, 정렬, 줄 간격을 바꾸고 겹치면 알린다', async
   await textLine(page, '본 계약은').click()
   const popup = page.getByRole('toolbar', { name: '글자 속성' })
   await expect(popup.getByRole('alert')).toHaveCount(0)
+  await popup.getByRole('button', { name: '길어지면 아래 내용 밀어내기' }).click()
   const grip = page.getByTestId('text-width').locator('rect').last()
   const b = (await grip.boundingBox())!
   const box = page.getByTestId('text-line')
@@ -443,8 +444,48 @@ test('문단을 한 줄씩 고치다가 다시 문단으로 묶고, 긴 제목�
   expect(rows.join('')).toContain(`제1조 ${CONTRACT}`)
 })
 
+test('문단이 길어지면 아래 내용이 내려가고, 끄면 겹침을 알린다', async ({ page }) => {
+  await open(page, { name: '계약.pdf', bytes: await contract() })
+  await page.keyboard.press('e')
+  const last = textLine(page, '끝')
+  const y = (await last.boundingBox())!.y
+  await textLine(page, '본 계약은').click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.type(' 다만 상황에 따라 협의하여 조정할 수 있다 납기는 발주일로부터 여덟 주 이내로 한다')
+  const popup = page.getByRole('toolbar', { name: '글자 속성' })
+  await expect.poll(async () => (await last.boundingBox())!.y).toBeGreaterThan(y + 20)
+  await expect(popup.getByRole('alert')).toHaveCount(0)
+  const push = popup.getByRole('button', { name: '길어지면 아래 내용 밀어내기' })
+  await expect(push).toHaveAttribute('aria-pressed', 'true')
+  await push.click()
+  await expect.poll(async () => (await last.boundingBox())!.y).toBeCloseTo(y, 0)
+  await expect(popup.getByRole('alert')).toContainText('겹치거나')
+  await push.click()
+  await page.keyboard.press('Escape')
+  // Text that has moved can be edited where it is now.
+  await last.click()
+  await expect(page.getByLabel('편집할 줄')).toHaveValue('끝')
+  await page.keyboard.press('End')
+  await page.keyboard.type('맺음')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('v')
+  await page.waitForTimeout(700)
+  const before = await fingerprint(page, pageBox(page, 1))
+  const { bytes } = await save(page)
+  await open(page, { name: 'b.pdf', bytes })
+  await expect(page).toHaveTitle(/^b/)
+  // The notice about saving covers part of the page for a while.
+  await expect(page.getByText('저장했습니다')).toHaveCount(0, { timeout: 10000 })
+  await page.waitForTimeout(700)
+  const after = await fingerprint(page, pageBox(page, 1))
+  expect(Math.max(...before.map((v, i) => Math.abs(v - after[i])))).toBeLessThan(20)
+  expect((await rowsOn(bytes)).at(-1)).toBe('끝맺음')
+})
+
 /** Average colour of the page in a coarse grid: enough to notice anything moved, missing or recoloured. */
 async function fingerprint(page: Page, box: Locator) {
+  // The page is taller than the window: always look at it from the same place.
+  await box.evaluate((e) => e.scrollIntoView({ block: 'start' }))
   const png = (await box.screenshot({ scale: 'css' })).toString('base64')
   return page.evaluate(async (data) => {
     const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())

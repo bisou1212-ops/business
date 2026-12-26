@@ -1,4 +1,4 @@
-import { AlignCenter, AlignCenterVertical, AlignEndVertical, AlignJustify, AlignLeft, AlignRight, AlignStartVertical, Bold, Check, Italic, RotateCcw, Trash2, WrapText } from 'lucide-react'
+import { AlignCenter, ArrowDownToLine, AlignCenterVertical, AlignEndVertical, AlignJustify, AlignLeft, AlignRight, AlignStartVertical, Bold, Check, Italic, RotateCcw, Trash2, WrapText } from 'lucide-react'
 import type { LineStyle, PageText } from '../core/pageText'
 import type { PdfFont } from '../core/pdfFont'
 import { bundledFonts, type EditStyle, type TextEdit } from '../core/textEdit'
@@ -20,6 +20,10 @@ interface Props {
   changed: boolean
   /** Runs into other text of the page. */
   crowded: boolean
+  /** Whether what follows moves down, null for a single line. */
+  push: boolean | null
+  noRoom: boolean
+  onPush: () => void
   /** Line spacing in percent of the letter size, null for a single line. */
   leading: number | null
   canToggle: boolean
@@ -36,7 +40,7 @@ interface Props {
 }
 
 /** The small window next to the line being edited. */
-export function TextProps({ text, style, original, own, anchor, partial, changed, crowded, leading, canToggle, onToggle, onLeading, substituted, missing, onPatch, onAnchor, onReset, onDelete, onDone, onFindFont }: Props) {
+export function TextProps({ text, style, original, own, anchor, partial, changed, crowded, push, noRoom, onPush, leading, canToggle, onToggle, onLeading, substituted, missing, onPatch, onAnchor, onReset, onDelete, onDone, onFindFont }: Props) {
   const t = useT()
   // One entry per typeface, even when the file stores it in several pieces.
   const fonts = text.fonts.filter((f, i, all) => f.ok && (f.id === style.font || (f.name !== own?.name && all.findIndex((x) => x.ok && x.name === f.name) === i)))
@@ -75,9 +79,11 @@ export function TextProps({ text, style, original, own, anchor, partial, changed
           <WrapText size={15} />{t('paragraph')}
         </button>
         {leading !== null && <label className="flex items-center gap-1 text-xs text-dim">{t('leading')}<span className="w-16"><NumberField label={t('leading')} value={Math.round(leading)} min={50} max={500} onChange={onLeading} /></span></label>}
+        {push !== null && button(t('push'), push, <ArrowDownToLine size={15} />, onPush)}
         <span className="min-w-0 flex-1 truncate text-right text-xs text-dim">{t(partial ? 'onSelection' : leading === null ? 'wholeLine' : 'wholeParagraph')}</span>
       </div>
-      {crowded && <p role="alert" className="text-xs text-danger">{t('crowded')}</p>}
+      {noRoom && push && <p role="alert" className="text-xs text-danger">{t('noRoom')}</p>}
+      {crowded && !(noRoom && push) && <p role="alert" className="text-xs text-danger">{t('crowded')}</p>}
       {substituted.length > 0 && (
         <p role="status" className="text-xs break-words">
           {t('substituted', substituted.join(' '))}

@@ -19,6 +19,34 @@ export interface Scope {
   form: PDFStream | null
 }
 
+/** x1, y1, x2, y2 on the page. */
+export type Bounds = [number, number, number, number]
+
+/** Lines and areas drawn or used for clipping. */
+export interface PathArt {
+  scope: Scope
+  /** Operators that build it. */
+  ops: number[]
+  ctm: Matrix
+  subs: { box: Bounds; curved: boolean }[]
+  box: Bounds
+  painted: boolean
+  /** The part that hides what was drawn before, if it is filled. */
+  cover: Bounds | null
+}
+/** Images, shadings and forms: things that move as a whole. */
+export interface Unit {
+  scope: Scope
+  from: number
+  to: number
+  ctm: Matrix
+  box: Bounds
+  /** Set for forms whose content was read as well. */
+  inner: Scope | null
+  /** Corners of a form's own box, in its coordinates, and its matrix to the page. */
+  bbox?: { box: Bounds; ctm: Matrix }
+}
+
 interface State {
   ctm: Matrix
   font: PdfFont | null
@@ -35,6 +63,8 @@ interface State {
   color: string | null
   components: number
   gs: string
+  /** Bounds of the clipping path on the page. */
+  clip: Bounds
 }
 
 /** One text-showing operator. */
@@ -109,6 +139,9 @@ export interface PageText {
   fonts: PdfFont[]
   crop: Box
   root: Scope
+  shows: Show[]
+  paths: PathArt[]
+  units: Unit[]
 }
 
 const nums = (args: Tok[]) => args.flatMap((a) => (a.t === 'num' ? [a.v] : []))
@@ -137,6 +170,8 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf): PageText {
   const fonts: PdfFont[] = []
   const byObject = new Map<PDFObject, PdfFont>()
   const shows: Show[] = []
+  const paths: PathArt[] = []
+  const units: Unit[] = []
 
   const res = (r: PDFDict | null, kind: string, name: string) => {
     const d = r?.lookup(N(kind))
@@ -167,6 +202,31 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf): PageText {
     /** After text whose width is uncertain, everything up to the next explicit position is too. */
     let lost = false
     let inText = false
+    let art: PathArt | null = null
+    let clips = false
+    let image = -1
+    const point = (i: number, x: number, y: number, fresh = false, curved = false) => {
+      art ??= { scope, ops: [], ctm: st.ctm, subs: [], box: NOWHERE, painted: false, cover: null }
+      if (art.ops[art.ops.length - 1] !== i) art.ops.push(i)
+      if (fresh || !art.subs.length) art.subs.push({ box: NOWHERE, curved: false })
+      const sub = art.subs[art.subs.length - 1]
+      const [px, py] = apply(mul(base, st.ctm), [x, y])
+      sub.box = around(sub.box, [px, py, px, py])
+      sub.curved ||= curved
+    }
+    const endPath = (painted: boolean, filled = false) => {
+      if (art) {
+        art.box = art.subs.reduce((b, s) => around(b, s.box), NOWHERE)
+        art.painted = painted
+        if (filled) art.cover = within(st.clip, art.box)
+        if (clips) st = { ...st, clip: within(st.clip, art.box) }
+        if (painted || clips) paths.push(art)
+      }
+      art = null
+      clips = false
+    }
+    const boundsOf = (m: Matrix, [x1, y1, x2, y2]: Bounds) =>
+      ([[x1, y1], [x2, y1], [x2, y2], [x1, y2]] as [number, number][]).map((c) => apply(m, c)).reduce<Bounds>((b, [x, y]) => around(b, [x, y, x, y]), NOWHERE)
     const nextLine = (x: number, y: number) => {
       tm = tlm = mul(tlm, [1, 0, 0, 1, x, y])
       lost = false
@@ -241,17 +301,38 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf): PageText {
           if (f instanceof PDFArray) st = { ...st, font: fontOf(f.get(0)), fontName: '', size: (f.lookup(1) as PDFNumber).asNumber() }
           break
         }
+        case 'm': case 'l': if (n.length >= 2) point(i, n[0], n[1], o.op === 'm'); break
+        case 'c': case 'v': case 'y': for (let k = 0; k + 1 < n.length; k += 2) point(i, n[k], n[k + 1], false, true); break
+        case 're': if (n.length >= 4) { point(i, n[0], n[1], true); point(i, n[0] + n[2], n[1]); point(i, n[0], n[1] + n[3]); point(i, n[0] + n[2], n[1] + n[3]) } break
+        case 'W': case 'W*': clips = true; break
+        case 'n': endPath(false); break
+        case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'b': case 'b*': endPath(true, true); break
+        case 'S': case 's': endPath(true); break
+        case 'sh': units.push({ scope, from: i, to: i, ctm: st.ctm, box: st.clip, inner: null }); break
+        case 'BI': image = i; break
+        case 'ID': if (image >= 0) units.push({ scope, from: image, to: i, ctm: st.ctm, box: within(st.clip, boundsOf(mul(base, st.ctm), [0, 0, 1, 1])), inner: null }); break
         case 'BMC': case 'BDC': marked.push(i); break
         case 'EMC': marked.pop(); break
         case 'Do': {
           const form = ctx.lookup(res(scope.resources, 'XObject', (o.args[0] as { v?: string })?.v ?? ''))
+          if (form instanceof PDFStream && form.dict.lookup(N('Subtype')) === N('Image')) units.push({ scope, from: i, to: i, ctm: st.ctm, box: within(st.clip, boundsOf(mul(base, st.ctm), [0, 0, 1, 1])), inner: null })
           if (!(form instanceof PDFStream) || form.dict.lookup(N('Subtype')) !== N('Form') || depth > 8) break
           for (let s: Scope | null = scope; s; s = s.parent) if (s.form === form) return
           const bytes = streamBytes(form)!
           const m = form.dict.lookup(N('Matrix'))
           const matrix = m instanceof PDFArray && m.size() === 6 ? (m.asArray().map((x) => (ctx.lookup(x) as PDFNumber).asNumber()) as Matrix) : ID
           const own = form.dict.lookup(N('Resources'))
-          run({ parent: scope, at: i, bytes, ops: parseOps(bytes), resources: own instanceof PDFDict ? own : scope.resources, form }, { ...st, ctm: mul(st.ctm, matrix) }, depth + 1)
+          const inner: Scope = { parent: scope, at: i, bytes, ops: parseOps(bytes), resources: own instanceof PDFDict ? own : scope.resources, form }
+          const bb = form.dict.lookup(N('BBox'))
+          const ctm = mul(st.ctm, matrix)
+          const unit: Unit = { scope, from: i, to: i, ctm: st.ctm, box: st.clip, inner }
+          if (bb instanceof PDFArray && bb.size() === 4) {
+            const box = bb.asArray().map((x) => (ctx.lookup(x) as PDFNumber).asNumber()) as Bounds
+            unit.bbox = { box, ctm }
+            unit.box = within(st.clip, boundsOf(mul(base, ctm), box))
+          }
+          units.push(unit)
+          run(inner, { ...st, ctm, clip: unit.box }, depth + 1)
         }
       }
     })
@@ -260,10 +341,13 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf): PageText {
   const bytes = contentBytes(ctx, leaf)
   const resources = ctx.lookup(leaf.getInheritableAttribute(N('Resources')))
   const root: Scope = { parent: null, at: 0, bytes, ops: parseOps(bytes), resources: resources instanceof PDFDict ? resources : null, form: null }
-  run(root, { ctm: ID, font: null, fontName: '', size: 0, tc: 0, tw: 0, th: 1, tl: 0, rise: 0, mode: 0, fill: { space: '', paint: '0', op: 'g' }, color: '#000000', components: 1, gs: '' }, 0)
-  return { lines: findLines(shows, base, crop), fonts, crop, root }
+  run(root, { ctm: ID, font: null, fontName: '', size: 0, tc: 0, tw: 0, th: 1, tl: 0, rise: 0, mode: 0, fill: { space: '', paint: '0', op: 'g' }, color: '#000000', components: 1, gs: '', clip: [-1e6, -1e6, 1e6, 1e6] }, 0)
+  return { lines: findLines(shows, base, crop), fonts, crop, root, shows, paths, units }
 }
 
+const NOWHERE: Bounds = [Infinity, Infinity, -Infinity, -Infinity]
+const around = (a: Bounds, b: Bounds): Bounds => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]
+const within = (a: Bounds, b: Bounds): Bounds => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]
 const invertible = (m: Matrix) => (Math.abs(m[0] * m[3] - m[1] * m[2]) > 1e-12 ? invert(m) : ID)
 export const latin = (b: Uint8Array) => {
   let s = ''

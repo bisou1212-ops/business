@@ -32,6 +32,8 @@ export interface Flow {
   width: number
   /** Distance between baselines. */
   leading: number
+  /** Whether what stands below moves down when the text gets longer. */
+  push: boolean
 }
 export interface TextEdit {
   line: string
@@ -477,17 +479,30 @@ function setRows(p: Paragraph, e: TextEdit, placed: Placed[]): RowLayout[] {
 }
 
 /** Lines that would come to stand on other text of the page, or outside of it. */
-export function collides(text: PageText, line: TextLine, e: TextEdit, layout: LineLayout, own: string[]) {
+export function collides(text: PageText, line: TextLine, e: TextEdit, layout: LineLayout, own: string[], moved: (id: string) => [number, number]) {
   const box = (x: number, y: number, w: number, size: number): [number, number, number, number] => [x, y - size * 0.85, x + w, y + size * 0.1]
   const others = text.lines.filter((l) => !own.includes(l.id) && l.dir[0] * line.dir[0] + l.dir[1] * line.dir[1] > 0.9998).map((l) => {
-    const [dx, dy] = [l.x - line.x, l.y - line.y]
+    const [a, b] = [moved(l.id), moved(line.id)]
+    const [dx, dy] = [l.x + a[0] - line.x - b[0], l.y + a[1] - line.y - b[1]]
     return box(dx * line.dir[0] + dy * line.dir[1], -(dx * line.up[0] + dy * line.up[1]), l.width, l.size)
   })
   return layout.rows.some((r) => {
     if (r.kept !== undefined || r.width <= 0) return false
     const size = Math.max(...e.chars.slice(r.from, r.to).map((c) => e.styles[c.s].size))
     const b = box(r.x, r.y, r.width, size)
-    const [px, py] = [line.x + line.dir[0] * (r.x + r.width) - line.up[0] * r.y, line.y + line.dir[1] * (r.x + r.width) - line.up[1] * r.y]
+    const [sx, sy] = moved(line.id)
+    const [px, py] = [sx + line.x + line.dir[0] * (r.x + r.width) - line.up[0] * r.y, sy + line.y + line.dir[1] * (r.x + r.width) - line.up[1] * r.y]
     return px < 0 || py < 0 || px > text.crop.w || py > text.crop.h || others.some((o) => b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3])
   })
+}
+
+/** True when part of the text leaves the area, such as a table cell, outside which the file shows nothing. */
+export function cutOff(line: TextLine, layout: LineLayout) {
+  const clip = line.chars.find((c) => c.glyph)?.glyph?.show.state.clip
+  if (!clip) return false
+  const outside = (x: number, y: number) => {
+    const [px, py] = [line.x + line.dir[0] * x - line.up[0] * y, line.y + line.dir[1] * x - line.up[1] * y]
+    return px < clip[0] - 1 || py < clip[1] - 1 || px > clip[2] + 1 || py > clip[3] + 1
+  }
+  return layout.rows.some((r) => r.width > 0 && r.kept === undefined && (outside(r.x, r.y) || outside(r.x + r.width, r.y)))
 }

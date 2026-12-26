@@ -2,9 +2,11 @@ import { type PDFContext, PDFDict, PDFName, type PDFObject, type PDFPageLeaf, ty
 import { glyphHex } from './fontEmbed'
 import { apply, invert, type Matrix, mul } from './geometry'
 import type { Entry } from './lexer'
-import { escapeName, type Glyph, latin, readPageText, type Scope, type Show } from './pageText'
+import { escapeName, type Bounds, type Glyph, latin, readPageText, type Scope, type Show } from './pageText'
 import { PdfFont } from './pdfFont'
 import { isParagraph, originalOf } from './paragraph'
+import { planPush } from './push'
+import { pushAnnotations, pushContent } from './pushWrite'
 import { type EditFonts, layoutEdit, type Placed, type TextEdit } from './textEdit'
 import type { Ttf } from './ttf'
 
@@ -23,6 +25,8 @@ interface Touched {
   splices: Map<number, string>
   removed: Map<Show, Set<Glyph>>
   added: Map<Show, string[]>
+  wraps: { from: number; to: number; before: string; after: string }[]
+  bbox: Bounds | null
 }
 
 /**
@@ -35,7 +39,7 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
   const touched = new Map<Scope, Touched>()
   const touch = (s: Scope) => {
     let t = touched.get(s)
-    if (!t) touched.set(s, (t = { resources: null, splices: new Map(), removed: new Map(), added: new Map() }))
+    if (!t) touched.set(s, (t = { resources: null, splices: new Map(), removed: new Map(), added: new Map(), wraps: [], bbox: null }))
     return t
   }
   /** A private copy of the stream's resources, to add to without affecting other pages. */
@@ -64,6 +68,34 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
     return `PSe${i}`
   }
 
+  // Before any line is rewritten: that takes precedence over what is done here to the same operator.
+  const plan = planPush(text, edits, fonts)
+  const pushed = plan.empty ? null : pushContent(text, plan, base, {
+    wrap: (scope, from, to, before, after) => void touch(scope).wraps.push({ from, to, before, after }),
+    replace: (scope, index, s) => void touch(scope).splices.set(index, s),
+    bbox: (scope, box) => void (touch(scope).bbox = box),
+  })
+  if (pushed) pushAnnotations(ctx, leaf, plan, base)
+
+  /**
+   * New text may stand where the file paints a background later on, as word processors do for
+   * every line. It then has to come after that. `box` is where it goes, `home` where it came from.
+   */
+  const hostFor = (show: Show, box: Bounds, home: Bounds): Show => {
+    const hides = [...text.paths.flatMap((p) => (p.cover && p.scope === show.scope ? [{ at: p.ops[p.ops.length - 1], box: p.cover }] : [])),
+      ...text.units.flatMap((u) => (u.scope === show.scope && !u.inner ? [{ at: u.to, box: u.box }] : []))]
+      .filter((h) => h.at > show.index && !meets(h.box, home))
+      .filter((h) => {
+        const [dx, dy] = pushed ? plan.point([(h.box[0] + h.box[2]) / 2, (h.box[1] + h.box[3]) / 2], h.box) : [0, 0]
+        return meets([h.box[0] + dx, h.box[1] + dy, h.box[2] + dx, h.box[3] + dy], box)
+      })
+    if (!hides.length) return show
+    const after = Math.max(...hides.map((h) => h.at))
+    const fits = (s: Show) => s.scope === show.scope && s.index > after && s.state.gs === show.state.gs && !s.lost && s.state.ctm.every((n, i) => Math.abs(n - show.state.ctm[i]) < 1e-6)
+      && s.state.clip.every((n, i) => (i < 2 ? n <= box[i] + 1 : n >= box[i] - 1))
+    return text.shows.find(fits) ?? show
+  }
+
   for (const edit of edits) {
     const line = originalOf(text, edit.line, edit.flow?.lines)
     if (!line?.editable) throw new Error(`Text line ${edit.line} not found`)
@@ -79,6 +111,8 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
     }
     const placed = layout.placed.filter((p) => !layout.rows.some((r) => r.kept !== undefined && p.i >= r.from && p.i < r.to))
     const lastShow = new Map<number, Show>()
+    /** Once a piece has been put off, what follows it comes after it as well. */
+    let floor: Show | null = null
     for (const run of runs(placed)) {
       const style = edit.styles[run[0].style]
       const from = line.styles[style.from]
@@ -92,11 +126,25 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
         : addResource(scope, 'Font', useFont(run[0].font as Ttf, run.map((p) => p.gid), run.map((p) => p.ch).join('')))
       const size = (state.size * style.size) / from.size
       const lift = from.rise
-      const at: [number, number] = [line.x + line.dir[0] * run[0].x + line.up[0] * (lift - run[0].y), line.y + line.dir[1] * run[0].x + line.up[1] * (lift - run[0].y)]
+      const [sx, sy] = pushed?.(show, edit.line) ?? [0, 0]
+      const at: [number, number] = [sx + line.x + line.dir[0] * run[0].x + line.up[0] * (lift - run[0].y), sy + line.y + line.dir[1] * run[0].x + line.up[1] * (lift - run[0].y)]
       const [e, g] = apply(invert(mul(base, state.ctm)), at)
       let m: Matrix = [tm[0], tm[1], tm[2], tm[3], 0, 0]
       if (style.italic) m = mul(m, [1, 0, SLANT / (state.th || 1), 1, 0, 0])
+      const wide = run[run.length - 1].x - run[0].x + style.size * 0.5
+      const boxAt = ([x, y]: [number, number], w: number): Bounds => {
+        const [x2, y2] = [x + line.dir[0] * w + line.up[0] * style.size * 0.6, y + line.dir[1] * w + line.up[1] * style.size * 0.6]
+        return [Math.min(x, x2), Math.min(y, y2), Math.max(x, x2), Math.max(y, y2)]
+      }
+      const first = show.items.find((x) => typeof x !== 'number')
+      let host = first ? hostFor(show, boxAt(at, wide), boxAt([first.x, first.y], style.size * 0.5)) : show
+      if (floor && floor.scope === scope && host.index < floor.index && floor.state.ctm.every((n, i) => n === state.ctm[i]) && floor.state.gs === state.gs) host = floor
+      if (host !== show) floor = host
       const out = [`/${escapeName(name)} ${f(size)} Tf 0 Tc 0 Tw 0 Ts`, `${[...m.slice(0, 4), e, g].map(f).join(' ')} Tm`]
+      if (host !== show) {
+        const { space, paint, op } = state.fill
+        out.push(`${f((state.th || 1) * 100)} Tz ${state.mode} Tr`, `${space ? `${space} cs ` : ''}${op ? `${paint} ${op}` : ''}`)
+      }
       if (style.color) out.push(`${hexToRgb(style.color)} rg`)
       if (style.bold) {
         const { space, paint, op } = state.fill
@@ -116,18 +164,19 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
       for (const [shown, k] of parts) body += Math.abs(k) < 0.02 ? shown : `${shown}> ${k} <`
       out.push(`[${body}>] TJ`)
       const { added } = touch(scope)
-      if (!added.has(show)) added.set(show, [])
+      if (!added.has(host)) added.set(host, [])
       if (from.shift) {
         const [e2, g2] = apply(invert(mul(base, state.ctm)), [at[0] + from.shift[0], at[1] + from.shift[1]])
         out.push(`${[...m.slice(0, 4), e2, g2].map(f).join(' ')} Tm`, out[out.length - 1])
       }
-      added.get(show)!.push(out.join(' '))
+      added.get(host)!.push(out.join(' '))
     }
   }
 
   for (const [scope, t] of touched) {
     for (const show of new Set([...t.removed.keys(), ...t.added.keys()])) {
-      t.splices.set(show.index, rewrite(show, t.removed.get(show) ?? new Set(), t.added.get(show) ?? []))
+      t.splices.set(show.index, rewrite(show, t.removed.get(show) ?? new Set(), t.added.get(show) ?? [], t.wraps.find((w) => w.from === show.index)))
+      t.wraps = t.wraps.filter((w) => w.from !== show.index)
       for (const i of show.marked) hideOldText(scope, i, t)
     }
   }
@@ -138,7 +187,7 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
     queue.sort((a, b) => depth(a) - depth(b))
     const scope = queue.pop()!
     const t = touched.get(scope)!
-    const stream = ctx.flateStream(splice(scope, t.splices))
+    const stream = ctx.flateStream(splice(scope, t))
     if (!scope.parent) {
       leaf.set(N('Contents'), ctx.register(stream))
       if (t.resources) leaf.set(N('Resources'), t.resources)
@@ -146,6 +195,7 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
     }
     for (const [k, v] of scope.form!.dict.entries()) if (!['Filter', 'DecodeParms', 'Length'].includes(k.decodeText())) stream.dict.set(k, v)
     if (t.resources) stream.dict.set(N('Resources'), t.resources)
+    if (t.bbox) stream.dict.set(N('BBox'), ctx.obj(t.bbox))
     if (!touched.has(scope.parent)) queue.push(scope.parent)
     const parent = touch(scope.parent)
     parent.splices.set(scope.at, `/${addResource(scope.parent, 'XObject', ctx.register(stream))} Do`)
@@ -170,7 +220,9 @@ function runs(placed: Placed[]) {
 }
 
 /** The original operator without the removed characters, followed by the new text. */
-function rewrite(show: Show, removed: Set<Glyph>, added: string[]) {
+const meets = (a: Bounds, b: Bounds) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1
+
+function rewrite(show: Show, removed: Set<Glyph>, added: string[], raised?: { before: string; after: string }) {
   const { state, scope, index } = show
   const op = scope.ops[index]
   const out: string[] = []
@@ -200,7 +252,9 @@ function rewrite(show: Show, removed: Set<Glyph>, added: string[]) {
   }
   flush()
   if (skip) items.push(f(skip))
+  if (raised) out.push(raised.before)
   out.push(`[${items.join(' ')}] TJ`)
+  if (raised) out.push(raised.after)
   if (added.length) {
     // Text objects of their own, each with its own colour and so on; afterwards the text position is put back where it was.
     out.push('ET', ...added.map((a) => `q BT ${a} ET Q`), 'BT', `${show.tlm.map((n) => String(+n.toFixed(7))).join(' ')} Tm`)
@@ -230,14 +284,18 @@ function hideOldText(scope: Scope, index: number, t: Touched) {
   }
 }
 
-function splice(scope: Scope, splices: Map<number, string>) {
+function splice(scope: Scope, { splices, wraps }: Touched) {
   const enc = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0))
   const parts: Uint8Array[] = []
   let at = 0
-  for (const [i, text] of [...splices].sort((a, b) => a[0] - b[0])) {
-    const op = scope.ops[i]
-    parts.push(scope.bytes.subarray(at, op.s), enc(` ${text} `))
-    at = op.e
+  // [start, end) of the old bytes, and what takes their place.
+  const cuts: [number, number, string][] = [...splices].map(([i, text]) => [scope.ops[i].s, scope.ops[i].e, text])
+  for (const w of wraps) cuts.push([scope.ops[w.from].s, scope.ops[w.from].s, w.before], [scope.ops[w.to].e, scope.ops[w.to].e, w.after])
+  // At the same place an insertion that ends something comes first, then one that begins something.
+  cuts.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  for (const [s, e, text] of cuts) {
+    parts.push(scope.bytes.subarray(at, s), enc(` ${text} `))
+    at = e
   }
   parts.push(scope.bytes.subarray(at))
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
