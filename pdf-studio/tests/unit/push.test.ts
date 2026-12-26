@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { type PageText, readPageText } from '../../src/core/pageText'
 import { findParagraphs } from '../../src/core/paragraph'
 import { planPush } from '../../src/core/push'
-import { moveObjects } from '../../src/core/pushObjects'
+import { reflow } from '../../src/core/reflow'
+import type { Page } from '../../src/core/types'
 import { cutOff, editText, layoutEdit, retype, startEdit, type TextEdit } from '../../src/core/textEdit'
 import { buildPdf } from '../../src/core/writer'
 import { fonts, page, samples } from './helpers'
@@ -163,13 +164,12 @@ q 1 0 0 1 50 190 cm /X1 Do Q ${at('Page 1', 250, 50)}`, at('In form', 5, 10))
     const a = await pdf(`${body(50, 350)} ${at('Next', 50, 300)}`)
     const t = await read(a)
     const set = await fonts()
-    const [none, plan] = [planPush(t, [], set), planPush(t, [longer(t)], set)]
     for (const frame of [0, 90] as const) {
       const p = page('a', 0, { width: 600, height: 400, objects: samples(frame).map((o) => ({ ...o, x: frame ? 275 : 100, y: 105, w: 20, h: 20 })) })
-      const moved = moveObjects(p, none, plan)
-      expect([moved[4].x - p.objects[4].x, moved[4].y - 105].map(Math.round)).toEqual(frame ? [-14, 0] : [0, 14])
-      const back = moveObjects({ ...p, objects: moved }, plan, none)
-      expect(back.map((o) => [o.x, o.y])).toEqual(p.objects.map((o) => [o.x, o.y]))
+      const go = (from: Page, edits?: TextEdit[]) => reflow([from], [{ ...from, edits }], p.id, () => t, set).pages[0]
+      const moved = go(p, [longer(t)])
+      expect([moved.objects[4].x - p.objects[4].x, moved.objects[4].y - 105].map(Math.round)).toEqual(frame ? [-14, 0] : [0, 14])
+      expect(go(moved).objects.map((o) => [o.x, o.y].map(Math.round))).toEqual(p.objects.map((o) => [o.x, o.y]))
     }
   })
 })

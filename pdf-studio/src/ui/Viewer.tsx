@@ -140,9 +140,12 @@ export function Viewer({ doc }: { doc: Doc }) {
     addEventListener('pointerup', up)
   }
 
+  // The page with the open text hosts its editor, also while the end of that text is on a later page.
   const markup = (['highlight', 'underline', 'strikeout'] as string[]).includes(tool) ? (tool as MarkupObj['type']) : null
   const first = Math.max(0, pageAt(layout.tops, scroll) - 1)
   const end = Math.min(doc.pages.length - 1, pageAt(layout.tops, scroll + size.h) + 1)
+  const host = textPage ? doc.pages.findIndex((p) => p.id === textPage) : -1
+  const shown = doc.pages.map((_, i) => i).filter((i) => (i >= first && i <= end) || i === host)
 
   return (
     <div
@@ -161,8 +164,8 @@ export function Viewer({ doc }: { doc: Doc }) {
     >
       <div className="relative" style={{ width: layout.width, height: layout.height }}>
         {size.w > 0 &&
-          doc.pages.slice(first, end + 1).map((p, k) => {
-            const i = first + k
+          shown.map((i) => {
+            const p = doc.pages[i]
             const [w, h] = sizes[i]
             return (
               <div key={p.id} className="absolute" style={{ left: (layout.width - w * px) / 2, top: layout.tops[i], width: w * px, height: h * px, zIndex: p.id === textPage ? 1 : undefined }}>
@@ -173,6 +176,14 @@ export function Viewer({ doc }: { doc: Doc }) {
       </div>
     </div>
   )
+}
+
+/** Where page `b` lies as seen from the corner of page `a`, in points. */
+export function pageOffset(pages: Page[], a: number, b: number, px: number): [number, number] {
+  const size = (p: Page) => rotatedSize(totalRot(p), p.width, p.height)
+  let y = 0
+  for (let i = Math.min(a, b); i < Math.max(a, b); i++) y += size(pages[i])[1] + GAP / px
+  return [(size(pages[a])[0] - size(pages[b])[0]) / 2, a < b ? y : -y]
 }
 
 /** Index of the page at height y (binary search over page tops). */
@@ -195,9 +206,9 @@ const PageView = memo(function PageView({ page, px, index, selectable }: { page:
     <section data-page={page.id} aria-label={`${t('page')} ${index + 1}`} className="relative isolate size-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.28)]">
       <PageCanvas page={page} pxPerPt={px} onError={setFailed} />
       {failed && <p className="absolute inset-0 grid place-items-center text-[#b42318]">{t('renderFailed')}</p>}
-      {page.src && <TextLayerView page={page} pxPerPt={px} selectable={selectable} />}
+      {(page.src || page.flow) && <TextLayerView page={page} pxPerPt={px} selectable={selectable} />}
       <ObjectLayer page={page} px={px} />
-      {editingText && page.src && <TextEditLayer page={page} px={px} />}
+      {editingText && (page.src || page.flow) && <TextEditLayer page={page} px={px} />}
     </section>
   )
 })

@@ -33,6 +33,8 @@ export interface PathArt {
   painted: boolean
   /** The part that hides what was drawn before, if it is filled. */
   cover: Bounds | null
+  /** The operator that ends it. */
+  paint: number
 }
 /** Images, shadings and forms: things that move as a whole. */
 export interface Unit {
@@ -206,7 +208,7 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf): PageText {
     let clips = false
     let image = -1
     const point = (i: number, x: number, y: number, fresh = false, curved = false) => {
-      art ??= { scope, ops: [], ctm: st.ctm, subs: [], box: NOWHERE, painted: false, cover: null }
+      art ??= { scope, ops: [], ctm: st.ctm, subs: [], box: NOWHERE, painted: false, cover: null, paint: i }
       if (art.ops[art.ops.length - 1] !== i) art.ops.push(i)
       if (fresh || !art.subs.length) art.subs.push({ box: NOWHERE, curved: false })
       const sub = art.subs[art.subs.length - 1]
@@ -214,10 +216,11 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf): PageText {
       sub.box = around(sub.box, [px, py, px, py])
       sub.curved ||= curved
     }
-    const endPath = (painted: boolean, filled = false) => {
+    const endPath = (i: number, painted: boolean, filled = false) => {
       if (art) {
         art.box = art.subs.reduce((b, s) => around(b, s.box), NOWHERE)
         art.painted = painted
+        art.paint = i
         if (filled) art.cover = within(st.clip, art.box)
         if (clips) st = { ...st, clip: within(st.clip, art.box) }
         if (painted || clips) paths.push(art)
@@ -305,9 +308,9 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf): PageText {
         case 'c': case 'v': case 'y': for (let k = 0; k + 1 < n.length; k += 2) point(i, n[k], n[k + 1], false, true); break
         case 're': if (n.length >= 4) { point(i, n[0], n[1], true); point(i, n[0] + n[2], n[1]); point(i, n[0], n[1] + n[3]); point(i, n[0] + n[2], n[1] + n[3]) } break
         case 'W': case 'W*': clips = true; break
-        case 'n': endPath(false); break
-        case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'b': case 'b*': endPath(true, true); break
-        case 'S': case 's': endPath(true); break
+        case 'n': endPath(i, false); break
+        case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'b': case 'b*': endPath(i, true, true); break
+        case 'S': case 's': endPath(i, true); break
         case 'sh': units.push({ scope, from: i, to: i, ctm: st.ctm, box: st.clip, inner: null }); break
         case 'BI': image = i; break
         case 'ID': if (image >= 0) units.push({ scope, from: image, to: i, ctm: st.ctm, box: within(st.clip, boundsOf(mul(base, st.ctm), [0, 0, 1, 1])), inner: null }); break

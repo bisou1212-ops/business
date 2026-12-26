@@ -15,6 +15,9 @@ export interface PageView {
 /** Source pages as small files of their own, so an edit can be shown without rebuilding the document. */
 const single = new Map<string, Promise<Uint8Array>>()
 const texts = new Map<string, Promise<PageText>>()
+const ready = new Map<string, PageText>()
+/** The original text of a page if it has been read already. */
+export const textNow = (page: Page) => ready.get(keyOf(page)) ?? null
 const keyOf = (p: Page) => `${p.src}/${p.index}`
 
 function singlePage(page: Page) {
@@ -22,7 +25,7 @@ function singlePage(page: Page) {
   let made = single.get(key)
   if (!made) {
     made = buildPdf({
-      pages: [{ ...page, rotate: 0, objects: [], edits: undefined }],
+      pages: [{ ...page, rotate: 0, objects: [], edits: undefined, flow: undefined }],
       source: (id) => sources.get(id)!.bytes,
       asset: () => { throw new Error('unused') },
       fonts: loadFonts,
@@ -41,7 +44,9 @@ export function originalText(page: Page): Promise<PageText> {
   if (!t) {
     t = singlePage(page).then(async (bytes) => {
       const doc = await PDFDocument.load(bytes, { updateMetadata: false })
-      return readPageText(doc.context, doc.getPages()[0].node)
+      const text = readPageText(doc.context, doc.getPages()[0].node)
+      if (texts.has(key)) ready.set(key, text)
+      return text
     })
     texts.set(key, t)
     t.catch(() => texts.delete(key))
@@ -52,6 +57,7 @@ export function originalText(page: Page): Promise<PageText> {
 interface Preview {
   key: string
   edits: Page['edits']
+  flow: Page['flow']
   rev: number
   pdf: Promise<PDFDocumentProxy>
 }
@@ -64,21 +70,26 @@ export const fontsChanged = () => fontRev++
 /** Where to render a page from: the source file, or a freshly edited copy of the page. */
 export async function pageView(page: Page): Promise<PageView> {
   const src = page.src && sources.get(page.src)
-  if (!src) throw new Error('No source')
-  if (!page.edits?.length) return { pdf: src.pdf, index: page.index }
-  const key = keyOf(page)
-  let hit = previews.find((p) => p.edits === page.edits && p.key === key && p.rev === fontRev)
+  if (!src && !page.flow) throw new Error('No source')
+  if (src && !page.edits?.length && !page.flow) return { pdf: src.pdf, index: page.index }
+  // Pages put in for an overflow have no source of their own to tell them apart.
+  const key = src ? keyOf(page) : `/${page.id}`
+  let hit = previews.find((p) => p.edits === page.edits && p.flow === page.flow && p.key === key && p.rev === fontRev)
   if (!hit) {
-    const pdf = singlePage(page).then(async (bytes) =>
+    const carry = page.flow?.carry
+    const pdf = Promise.all([src ? singlePage(page) : null, carry ? singlePage(carry.page) : null]).then(async ([own, other]) =>
       openPreview(await buildPdf({
-        pages: [{ ...page, id: uid(), index: 0, rotate: 0, objects: [] }],
-        source: () => bytes,
+        pages: [{
+          ...page, id: uid(), src: own && 'own', index: 0, rotate: 0, objects: [],
+          flow: carry ? { ...page.flow, carry: { ...carry, page: { ...carry.page, src: 'other', index: 0 } } } : page.flow,
+        }],
+        source: (id) => (id === 'own' ? own! : other!),
         asset: () => { throw new Error('unused') },
         fonts: loadFonts,
         mode: 'extract',
       })),
     )
-    hit = { key, edits: page.edits, rev: fontRev, pdf }
+    hit = { key, edits: page.edits, flow: page.flow, rev: fontRev, pdf }
     const same = [...previews.filter((p) => p.key === key), hit]
     close(same.slice(0, -KEEP))
     previews.push(hit)
@@ -96,6 +107,6 @@ function close(list: Preview[]) {
 
 export function forgetSource(id: string) {
   const own = (key: string) => key.startsWith(`${id}/`)
-  for (const m of [single, texts]) for (const key of [...m.keys()]) if (own(key)) m.delete(key)
+  for (const m of [single, texts, ready]) for (const key of [...m.keys()]) if (own(key)) m.delete(key)
   close(previews.filter((p) => own(p.key)))
 }

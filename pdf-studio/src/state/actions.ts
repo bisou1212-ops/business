@@ -141,6 +141,7 @@ function releaseUnused() {
     for (const pages of [d.pages, ...d.past, ...d.future])
       for (const p of pages) {
         src.add(p.src)
+        if (p.flow?.carry) src.add(p.flow.carry.page.src)
         for (const o of p.objects) if (o.type === 'image') pic.add(o.asset)
       }
   for (const [id, s] of sources) {
@@ -420,12 +421,12 @@ export async function placeSignature() {
 const textCache = new Map<string, Promise<TextItem[]>>()
 /** Text of a source page, in the same order as the text layer's elements. */
 export function pageText(p: Page): Promise<TextItem[]> {
-  if (!p.src) return Promise.resolve([])
+  if (!p.src && !p.flow) return Promise.resolve([])
   const read = async () => {
     const { pdf, index } = await pageView(p)
     return ((await (await pdf.getPage(index + 1)).getTextContent()).items as TextItem[]).filter((i) => i.str !== undefined)
   }
-  if (p.edits) return read()
+  if (p.edits || p.flow) return read()
   const key = `${p.src}/${p.index}`
   let t = textCache.get(key)
   if (!t) {

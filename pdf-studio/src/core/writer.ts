@@ -1,12 +1,12 @@
-import { PDFArray, PDFContext, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFPageLeaf, PDFRef, PDFString } from 'pdf-lib'
+import { PDFArray, PDFContext, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, type PDFObject, PDFPageLeaf, PDFRef, PDFStream, PDFString } from 'pdf-lib'
 import { embedFont, glyphHex, type Subsetter } from './fontEmbed'
 import { apply, arrowHead, type Box, frameToPdf, lineEnds, type Matrix, transformBox } from './geometry'
 import { clonePage, collectGarbage, detachPage, dropPages, graftPages, setPages, visibleBox } from './pageTree'
 import { cleanText, layoutText } from './textLayout'
-import type { TextEdit } from './textEdit'
+import { shiftAnnotation } from './pushWrite'
 import { applyTextEdits } from './textWrite'
 import type { Ttf } from './ttf'
-import { type Asset, type FontFamily, isContent, type MarkupObj, type Obj, type Page, totalRot, zOrder } from './types'
+import { type Asset, type Carry, type FontFamily, isContent, type MarkupObj, type Obj, type Page, totalRot, zOrder } from './types'
 
 export interface FontSet {
   /** Fonts to try for each character, in order. */
@@ -36,8 +36,10 @@ export const hexToRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice
 const rgb = (hex: string, op: 'rg' | 'RG') => `${hexToRgb(hex).map(f).join(' ')} ${op}`
 
 export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
-  const { pages } = input
-  if (!pages.length) throw new Error('No pages')
+  const real = input.pages.length
+  if (!real) throw new Error('No pages')
+  // Pages that parts are taken from are loaded a second time, and dropped again once that is done.
+  const pages = [...input.pages, ...input.pages.flatMap((p) => (p.flow?.carry ? [p.flow.carry.page] : []))]
 
   const loaded = new Map<string, PDFDocument>()
   for (const id of new Set(pages.map((p) => p.src))) {
@@ -84,15 +86,22 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
     leaf.set(N('MediaBox'), ctx.obj([0, 0, p.width, p.height]))
     refs[i] = ctx.register(leaf)
   })
-  setPages(doc, refs)
+  setPages(doc, refs.slice(0, real))
 
   const overlay = await Overlay.create(doc, input)
-  for (const [i, page] of pages.entries()) {
-    const leaf = ctx.lookup(refs[i], PDFDict) as PDFPageLeaf
+  const leafOf = (i: number) => ctx.lookup(refs[i], PDFDict) as PDFPageLeaf
+  /** Links and form fields that left their page, by page id. */
+  const away = new Map<string, Map<number, PDFObject[]>>()
+  for (const [i, page] of input.pages.entries()) if (page.src && (page.edits?.length || page.flow)) away.set(page.id, overlay.editText(leafOf(i), page, 0))
+  let extra = real
+  for (const [i, page] of input.pages.entries()) {
+    const leaf = leafOf(i)
     leaf.set(N('Rotate'), PDFNumber.of(totalRot(page)))
-    if (page.edits?.length) overlay.editText(leaf, page.edits)
+    const carry = page.flow?.carry
+    if (carry) overlay.carry(leaf, refs[i], leafOf(extra++), carry, away.get(carry.from)?.get(carry.part))
     if (page.objects.length) await overlay.draw(leaf, refs[i], page.objects)
   }
+  for (const ref of refs.slice(real)) ctx.delete(ref)
   overlay.finish()
   collectGarbage(ctx)
   return doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false })
@@ -104,7 +113,7 @@ class Overlay {
   private constructor(private doc: PDFDocument, private ctx: PDFContext, private input: BuildInput, private fonts: FontSet | null) {}
 
   static async create(doc: PDFDocument, input: BuildInput) {
-    const needsFonts = input.pages.some((p) => p.edits?.length || p.objects.some((o) => o.type === 'text'))
+    const needsFonts = input.pages.some((p) => p.edits?.length || p.flow || p.objects.some((o) => o.type === 'text'))
     return new Overlay(doc, doc.context, input, needsFonts ? await input.fonts() : null)
   }
 
@@ -131,8 +140,39 @@ class Overlay {
   }
 
   /** Before anything is added, so that the lines are found where they were in the source. */
-  editText(leaf: PDFPageLeaf, edits: TextEdit[]) {
-    applyTextEdits(this.ctx, leaf, edits, this.fonts!, (font, glyphs, text) => this.useFont(font, glyphs, text))
+  editText(leaf: PDFPageLeaf, page: Page, part: number) {
+    return applyTextEdits(this.ctx, leaf, page.edits ?? [], this.fonts!, (font, glyphs, text) => this.useFont(font, glyphs, text), page.flow, part)
+  }
+
+  /** Puts what ran over from another page on this one. `annots`: the originals, where that page is written too. */
+  carry(leaf: PDFPageLeaf, ref: PDFRef, from: PDFPageLeaf, c: Carry, annots?: PDFObject[]) {
+    const { ctx } = this
+    const [crop, own] = [visibleBox(from), visibleBox(leaf)]
+    this.editText(from, c.page, c.part)
+    const content = from.lookup(N('Contents'))
+    const y = (v: number) => crop.y + crop.h - v
+    if (content instanceof PDFStream) {
+      const dict = content.dict
+      dict.set(N('Type'), N('XObject'))
+      dict.set(N('Subtype'), N('Form'))
+      dict.set(N('BBox'), ctx.obj([crop.x, y(c.hi + 8), crop.x + crop.w, y(c.lo - 4)]))
+      dict.set(N('Resources'), from.get(N('Resources')) ?? ctx.obj({}))
+      const [dx, dy] = [own.x - crop.x, own.y + own.h - c.at - y(c.lo)]
+      this.place(leaf, from.get(N('Contents')) as PDFRef, `1 0 0 1 ${f(dx)} ${f(dy)} cm`)
+      const list = annots ?? (from.lookup(N('Annots')) instanceof PDFArray ? (from.lookup(N('Annots')) as PDFArray).asArray() : [])
+      if (!list.length) return
+      const old = leaf.lookup(N('Annots'))
+      const all = PDFArray.withContext(ctx)
+      if (old instanceof PDFArray) for (const a of old.asArray()) all.push(a)
+      for (const a of list) {
+        const d = ctx.lookup(a)
+        if (!(d instanceof PDFDict)) continue
+        shiftAnnotation(ctx, d, dx, dy)
+        if (d.has(N('P'))) d.set(N('P'), ref)
+        all.push(a)
+      }
+      leaf.set(N('Annots'), all)
+    }
   }
 
   private form(box: Box, body: string, resources: Record<string, unknown>) {
@@ -148,7 +188,6 @@ class Overlay {
 
   /** All added content of a page goes into one form, so the page's own resources stay untouched. */
   private async drawContent(leaf: PDFPageLeaf, crop: Box, objects: Obj[]) {
-    const { ctx } = this
     const Font: Record<string, PDFRef> = {}
     const XObject: Record<string, PDFRef> = {}
     const ExtGState: Record<string, object> = {}
@@ -180,6 +219,12 @@ class Overlay {
     }
     const form = this.form(crop, out.join('\n'), { Font, XObject, ExtGState })
 
+    this.place(leaf, form)
+  }
+
+  /** Draws a form on top of a page. */
+  private place(leaf: PDFPageLeaf, form: PDFRef, matrix = '') {
+    const { ctx } = this
     const old = leaf.lookup(N('Resources'))
     const resources = old instanceof PDFDict ? old.clone(ctx) : ctx.obj({})
     const oldX = resources.lookup(N('XObject'))
@@ -197,7 +242,7 @@ class Overlay {
     const prev = leaf.lookup(N('Contents'))
     if (prev instanceof PDFArray) for (const c of prev.asArray()) contents.push(c)
     else if (raw && prev) contents.push(raw)
-    contents.push(ctx.register(ctx.stream(`\nQ\nq /${name} Do Q\n`)))
+    contents.push(ctx.register(ctx.stream(`\nQ\nq ${matrix} /${name} Do Q\n`)))
     leaf.set(N('Contents'), contents)
   }
 

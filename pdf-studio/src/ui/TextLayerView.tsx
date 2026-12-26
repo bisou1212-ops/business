@@ -26,7 +26,7 @@ export function TextLayerView({ page, pxPerPt, selectable }: { page: Page; pxPer
 
   useEffect(() => {
     const el = host.current!
-    if (!src) return
+    if (!src && !page.flow) return
     let stopped = false
     let tl: TextLayer | null = null
     const load = async () => {
@@ -39,7 +39,7 @@ export function TextLayerView({ page, pxPerPt, selectable }: { page: Page; pxPer
       if (!stopped) setLayer({ divs: tl.textDivs, items })
     }
     // Not on every keystroke while text is being edited.
-    const timer = setTimeout(() => load().catch((e) => !stopped && console.warn(e)), page.edits ? 400 : 0)
+    const timer = setTimeout(() => load().catch((e) => !stopped && console.warn(e)), page.edits || page.flow ? 400 : 0)
     return () => {
       stopped = true
       clearTimeout(timer)
@@ -48,7 +48,7 @@ export function TextLayerView({ page, pxPerPt, selectable }: { page: Page; pxPer
       setLayer(null)
     }
     // Text depends only on the source page and rotation, not on added objects.
-  }, [src, index, rotation, page.edits])
+  }, [src, index, rotation, page.edits, page.flow])
 
   useEffect(() => {
     if (!layer || !query.trim()) return setMarks([])

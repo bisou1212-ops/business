@@ -235,6 +235,8 @@ function isBold(own: PdfFont, regular: Ttf, bold: Ttf) {
 export const bundledFonts = ['sans', 'sans-bold', 'serif', 'serif-bold'] as const
 const bundled = (key: string, fonts: EditFonts) => fonts.chain(key.startsWith('serif') ? 'serif' : 'sans', key.endsWith('-bold'))
 
+type Found = Pick<Placed, 'font' | 'code' | 'gid'> & { w: number }
+
 /** Where every character goes. Shared by the caret on screen and the writer. */
 export function layoutEdit(text: PageText, line: TextLine, e: TextEdit, fonts: EditFonts): LineLayout {
   const substituted = new Set<string>()
@@ -244,7 +246,14 @@ export function layoutEdit(text: PageText, line: TextLine, e: TextEdit, fonts: E
   /** Usual width of a space in this line, in em. */
   const gap = para ? para.space : usualSpace(line)
 
-  const find = (ch: string, st: EditStyle): Pick<Placed, 'font' | 'code' | 'gid'> & { w: number } => {
+  const known = new Map<string, Found>()
+  const find = (ch: string, st: EditStyle): Found => {
+    const key = `${ch}${st.font}`
+    let f = known.get(key)
+    if (!f) known.set(key, (f = search(ch, st)))
+    return f
+  }
+  const search = (ch: string, st: EditStyle): Found => {
     const own = text.fonts.find((f) => f.id === st.font)
     if (own) {
       const from = own.encode(ch) ?? (ch === '-' ? own.encode(SOFT_HYPHEN) : null)
@@ -479,12 +488,12 @@ function setRows(p: Paragraph, e: TextEdit, placed: Placed[]): RowLayout[] {
 }
 
 /** Lines that would come to stand on other text of the page, or outside of it. */
-export function collides(text: PageText, line: TextLine, e: TextEdit, layout: LineLayout, own: string[], moved: (id: string) => [number, number]) {
+export function collides(text: PageText, line: TextLine, e: TextEdit, layout: LineLayout, own: string[], moved: (id: string) => [number, number], part?: (y: number, id?: string) => number) {
   const box = (x: number, y: number, w: number, size: number): [number, number, number, number] => [x, y - size * 0.85, x + w, y + size * 0.1]
-  const others = text.lines.filter((l) => !own.includes(l.id) && l.dir[0] * line.dir[0] + l.dir[1] * line.dir[1] > 0.9998).map((l) => {
+  const others = text.lines.filter((l) => !own.includes(l.id) && l.dir[0] * line.dir[0] + l.dir[1] * line.dir[1] > 0.9998).map((l): [number, number, number, number, number] => {
     const [a, b] = [moved(l.id), moved(line.id)]
     const [dx, dy] = [l.x + a[0] - line.x - b[0], l.y + a[1] - line.y - b[1]]
-    return box(dx * line.dir[0] + dy * line.dir[1], -(dx * line.up[0] + dy * line.up[1]), l.width, l.size)
+    return [...box(dx * line.dir[0] + dy * line.dir[1], -(dx * line.up[0] + dy * line.up[1]), l.width, l.size), part?.(l.y + a[1], l.id) ?? 0]
   })
   return layout.rows.some((r) => {
     if (r.kept !== undefined || r.width <= 0) return false
@@ -492,7 +501,9 @@ export function collides(text: PageText, line: TextLine, e: TextEdit, layout: Li
     const b = box(r.x, r.y, r.width, size)
     const [sx, sy] = moved(line.id)
     const [px, py] = [sx + line.x + line.dir[0] * (r.x + r.width) - line.up[0] * r.y, sy + line.y + line.dir[1] * (r.x + r.width) - line.up[1] * r.y]
-    return px < 0 || py < 0 || px > text.crop.w || py > text.crop.h || others.some((o) => b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3])
+    // What runs over to another page is fine there, and in nobody's way here.
+    const mine = part?.(py) ?? 0
+    return px < 0 || py < 0 || px > text.crop.w || (py > text.crop.h && !mine) || others.some((o) => o[4] === mine && b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3])
   })
 }
 

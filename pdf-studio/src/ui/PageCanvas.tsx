@@ -19,7 +19,7 @@ export function PageCanvas({ page, pxPerPt, onError }: { page: Page; pxPerPt: nu
   const [ratio, setRatio] = useState(devicePixelRatio)
   const running = useRef<Job | null>(null)
   const shown = useRef(0)
-  const fontRev = useStore((s) => (page.edits ? s.fontRev : 0))
+  const fontRev = useStore((s) => (page.edits || page.flow ? s.fontRev : 0))
   const rotation = totalRot(page)
   const { src, index, width, height } = page
 
@@ -33,8 +33,8 @@ export function PageCanvas({ page, pxPerPt, onError }: { page: Page; pxPerPt: nu
   useEffect(() => () => running.current?.stop(), [])
 
   useEffect(() => {
-    if (!src) return
-    const what = `${src}/${index}/${rotation}`
+    if (!src && !page.flow) return
+    const what = `${src ?? page.id}/${index}/${rotation}`
     const size = pxPerPt * ratio
     // A different picture must not linger; the same one at another zoom or with edited text may.
     if (drawn.current !== what) host.current!.replaceChildren()
@@ -80,7 +80,7 @@ export function PageCanvas({ page, pxPerPt, onError }: { page: Page; pxPerPt: nu
     const timer = setTimeout(start, drawn.current !== what ? 0 : typed ? 25 : 150)
     running.current = job
     return () => clearTimeout(timer)
-  }, [src, index, rotation, width, height, pxPerPt, ratio, onError, page.edits, fontRev])
+  }, [src, index, rotation, width, height, pxPerPt, ratio, onError, page.edits, page.flow, fontRev])
 
   return <div ref={host} className="absolute inset-0" />
 }

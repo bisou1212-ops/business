@@ -11,6 +11,8 @@
 | Content Edit | 기존 텍스트 수정(한 줄 단위) | 0.3.0 |
 | Content Edit | 문단 편집(자동 줄바꿈, 정렬, 폭, 줄 간격) | 0.4.0 |
 | Content Edit | 문단이 길어지면 같은 쪽의 아래 내용 밀어내기 | 0.5.0 |
+| Content Edit | 문단이 짧아지면 아래 내용 끌어올리기 | 0.6.0 |
+| Content Edit | 넘치는 내용을 다음 쪽으로 넘기기 | 0.6.0 |
 | Content Edit | 기존 이미지 수정 | 후속 |
 | OCR | 한국어·영어 OCR, 검색 가능 PDF | 후속 |
 | Convert | 이미지·Office 형식 변환 | 후속 |

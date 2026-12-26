@@ -1,3 +1,4 @@
+import type { FlowIn } from './push'
 import type { TextEdit } from './textEdit'
 
 export type Rot = 0 | 90 | 180 | 270
@@ -89,6 +90,26 @@ export interface Page {
   objects: Obj[]
   /** Changes to text that was already in the file. */
   edits?: TextEdit[]
+  /** Set where text runs over from one page to the next. */
+  flow?: PageFlow
+}
+
+export interface PageFlow extends FlowIn {
+  carry?: Carry
+  /** Put in for the overflow alone; goes away with it. */
+  auto?: boolean
+}
+/** Part of an earlier page shown on this one. Complete in itself, so that pages can be moved or taken out. */
+export interface Carry {
+  /** Id of the page it comes from. */
+  from: string
+  /** That page as it was written, without objects and without what it took over itself. */
+  page: Page
+  /** Which part of it (from 1), what heights that covers, and where it begins on this page. */
+  part: number
+  lo: number
+  hi: number
+  at: number
 }
 
 export interface Asset {

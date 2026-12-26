@@ -5,9 +5,9 @@ import type { Entry } from './lexer'
 import { escapeName, type Bounds, type Glyph, latin, readPageText, type Scope, type Show } from './pageText'
 import { PdfFont } from './pdfFont'
 import { isParagraph, originalOf } from './paragraph'
-import { planPush } from './push'
+import { type FlowIn, planPush } from './push'
 import { pushAnnotations, pushContent } from './pushWrite'
-import { type EditFonts, layoutEdit, type Placed, type TextEdit } from './textEdit'
+import { type EditFonts, layoutEdit, type Placed, type RowLayout, type TextEdit } from './textEdit'
 import type { Ttf } from './ttf'
 
 const N = (s: string) => PDFName.of(s)
@@ -32,8 +32,10 @@ interface Touched {
 /**
  * Rewrites the edited lines inside the page's own content. The old characters are taken out of the
  * file, new ones are written at the same point of the stream, and every other byte stays as it was.
+ * A page that runs over is written one `part` at a time: 0 is the page itself. Returns the
+ * annotations that belong to other parts.
  */
-export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEdit[], fonts: EditFonts, useFont: (font: Ttf, glyphs: number[], text: string) => PDFRef) {
+export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEdit[], fonts: EditFonts, useFont: (font: Ttf, glyphs: number[], text: string) => PDFRef, flow?: FlowIn, part = 0): Map<number, PDFObject[]> {
   const text = readPageText(ctx, leaf)
   const base: Matrix = [1, 0, 0, -1, -text.crop.x, text.crop.y + text.crop.h]
   const touched = new Map<Scope, Touched>()
@@ -69,13 +71,17 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
   }
 
   // Before any line is rewritten: that takes precedence over what is done here to the same operator.
-  const plan = planPush(text, edits, fonts)
+  const plan = planPush(text, edits, fonts, flow)
+  const split = plan.breaks.length > 0
   const pushed = plan.empty ? null : pushContent(text, plan, base, {
     wrap: (scope, from, to, before, after) => void touch(scope).wraps.push({ from, to, before, after }),
     replace: (scope, index, s) => void touch(scope).splices.set(index, s),
     bbox: (scope, box) => void (touch(scope).bbox = box),
-  })
-  if (pushed) pushAnnotations(ctx, leaf, plan, base)
+    remove: (show) => void touch(show.scope).removed.set(show, new Set(show.items.filter((x) => typeof x !== 'number'))),
+  }, part, new Set(edits.flatMap((e) => e.flow?.lines ?? [e.line])))
+  // A part of a page is used on its own and has to be a single stream.
+  if (part) touch(text.root)
+  const away = pushed ? pushAnnotations(ctx, leaf, plan, base, part) : new Map<number, PDFObject[]>()
 
   /**
    * New text may stand where the file paints a background later on, as word processors do for
@@ -100,8 +106,9 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
     const line = originalOf(text, edit.line, edit.flow?.lines)
     if (!line?.editable) throw new Error(`Text line ${edit.line} not found`)
     const layout = layoutEdit(text, line, edit, fonts)
+    const here = (r: RowLayout) => !split || (line.y >= plan.foot ? !part : plan.strip(line.y - line.up[1] * r.y + plan.line(line.id)[1] - 1) === part)
     // Lines of a paragraph that stay the same are not touched at all.
-    const kept = layout.rows.flatMap((r) => (r.kept !== undefined && isParagraph(line) ? [line.rows[r.kept]] : []))
+    const kept = layout.rows.flatMap((r) => (r.kept !== undefined && here(r) && isParagraph(line) ? [line.rows[r.kept]] : []))
     const old = line.chars.filter((_, i) => !kept.some((r) => i >= r.from && i < r.to))
     const extra = isParagraph(line) ? line.flow.lines.filter((id) => !kept.some((r) => r.id === id)).flatMap((id) => text.lines.find((l) => l.id === id)!.extra) : line.extra
     for (const g of [...old.flatMap((c) => c.glyph ?? []), ...extra]) {
@@ -109,7 +116,15 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
       if (!removed.has(g.show)) removed.set(g.show, new Set())
       removed.get(g.show)!.add(g)
     }
-    const placed = layout.placed.filter((p) => !layout.rows.some((r) => r.kept !== undefined && p.i >= r.from && p.i < r.to))
+    if (split && !here(layout.rows[0])) {
+      // What the line shows outside of the page is no text of its own, and stays with its beginning.
+      const still = new Set(kept.flatMap((r) => line.chars.slice(r.from, r.to).map((c) => c.glyph)))
+      for (const show of new Set(line.chars.flatMap((c) => c.glyph?.show ?? []))) {
+        const set = touch(show.scope).removed
+        set.set(show, new Set([...(set.get(show) ?? []), ...show.items.filter((x) => typeof x !== 'number' && !still.has(x))] as never))
+      }
+    }
+    const placed = layout.placed.filter((p) => !layout.rows.some((r) => (r.kept !== undefined || !here(r)) && p.i >= r.from && p.i < r.to))
     const lastShow = new Map<number, Show>()
     /** Once a piece has been put off, what follows it comes after it as well. */
     let floor: Show | null = null
@@ -196,10 +211,13 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
     for (const [k, v] of scope.form!.dict.entries()) if (!['Filter', 'DecodeParms', 'Length'].includes(k.decodeText())) stream.dict.set(k, v)
     if (t.resources) stream.dict.set(N('Resources'), t.resources)
     if (t.bbox) stream.dict.set(N('BBox'), ctx.obj(t.bbox))
+    // Not shown in this part at all.
+    if (touched.get(scope.parent)?.splices.get(scope.at) === '') continue
     if (!touched.has(scope.parent)) queue.push(scope.parent)
     const parent = touch(scope.parent)
     parent.splices.set(scope.at, `/${addResource(scope.parent, 'XObject', ctx.register(stream))} Do`)
   }
+  return away
 }
 
 /** Neighbouring characters that can be written with one operator. */

@@ -185,6 +185,12 @@ export function edit(change: (pages: Page[]) => Page[], merge?: string) {
   })
 }
 
+/** Completes the change just made, without a step of its own. Does nothing once something else has happened. */
+export function amend(pages: Page[], change: (pages: Page[]) => Page[]) {
+  const d = activeDoc()
+  if (d && d.pages === pages) patchDoc(d.id, { pages: change(pages) })
+}
+
 function travel(from: 'past' | 'future', to: 'past' | 'future') {
   const d = activeDoc()
   const pages = d?.[from].at(-1)
