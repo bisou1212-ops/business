@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { gunzipSync } from 'node:zlib'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { doubtful, Engine, flatten, type Gray, lineText, type Ocr, type OcrLine, ocrText, rewriteLine, toPage, turn } from '../../src/core/ocr'
+import { addLine, doubtful, Engine, flatten, type Gray, lineIn, lineText, type Ocr, type OcrLine, ocrText, rewriteLine, toPage, turn } from '../../src/core/ocr'
 import { readHidden } from '../../src/core/ocrWrite'
 import { readPageText } from '../../src/core/pageText'
 import { buildPdf } from '../../src/core/writer'
@@ -111,6 +111,26 @@ describe('corrections', () => {
   // "유압 실린더 HC-50%200 12", with the second word in two parts.
   const l = line(words(['유압', 0, 24, true], ['실린', 30, 24, false], ['더', 54, 12, true], ['HC-50%200', 80, 60, true, 59], ['12', 160, 12, false]))
 
+  it.each([0, 1, 2, 3])('puts a missed line into its box and in reading order, turned %i times', (q) => {
+    const tilt = 0.02
+    const angle = (q * Math.PI) / 2 + tilt
+    const [c, s] = [Math.cos(angle), Math.sin(angle)]
+    /** Two columns; the second line of the left one is missing. `u` along the line, `v` down the page. */
+    const put = (u: number, v: number, text: string): OcrLine => ({ x: 300 + c * u - s * v, y: 300 + s * u + c * v, angle, size: 12, conf: 90, words: [{ text, x: 0, w: 80, gap: false, conf: 95 }] })
+    const o: Ocr = { frame: 0, conf: 90, lines: [put(-100, 0, 'a'), put(-100, 40, 'c'), put(20, 0, 'd'), put(20, 20, 'e')] }
+    const want = put(-100, 20, 'b')
+    // The corners of a box around that line, as someone would draw it.
+    const at = [[0, -11.8], [80, -11.8], [0, 3.4], [80, 3.4]].map(([u, v]) => [want.x + c * u - s * v, want.y + s * u + c * v])
+    const [xs, ys] = [at.map((p) => p[0]), at.map((p) => p[1])]
+    const box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }
+    const empty = lineIn(o, box)
+    expect(Math.hypot(empty.x - want.x, empty.y - want.y)).toBeLessThan(1.5)
+    expect(empty.size).toBeCloseTo(12, 0)
+    const { ocr, at: n } = addLine(o, rewriteLine(empty, '빠진 줄'))
+    expect(n).toBe(1)
+    expect(ocrText(ocr)).toBe('a\n빠진 줄\nc\nd\ne')
+    expect(ocr.lines[1].words.at(-1)!.x + ocr.lines[1].words.at(-1)!.w).toBeCloseTo(80, -0.5)
+  })
   it('changes one word and leaves the others in place', () => {
     const r = rewriteLine(l, '유압 실린더 HC-50×200 12')
     expect(lineText(r)).toBe('유압 실린더 HC-50×200 12')

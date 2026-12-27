@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { confirmLine, doubtful, lineText, type Ocr, type OcrLine, ocrText, rewriteLine, withLine } from '../core/ocr'
+import { addLine, confirmLine, doubtful, lineIn, lineText, type Ocr, type OcrLine, ocrText, rewriteLine, withLine } from '../core/ocr'
 import { parseRanges } from '../core/ranges'
-import type { Page, Rot } from '../core/types'
+import type { Box } from '../core/geometry'
+import type { Page, Point, Rot } from '../core/types'
 import { lacksText, scanPicture } from '../services/ocr'
 import { useT } from '../state/i18n'
 import { type DialogKind, updatePage, useDoc } from '../state/store'
@@ -93,7 +94,18 @@ export function OcrResult({ spec, done }: Props<'ocrText'>) {
   const scan = useScan(now.page, now.ocr.frame)
   const list = useRef<HTMLDivElement>(null)
 
+  /** Adding a line that was missed: first its place, then its text. */
+  const [adding, setAdding] = useState<'place' | OcrLine | null>(null)
+  const add = (text: string) => {
+    if (!adding || adding === 'place' || !text.trim()) return
+    const { ocr, at: n } = addLine(now.ocr, rewriteLine(adding, text))
+    updatePage(now.page.id, (p) => ({ ...p, ocr }))
+    setAdding(null)
+    setFocus(n)
+  }
+
   const go = (to: number, line: number | null = null) => {
+    setAdding(null)
     setAt(to)
     setFocus(line)
     if (line === null) list.current?.scrollTo(0, 0)
@@ -146,9 +158,11 @@ export function OcrResult({ spec, done }: Props<'ocrText'>) {
         </label>
         <span role="status" className="ml-auto text-dim">{total ? t('ocrLeft', toCheck[at].length, total) : t(known ? 'ocrAllSure' : 'ocrUnknown')}</span>
       </div>
-      <div ref={list} data-testid="ocr-lines" className="h-[min(52vh,520px)] overflow-y-auto rounded border border-edge">
+      {adding === 'place' && scan && scan !== 'failed' && <Place scan={scan} ocr={now.ocr} onBox={(b) => setAdding(lineIn(now.ocr, b))} />}
+      {adding && adding !== 'place' && <NewLine line={adding} scan={scan} onAdd={add} onBack={() => setAdding('place')} />}
+      <div ref={list} hidden={!!adding} data-testid="ocr-lines" className="h-[min(52vh,520px)] overflow-y-auto rounded border border-edge">
         {rows.map(({ l, i }) => (
-          <Row key={`${now.page.id} ${i}`} line={l} n={i} scan={scan} focused={focus === i} readOnly={locked}
+          <Row key={`${now.page.id} ${now.ocr.lines.length} ${i}`} line={l} n={i} scan={scan} focused={focus === i} readOnly={locked}
             onFocus={() => setFocus(i)} onChange={(line) => change(i, line, `ocr ${now.page.id} ${i}`)} onEnter={() => confirm(i)} />
         ))}
         {!rows.length && <p className="p-4 text-dim">{now.ocr.lines.some((l) => l.words.length) ? t('ocrAllSure') : t('ocrEmpty')}</p>}
@@ -156,11 +170,77 @@ export function OcrResult({ spec, done }: Props<'ocrText'>) {
       <p className="mt-2 text-xs text-dim">{scan === 'failed' ? `${t('ocrNoPicture')} ` : ''}{t('ocrHint')}</p>
       <div className="mt-4 flex items-center justify-end gap-2">
         <span role="status" className="mr-auto text-dim">{copied ? t('copied') : ''}</span>
+        {!locked && (
+          <button type="button" className="btn" disabled={!scan || scan === 'failed'} onClick={() => setAdding(adding ? null : 'place')}>{t(adding ? 'ocrAddStop' : 'ocrAdd')}</button>
+        )}
         <button type="button" className="btn" onClick={() => void copy(ocrText(now.ocr))}>{t('copyPage')}</button>
         {read.length > 1 && <button type="button" className="btn" onClick={() => void copy(read.map((r) => ocrText(r.ocr)).join('\n\n'))}>{t('copyAll')}</button>}
         <button autoFocus={spec.line === undefined} className="btn-main" onClick={() => done(null)}>{t('close')}</button>
       </div>
     </>
+  )
+}
+
+/** The whole scan, with what was read marked, to draw a box around what was not. */
+function Place({ scan, ocr, onBox }: { scan: Exclude<Scan, 'failed' | null>; ocr: Ocr; onBox: (b: Box) => void }) {
+  const t = useT()
+  const [w, h] = [scan.canvas.width / scan.scale, scan.canvas.height / scan.scale]
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [from, setFrom] = useState<Point | null>(null)
+  const [to, setTo] = useState<Point | null>(null)
+  useEffect(() => {
+    const el = canvas.current!
+    el.width = scan.canvas.width
+    el.height = scan.canvas.height
+    el.getContext('2d')!.drawImage(scan.canvas, 0, 0)
+  }, [scan])
+  const at = (e: React.PointerEvent): Point => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const fit = (v: number, max: number) => Math.min(max, Math.max(0, v))
+    return [fit(((e.clientX - r.left) / r.width) * w, w), fit(((e.clientY - r.top) / r.height) * h, h)]
+  }
+  const box: Box | null = from && to ? { x: Math.min(from[0], to[0]), y: Math.min(from[1], to[1]), w: Math.abs(from[0] - to[0]), h: Math.abs(from[1] - to[1]) } : null
+  return (
+    <>
+      <p role="note" className="mb-2">{t('ocrAddHow')}</p>
+      <div className="h-[min(52vh,520px)] overflow-y-auto rounded border border-edge">
+        <div data-testid="ocr-place" className="relative cursor-crosshair touch-none" style={{ aspectRatio: `${w} / ${h}` }}
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setFrom(at(e)); setTo(null) }}
+          onPointerMove={(e) => from && setTo(at(e))}
+          onPointerCancel={() => { setFrom(null); setTo(null) }}
+          onPointerUp={() => {
+            // Anything smaller is a click, not a line of text.
+            if (box && Math.min(box.w, box.h) >= 4 && Math.max(box.w, box.h) >= 8) onBox(box)
+            setFrom(null)
+            setTo(null)
+          }}>
+          <canvas ref={canvas} className="absolute inset-0 size-full" />
+          <svg viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 size-full">
+            {ocr.lines.map((l, i) => {
+              const last = l.words.at(-1)
+              return last && <rect key={i} x={0} y={-l.size} width={last.x + last.w} height={l.size * 1.3} fill="#0b5d5e" fillOpacity={0.16} transform={`translate(${l.x} ${l.y}) rotate(${(l.angle * 180) / Math.PI})`} />
+            })}
+            {box && <rect {...{ x: box.x, y: box.y, width: box.w, height: box.h }} fill="#e0a800" fillOpacity={0.2} stroke="#a87c00" strokeWidth={1} />}
+          </svg>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function NewLine({ line, scan, onAdd, onBack }: { line: OcrLine; scan: Scan; onAdd: (text: string) => void; onBack: () => void }) {
+  const t = useT()
+  const [text, setText] = useState('')
+  return (
+    <div className="rounded border border-edge p-3">
+      {scan !== 'failed' && <Strip line={line} scan={scan} />}
+      <input autoFocus aria-label={t('ocrNewLine')} placeholder={t('ocrNewLine')} className="field w-full" spellCheck={false} value={text} onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); onAdd(text) } }} />
+      <div className="mt-3 flex justify-end gap-2">
+        <button type="button" className="btn" onClick={onBack}>{t('ocrAgain')}</button>
+        <button type="button" className="btn-main" disabled={!text.trim()} onClick={() => onAdd(text)}>{t('ocrPut')}</button>
+      </div>
+    </div>
   )
 }
 

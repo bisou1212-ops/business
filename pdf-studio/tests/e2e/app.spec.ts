@@ -746,6 +746,38 @@ test('스캔한 쪽의 글자를 인식해 검색하고 저장한다', async ({ 
   // Undone, the file is as it was opened.
   for (let i = 0; i < 2; i++) await page.keyboard.press('Control+z')
   expect((await texts((await save(page)).bytes))[1]).toBe((await texts(bytes))[1])
+
+  // A line that is missing can be put in: its place is drawn on the scan.
+  await page.locator('[data-ocr-line*="공급하는 유압 실린더"]').click()
+  const row = Number(await form.locator('[data-row]:focus-within').getAttribute('data-row'))
+  await form.getByRole('button', { name: '빠진 줄 추가' }).click()
+  const place = form.getByTestId('ocr-place')
+  const read = place.locator('rect')
+  const count = await read.count()
+  await read.nth(row).scrollIntoViewIfNeeded()
+  const where = (await read.nth(row).boundingBox())!
+  const whole = (await place.boundingBox())!
+  await form.getByRole('button', { name: '추가 그만두기' }).click()
+  await form.locator(`[data-row="${row}"] input`).fill('')
+  await page.keyboard.press('Tab')
+  await form.getByRole('button', { name: '빠진 줄 추가' }).click()
+  await expect(read).toHaveCount(count - 1)
+  await read.nth(Math.max(0, row - 1)).scrollIntoViewIfNeeded()
+  const now = (await place.boundingBox())!
+  const [x, y] = [where.x - whole.x + now.x, where.y - whole.y + now.y]
+  await page.mouse.move(x - 2, y - 1)
+  await page.mouse.down()
+  await page.mouse.move(x + where.width + 2, y + where.height + 1, { steps: 4 })
+  await page.mouse.up()
+  await expect(form.locator('canvas:visible')).toHaveCount(1)
+  await expect(form.getByRole('button', { name: '줄 추가', exact: true })).toBeDisabled()
+  await form.getByLabel('그림에 보이는 글자').fill('손으로 넣은 줄')
+  await page.keyboard.press('Enter')
+  await expect(form.locator('input:focus')).toHaveValue('손으로 넣은 줄')
+  await page.keyboard.press('Escape')
+  const added = (await texts((await save(page)).bytes))[1]
+  expect(added).toMatch(/손으로\s*넣은\s*줄/)
+  expect(added).not.toMatch(/공급하는 유압/)
 })
 
 test('이미지로 연 문서도 인식하고, 도중에 멈출 수 있다', async ({ page }) => {

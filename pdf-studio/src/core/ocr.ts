@@ -1,3 +1,4 @@
+import type { Box } from './geometry'
 import type { Rot } from './types'
 
 /**
@@ -129,6 +130,36 @@ export function rewriteLine(l: OcrLine, text: string): OcrLine {
   }
   if (words.length) words.at(-1)!.gap = false
   return { ...l, words, conf: confOf(words) }
+}
+
+/** An empty line in a box that was drawn around text that had been missed. It runs like the other lines of the page. */
+export function lineIn(o: Ocr, { x, y, w, h }: Box): OcrLine {
+  const angles = o.lines.filter((l) => l.words.length).map((l) => l.angle).sort((a, b) => a - b)
+  const angle = angles[angles.length >> 1] ?? 0
+  const level = Math.round(angle / (Math.PI / 2))
+  const [along, box] = level % 2 ? [h, w] : [w, h]
+  // A tilted line needs a higher box than its letters.
+  const high = Math.max(box * 0.4, box - along * Math.abs(Math.tan(angle - level * (Math.PI / 2))))
+  const [c, s] = [Math.cos(angle), Math.sin(angle)]
+  const down = high * 0.28
+  return { x: x + w / 2 - (c * along) / 2 - s * down, y: y + h / 2 - (s * along) / 2 + c * down, angle, size: high * 0.8, conf: 100, words: [{ text: '\u0001', x: 0, w: along, gap: false, conf: 100 }] }
+}
+/** Puts a line where it belongs in reading order: below the one above it, in its own column. */
+export function addLine(o: Ocr, line: OcrLine): { ocr: Ocr; at: number } {
+  const [c, s] = [Math.cos(line.angle), Math.sin(line.angle)]
+  const span = (l: OcrLine) => {
+    const start = c * l.x + s * l.y
+    return { a: start, b: start + (l.words.at(-1)?.x ?? 0) + (l.words.at(-1)?.w ?? 0), d: c * l.y - s * l.x }
+  }
+  const me = span(line)
+  const all = o.lines.flatMap((l, i) => (l.words.length ? [{ i, ...span(l) }] : []))
+  const column = all.filter((l) => Math.min(l.b, me.b) - Math.max(l.a, me.a) > 0)
+  const list = column.length ? column : all
+  const above = list.filter((l) => l.d <= me.d).sort((p, q) => q.d - p.d)[0]
+  const below = list.filter((l) => l.d > me.d).sort((p, q) => p.d - q.d)[0]
+  const at = above ? above.i + 1 : below ? below.i : o.lines.length
+  const lines = o.lines.toSpliced(at, 0, line)
+  return { ocr: { frame: o.frame, lines, conf: meanConf(lines) }, at }
 }
 
 // ---------------------------------------------------------------- pictures
