@@ -1,6 +1,7 @@
 import type { OfficeKind } from '../core/convert'
 import type { OfficeSettings } from '../services/office'
 import { create } from 'zustand'
+import type { Compared } from '../services/compare'
 import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
 import type { Asset, FontFamily, Obj, ObjType, Page } from '../core/types'
 import type { FormInfo } from '../services/forms'
@@ -78,6 +79,8 @@ export type DialogKind =
   | { kind: 'ocrText'; page: number; line?: number; note?: string }
   | { kind: 'shrink'; level: ShrinkLevel }
   | { kind: 'shrunk'; before: Uint8Array; result: ShrinkResult; page: number; pages: number }
+  | { kind: 'compareWith'; name: string; others: { id: string; name: string }[] }
+  | { kind: 'compared'; result: Compared; names: [string, string]; canSave: boolean }
   | { kind: 'about' }
 
 interface State {

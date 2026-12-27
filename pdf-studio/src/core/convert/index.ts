@@ -153,7 +153,7 @@ function repeated(texts: PageText[]): { aside: Set<string>[] | null; numbers: (n
 }
 
 /** Filled-in fields, stamps and text boxes become part of the page, so that they are read like the rest. */
-function fixAnnotations(doc: PDFDocument, leaf: PDFPageLeaf) {
+export function fixAnnotations(doc: PDFDocument, leaf: PDFPageLeaf) {
   const { context: ctx } = doc
   const list = leaf.lookup(N('Annots'))
   if (!(list instanceof PDFArray)) return

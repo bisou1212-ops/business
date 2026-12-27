@@ -22,6 +22,7 @@
 | OCR | 인식한 글자를 스캔과 비교해 고치기 | 0.9.0 |
 | Convert | PDF를 Word·Excel·PowerPoint로 변환 | 0.12.0 |
 | Convert | Word·Excel·PowerPoint를 PDF로 변환 | 0.13.0 |
+| 비교 | 두 문서의 글·글자 모양·그림 차이 찾기, 결과 PDF 저장 | 0.16.0 |
 | Convert | 이미지 내보내기 | 후속 |
 | Security | 암호, 권한, 영구 삭제 | 후속 |
 

@@ -15,6 +15,8 @@ import { buildPdf } from '../core/writer'
 import qpdfUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
 import { currentFonts, loadFonts } from '../services/fonts'
 import { applyWatermark, type Watermark } from '../core/watermark'
+import { compareFiles, type Compared } from '../services/compare'
+import { report } from '../services/compareReport'
 import { convert } from '../services/convert'
 import { OfficeError } from '../core/office'
 import { isOffice, officeFileToPdf, type OfficeSettings } from '../services/office'
@@ -390,6 +392,74 @@ export async function extract() {
 }
 
 /** Makes a smaller copy. The open document stays as it is. */
+/** The document as it stands, readable without a password. Only for looking at: a locked one must not be saved this way. */
+const plainBytes = async (d: Pick<Doc, 'locked' | 'pages' | 'password'>) =>
+  d.locked ? decrypt(sources.get(d.pages[0].src!)!.bytes, d.password ?? undefined) : build(d.pages.some((p) => p.marks) ? await stamp(d.pages, (await loadFonts()).chain) : d.pages)
+
+export async function compareWith() {
+  const d = activeDoc()
+  if (!d || get().busy || get().dialog) return
+  set({ editing: null, textEdit: null })
+  const others = get().docs.filter((x) => x.id !== d.id).map(({ id, name }) => ({ id, name }))
+  const answer = await ask<{ other: string | null; newer: boolean }>({ kind: 'compareWith', name: d.name, others })
+  if (!answer) return
+  let result: Compared | null = null
+  try {
+    let other: Pick<Doc, 'name' | 'locked' | 'pages' | 'password'> | undefined = get().docs.find((x) => x.id === answer.other)
+    if (!other) {
+      let [file] = await pickFiles(['pdf', 'image', 'office'], false)
+      if (!file) return
+      const { name } = file
+      if (isOffice(file)) {
+        const made = await fromOffice(file)
+        if (!made) return
+        file = made
+      }
+      if (isPdf(file)) {
+        const r = await loadSource(file)
+        if (!r) return
+        other = { name, locked: r.locked, pages: r.pages, password: r.password }
+      } else other = { name, locked: false, pages: [await imagePage(file)], password: null }
+    }
+    const pair = answer.newer ? [other, d] as const : [d, other] as const
+    const abort = new AbortController()
+    result = await busy('comparing', async () => {
+      set({ cancel: () => abort.abort() })
+      const files: [Uint8Array, Uint8Array] = [await plainBytes(pair[0]), await plainBytes(pair[1])]
+      if (abort.signal.aborted) return null
+      return compareFiles(files, abort.signal, (n) => set({ busy: `${tr('comparing')} ${n}%` }))
+    })
+    if (!result) return
+    const names: [string, string] = [pair[0].name, pair[1].name]
+    // Saving a comparison would make a copy without the protection.
+    const canSave = !pair[0].locked && !pair[1].locked
+    while ((await ask<'save'>({ kind: 'compared', result, names, canSave })) === 'save') {
+      try {
+        const target = await pickTarget(`${stem(names[1])}${tr('compareSuffix')}.pdf`, d.path)
+        if (!target) continue
+        if (target.kind === 'path' && get().docs.some((x) => x.path === target.path)) {
+          toast(tr('compareTaken'), 'error')
+          continue
+        }
+        const done = result
+        const password = pair[1].password ?? pair[0].password
+        await busy('saving', async () => {
+          const bytes = await report(done, names, tr)
+          await writeTarget(target, password ? await encrypt(bytes, password) : bytes)
+        })
+        toast(tr('saved', target.name))
+      } catch (e) {
+        reportSaveError(e)
+      }
+    }
+  } catch (e) {
+    console.warn(e)
+    toast(tr('compareFailed', message(e)), 'error')
+  } finally {
+    result?.close()
+    releaseUnused()
+  }
+}
 export async function shrinkCopy() {
   const d = activeDoc()
   if (!d || d.locked || get().busy || get().dialog) return

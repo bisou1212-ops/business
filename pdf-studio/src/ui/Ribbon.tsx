@@ -1,7 +1,7 @@
 import {
   ClipboardPen, ImageUpscale, ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Info, Languages, Lock, LockOpen,
   type LucideIcon, Minimize2, Minus, Moon, MousePointer2, PenLine, Printer, Redo2, RotateCcw, RotateCw, Save, SaveAll, Search, Signature, Split, Square, SquarePlus, StickyNote,
-  FileText, Presentation, Sheet, ScanText, Hash, PanelTop, Stamp, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2,
+  FileText, GitCompareArrows, Presentation, Sheet, ScanText, Hash, PanelTop, Stamp, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { MarkupObj } from '../core/types'
@@ -101,6 +101,7 @@ export function Ribbon() {
         { key: 'ocr', icon: ScanText, off: ro, run: act.recognize },
         { key: 'ocrText', icon: FileText, off: !doc?.pages.some((p) => p.ocr), run: act.showRecognized },
       ]],
+      ['compareGroup', [{ key: 'compare', icon: GitCompareArrows, off: !doc, run: act.compareWith }]],
       ['shrinkGroup', [{ key: 'shrink', icon: Minimize2, off: ro, run: act.shrinkCopy }]],
       ['protection', [
         { key: 'protect', icon: Lock, off: ro, on: !!doc?.password, run: act.protect },
