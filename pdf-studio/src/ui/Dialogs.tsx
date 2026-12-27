@@ -2,7 +2,6 @@ import { RedactedView } from './RedactPanel'
 import { useEffect, useRef, useState } from 'react'
 import { mayReadFonts } from '../services/office'
 import { askForFonts, canAskForFonts, isDesktop } from '../services/platform'
-import type { Paper } from '../core/paper'
 import type { Point } from '../core/types'
 import { useT } from '../state/i18n'
 import { type DialogKind, useStore } from '../state/store'
@@ -13,6 +12,7 @@ import { PicturesForm } from './PicturesForm'
 import { MarksForm } from './MarksForm'
 import { WatermarkForm } from './WatermarkForm'
 import { usePageChoice } from './PageChoice'
+import { PrintForm } from './PrintForm'
 import { CropForm } from './CropForm'
 import { SplitForm } from './SplitForm'
 import { ShrinkForm, ShrinkResultView } from './ShrinkForms'
@@ -47,7 +47,7 @@ export function Dialogs() {
         // The browser's own print would print the window itself.
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') e.preventDefault()
       }}
-      className={`m-auto ${spec.kind === 'compared' ? 'h-[94vh] max-h-none w-[97vw] max-w-none' : spec.kind === 'marks' || spec.kind === 'watermark' || spec.kind === 'crop' ? 'w-[min(94vw,760px)]' : spec.kind === 'batch' ? 'w-[min(94vw,900px)]' : spec.kind === 'split' ? 'w-[min(92vw,540px)]' : spec.kind === 'ocrText' || spec.kind === 'redacted' || spec.kind === 'shrunk' ? 'w-[min(94vw,860px)]' : 'w-[min(92vw,440px)]'} rounded-lg border border-edge bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40`}
+      className={`m-auto ${spec.kind === 'compared' ? 'h-[94vh] max-h-none w-[97vw] max-w-none' : spec.kind === 'marks' || spec.kind === 'watermark' || spec.kind === 'crop' ? 'w-[min(94vw,760px)]' : spec.kind === 'batch' ? 'w-[min(94vw,900px)]' : spec.kind === 'split' || spec.kind === 'print' ? 'w-[min(92vw,540px)]' : spec.kind === 'ocrText' || spec.kind === 'redacted' || spec.kind === 'shrunk' ? 'w-[min(94vw,860px)]' : 'w-[min(92vw,440px)]'} rounded-lg border border-edge bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40`}
     >
       {spec.kind === 'confirm' && <Confirm spec={spec} done={resolve} />}
       {spec.kind === 'password' && <Password spec={spec} done={resolve} />}
@@ -188,33 +188,6 @@ function OfficeForm({ spec, done }: Props<'fromOffice'>) {
     </form>
   )
 }
-function PrintForm({ spec, done }: Props<'print'>) {
-  const t = useT()
-  const { chosen: pages, field } = usePageChoice(spec, t('printPages'))
-  const [paper, setPaper] = useState<Paper>('a4')
-  return (
-    <form onSubmit={(e) => { e.preventDefault(); if (pages) done({ pages, paper }) }}>
-      <Title>{t('printTitle')}</Title>
-      {field}
-      <label className="mt-4 grid gap-1">
-        <span className="text-dim">{t('paper')}</span>
-        <select className="field" value={paper} onChange={(e) => setPaper(e.target.value as Paper)}>
-          <option value="a4">A4</option>
-          <option value="a3">A3</option>
-          <option value="letter">Letter</option>
-          <option value="original">{t('paperOriginal')}</option>
-        </select>
-      </label>
-      <p className="mt-2 text-dim">{t('printHint')}</p>
-      <p className={`mt-2 ${pages ? '' : 'text-danger'}`}>{pages ? t('printCount', pages.length) : t('badRange', spec.pages)}</p>
-      <Actions>
-        <button type="button" className="btn" onClick={() => done(null)}>{t('cancel')}</button>
-        <button autoFocus className="btn-main" disabled={!pages}>{t('continueNext')}</button>
-      </Actions>
-    </form>
-  )
-}
-
 function SignaturePad({ done }: Props<'signature'>) {
   const t = useT()
   const svg = useRef<SVGSVGElement>(null)

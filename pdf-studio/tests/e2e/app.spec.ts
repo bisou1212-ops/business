@@ -225,6 +225,38 @@ test('범위와 용지를 골라 인쇄하고 가로 페이지는 용지를 돌�
   expect(await sizes(await printed(page, pick('2, 4', 'original')))).toEqual([[1190, 840], [840, 1190]])
 })
 
+test('모아찍기와 소책자로 인쇄한다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 6, { size: [595, 842] }) })
+  const many = await printed(page, async () => {
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('radio', { name: '모아찍기' }).check()
+    await dialog.getByLabel('한 면에').selectOption('4')
+    await dialog.getByLabel('쪽마다 테두리').check()
+    await expect(dialog.getByRole('status')).toHaveText('6쪽을 2면에 인쇄합니다.')
+    await expect(dialog.getByTestId('print-preview').locator('text')).toHaveText(['1', '2', '3', '4'])
+    await dialog.getByLabel('순서').selectOption('down')
+    await dialog.getByRole('button', { name: '다음 면' }).click()
+    await expect(dialog.getByTestId('print-preview').locator('text')).toHaveText(['5', '6'])
+  })
+  expect(await sizes(many)).toEqual([[595, 840], [595, 840]])
+  const booklet = await printed(page, async () => {
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('radio', { name: '소책자' }).check()
+    await dialog.getByLabel('쪽마다 테두리').check()
+    await expect(dialog.getByTestId('print-preview').locator('text')).toHaveText(['1'])
+    await expect(dialog.getByRole('status')).toHaveText('6쪽을 4면에 인쇄합니다.')
+  })
+  expect(await sizes(booklet)).toEqual([[840, 595], [840, 595], [840, 595], [840, 595]])
+  // Page 1 is on the right half of the first side; the left one stays empty.
+  await open(page, { name: 'booklet.pdf', bytes: booklet })
+  await expect(page).toHaveTitle(/^booklet/)
+  const canvas = pageBox(page, 1).locator('canvas')
+  await expect(canvas).toHaveCount(1)
+  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => {
+    const half = c.width >> 1
+    return [0, half].map((x) => c.getContext('2d')!.getImageData(x, 0, half, c.height).data.some((v, i) => i % 4 === 0 && v < 100))
+  })).toEqual([false, true])
+})
 test('인쇄 준비를 취소할 수 있다', async ({ page }) => {
   await open(page, { name: 'a.pdf', bytes: await makePdf('A', 120) })
   await page.evaluate(() => (window.print = () => { throw new Error('should not print') }))

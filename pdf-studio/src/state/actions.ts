@@ -11,7 +11,7 @@ import { PDFDocument } from 'pdf-lib'
 import type { Ocr, OcrLang } from '../core/ocr'
 import { mayHaveHidden, readHidden } from '../core/ocrWrite'
 import { decrypt, encrypt, isOwnerPassword, setQpdfWasm } from '../core/qpdf'
-import { type Paper, sheetFor } from '../core/paper'
+import { impose, type PrintLayout } from '../core/paper'
 import { moveItems } from '../core/ranges'
 import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
 import { findInItems, type TextItem } from '../core/search'
@@ -799,7 +799,7 @@ export async function print() {
   if (!d || !d.canPrint || get().busy || get().dialog) return
   set({ editing: null, textEdit: null })
   const selected = d.pages.flatMap((p, i) => (d.selection.includes(p.id) ? [i] : []))
-  const answer = await ask<{ pages: number[]; paper: Paper }>({ kind: 'print', pages: d.pages.length, current: d.current, selected })
+  const answer = await ask<{ pages: number[]; layout: PrintLayout }>({ kind: 'print', pages: d.pages.length, current: d.current, selected })
   if (!answer) return
   const pages = answer.pages.map((i) => d.pages[i])
   const abort = new AbortController()
@@ -810,7 +810,8 @@ export async function print() {
       // Print what saving would produce. A locked document has no changes and cannot be rebuilt.
       if (!d.locked) built = await pdfjs.openPdf(await build(await written(d).then((all) => answer.pages.map((i) => all[i])), 'extract'))
       await printPages(
-        pages.map((p, i) => ({ pdf: built ?? sources.get(p.src!)!.pdf, index: built ? i : p.index, rotation: totalRot(p), sheet: sheetFor(p, answer.paper) })),
+        pages.map((p, i) => ({ pdf: built ?? sources.get(p.src!)!.pdf, index: built ? i : p.index, rotation: totalRot(p) })),
+        impose(pages, answer.layout),
         abort.signal,
         (n) => set({ busy: `${tr('preparingPrint')} ${n + 1}/${pages.length}` }),
       )
