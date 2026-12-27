@@ -151,7 +151,7 @@ const hex = (v: number[]) => `#${v.map((x) => Math.round(Math.min(1, Math.max(0,
 const toHex = (v: number[]) =>
   v.length === 1 ? hex([v[0], v[0], v[0]]) : v.length === 3 ? hex(v) : v.length === 4 ? hex([0, 1, 2].map((i) => (1 - v[i]) * (1 - v[3]))) : null
 
-function contentBytes(ctx: PDFContext, leaf: PDFDict) {
+export function contentBytes(ctx: PDFContext, leaf: PDFDict) {
   const c = ctx.lookup(leaf.get(N('Contents')))
   const list = c instanceof PDFArray ? c.asArray().map((x) => ctx.lookup(x)) : [c]
   const parts = list.map((s) => streamBytes(s) ?? new Uint8Array())

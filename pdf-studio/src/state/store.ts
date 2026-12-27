@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
 import type { Asset, FontFamily, Obj, ObjType, Page } from '../core/types'
 import type { PDFDocumentProxy } from '../services/pdfjs'
 import type { Target } from '../services/platform'
@@ -65,6 +66,8 @@ export type DialogKind =
   | { kind: 'marks'; mode: 'number' | 'text' }
   | { kind: 'ocr'; current: number; selected: number[] }
   | { kind: 'ocrText'; page: number; line?: number; note?: string }
+  | { kind: 'shrink'; level: ShrinkLevel }
+  | { kind: 'shrunk'; before: Uint8Array; result: ShrinkResult; page: number; pages: number }
   | { kind: 'about' }
 
 interface State {

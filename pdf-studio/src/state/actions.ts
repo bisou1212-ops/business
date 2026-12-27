@@ -7,6 +7,7 @@ import { mayHaveHidden, readHidden } from '../core/ocrWrite'
 import { decrypt, encrypt, isOwnerPassword, setQpdfWasm } from '../core/qpdf'
 import { type Paper, sheetFor } from '../core/paper'
 import { moveItems } from '../core/ranges'
+import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
 import { findInItems, type TextItem } from '../core/search'
 import { type Page, type Rot, totalRot, uid } from '../core/types'
 import { buildPdf } from '../core/writer'
@@ -16,6 +17,7 @@ import { recognizePages } from '../services/ocr'
 import { importImage } from '../services/images'
 import { forgetSource, pageView, textNow } from '../services/pageDoc'
 import * as pdfjs from '../services/pdfjs'
+import { shrink } from '../services/shrink'
 import { printPages } from '../services/print'
 import { type Picked, pickFiles, pickFolder, pickTarget, writeMany, writeTarget } from '../services/platform'
 import { type Key, tr } from './i18n'
@@ -300,6 +302,57 @@ export async function extract() {
     toast(tr('saved', target.name))
   } catch (e) {
     reportSaveError(e)
+  }
+}
+
+/** Makes a smaller copy. The open document stays as it is. */
+export async function shrinkCopy() {
+  const d = activeDoc()
+  if (!d || d.locked || get().busy || get().dialog) return
+  set({ editing: null, textEdit: null })
+  if (!(await confirmSigned(d))) return
+  let before: Uint8Array | null = null
+  for (let level: ShrinkLevel = 'normal'; ; ) {
+    const answer: ShrinkLevel | null = await ask<ShrinkLevel>({ kind: 'shrink', level })
+    if (!answer) return
+    level = answer
+    const abort = new AbortController()
+    let result: ShrinkResult | null
+    try {
+      result = await busy('shrinking', async () => {
+        set({ cancel: () => abort.abort() })
+        before ??= await build(await written(d))
+        if (abort.signal.aborted) return null
+        const r = await shrink(before, level, abort.signal, (n) => set({ busy: `${tr('shrinking')} ${n}%` }))
+        if (r) {
+          set({ cancel: null, busy: tr('verifying') })
+          await pdfjs.verify(r.bytes, d.pages).catch((e) => { throw new VerifyError(message(e)) })
+        }
+        return r
+      })
+    } catch (e) {
+      console.warn(e)
+      toast(tr(e instanceof VerifyError ? 'verifyFailed' : 'shrinkFailed', message(e)), 'error')
+      return
+    }
+    if (!result) return
+    const next = await ask<'save' | 'again'>({ kind: 'shrunk', before: before!, result, page: d.current, pages: d.pages.length })
+    if (!next) return
+    if (next === 'again') continue
+    try {
+      const target = await pickTarget(`${stem(d.name)}${tr('shrinkSuffix')}.pdf`, d.path)
+      if (!target) return
+      if (target.kind === 'path' && (target.path === d.path || (d.target?.kind === 'path' && target.path === d.target.path))) {
+        const yes = await ask({ kind: 'confirm', title: tr('overwriteTitle'), body: tr('overwriteBody', target.name), ok: tr('overwrite'), danger: true })
+        if (yes === null) return
+      }
+      const { bytes } = result
+      await busy('saving', async () => writeTarget(target, d.password ? await encrypt(bytes, d.password) : bytes))
+      toast(tr('saved', target.name))
+    } catch (e) {
+      reportSaveError(e)
+    }
+    return
   }
 }
 

@@ -1,5 +1,5 @@
 import {
-  PDFArray, PDFContext, PDFDict, PDFDocument, PDFName, PDFNull, PDFNumber, PDFObject, PDFPageLeaf, PDFRawStream, PDFRef, PDFStream,
+  PDFArray, PDFContext, PDFDict, PDFDocument, PDFInvalidObject, PDFName, PDFNull, PDFNumber, PDFObject, PDFPageLeaf, PDFRawStream, PDFRef, PDFStream,
 } from 'pdf-lib'
 import type { Box } from './geometry'
 
@@ -179,6 +179,12 @@ export function collectGarbage(ctx: PDFContext) {
     } else if (o instanceof PDFDict) stack.push(...o.values())
     else if (o instanceof PDFArray) for (const v of o.asArray()) stack.push(v)
     else if (o instanceof PDFStream) stack.push(o.dict)
+    else if (o instanceof PDFInvalidObject) {
+      // Written back as it came, so what it refers to is needed too.
+      const bytes = new Uint8Array(o.sizeInBytes())
+      o.copyBytesInto(bytes, 0)
+      for (const m of new TextDecoder('latin1').decode(bytes).matchAll(/(\d+)\s+(\d+)\s+R\b/g)) stack.push(PDFRef.of(Number(m[1]), Number(m[2])))
+    }
   }
   for (const [ref] of ctx.enumerateIndirectObjects()) if (!live.has(ref)) ctx.delete(ref)
 }

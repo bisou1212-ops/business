@@ -943,3 +943,60 @@ async function restricted(pdf: Uint8Array, rule = '--modify=none') {
   q.callMain(['--encrypt', '', 'owner', '256', rule, '--', '/i.pdf', '/o.pdf'])
   return new Uint8Array(q.FS.readFile('/o.pdf'))
 }
+
+test('용량을 줄인 사본을 비교해 보고 저장한다', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  // The browser makes a large photo, with a note saying it should be turned: a PDF ignores that.
+  const jpg = Buffer.from(await page.evaluate(async () => {
+    const c = new OffscreenCanvas(2400, 1600)
+    const g = c.getContext('2d')!
+    const wash = g.createLinearGradient(0, 0, 2400, 1600)
+    wash.addColorStop(0, '#d03030')
+    wash.addColorStop(1, '#3050d0')
+    g.fillStyle = wash
+    g.fillRect(0, 0, 2400, 1600)
+    for (let i = 0; i < 9000; i++) {
+      g.fillStyle = `rgba(${(i * 53) % 255},${(i * 97) % 255},${(i * 31) % 255},.25)`
+      g.fillRect((i * 733) % 2400, (i * 389) % 1600, 30, 20)
+    }
+    g.fillStyle = '#00ff00'
+    g.fillRect(0, 0, 600, 400)
+    return [...new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 })).arrayBuffer())]
+  }))
+  const exif = Buffer.from('ffe1002245786966000049492a00080000000100120103000100000006000000000000000000'.slice(0, 72), 'hex')
+  const img = await doc.embedJpg(Buffer.concat([jpg.subarray(0, 2), exif, jpg.subarray(2)]))
+  for (let i = 1; i <= 2; i++) {
+    const p = doc.addPage([595, 842])
+    p.drawImage(img, { x: 50, y: 400, width: 480, height: 320 })
+    p.drawText(`Photo ${i}`, { x: 50, y: 300, size: 20 })
+  }
+  const src = Buffer.from(await doc.save())
+  await open(page, { name: '사진첩.pdf', bytes: src })
+  await tab(page, '도구')
+  await cmd(page, '용량 줄이기')
+  const form = page.getByRole('dialog')
+  await form.getByLabel('화질 그대로').check()
+  await form.getByRole('button', { name: '줄이기' }).click()
+  await expect(form.getByText('더 줄지 않습니다')).toBeVisible()
+  await expect(form.getByRole('button', { name: '사본 저장' })).toHaveCount(0)
+  await form.getByRole('button', { name: '다른 단계로' }).click()
+  await form.getByLabel('보통').check()
+  await form.getByRole('button', { name: '줄이기' }).click()
+  await expect(form.getByText('사진과 그림 1개 중 1개를 줄였습니다.')).toBeVisible()
+  // Both versions look the same: the green corner is where it was, neither turned nor recoloured.
+  const corner = (id: string) => form.getByTestId(id).locator('canvas').evaluate((c: HTMLCanvasElement) => {
+    const at = (x: number, y: number) => [...c.getContext('2d')!.getImageData((x / 595) * c.width, (y / 842) * c.height, 1, 1).data]
+    return [at(100, 160), at(500, 420), at(300, 300)].flat()
+  })
+  await expect.poll(async () => (await corner('shrunkAfter'))[1]).toBeGreaterThan(200)
+  await expect.poll(async () => (await corner('shrunkBefore'))[1]).toBeGreaterThan(200)
+  const [a, b] = [await corner('shrunkBefore'), await corner('shrunkAfter')]
+  expect(Math.max(...a.slice(0, 8).map((v, i) => Math.abs(v - b[i])))).toBeLessThan(45)
+  const out = await download(page, () => form.getByRole('button', { name: '사본 저장' }).click())
+  expect(out.name).toBe('사진첩_줄임.pdf')
+  expect(out.bytes.length).toBeLessThan(src.length / 4)
+  expect(await texts(out.bytes)).toEqual(['Photo 1', 'Photo 2'])
+  // The open document is as it was.
+  await expect(page.getByRole('button', { name: '닫기 사진첩.pdf' })).toBeVisible()
+  await expect(page).toHaveTitle(/^사진첩/)
+})
