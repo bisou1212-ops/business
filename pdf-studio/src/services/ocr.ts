@@ -4,14 +4,14 @@ import { gunzipSync } from 'fflate'
 import wasmUrl from 'tesseract.js-core/tesseract-core-simd-lstm.wasm?url'
 import type { Gray, OcrLang, OcrLine } from '../core/ocr'
 import { type Ocr, toPage } from '../core/ocr'
-import { type Page, totalRot } from '../core/types'
+import { type Page, type Rot, totalRot } from '../core/types'
 import { buildPdf } from '../core/writer'
 import { assets, sources } from '../state/store'
 import { loadFonts } from './fonts'
 import type { ToWorker } from './ocr.worker'
 import OcrWorker from './ocr.worker?worker&inline'
 import { pageView } from './pageDoc'
-import { fetchBytes, openPdf, type PDFDocumentProxy } from './pdfjs'
+import { fetchBytes, openPdf, type PDFDocumentProxy, type PDFPageProxy } from './pdfjs'
 
 const DPI = 300
 const MAX_SIDE = 4200
@@ -43,8 +43,8 @@ export async function lacksText(p: Page): Promise<boolean> {
   return n < FEW
 }
 
-/** The page as a grey picture, as it is turned at the moment, and where it has text already. */
-async function picture(page: Page) {
+/** Draws a page without its recognised text and hands it over, turned as asked. */
+async function drawn<T>(page: Page, rotation: Rot, dpi: number, use: (d: { canvas: HTMLCanvasElement; scale: number; p: PDFPageProxy; base: ReturnType<PDFPageProxy['getViewport']> }) => T | Promise<T>): Promise<T> {
   const plain: Page = { ...page, ocr: undefined }
   let own: PDFDocumentProxy | null = null
   let view = null
@@ -58,14 +58,27 @@ async function picture(page: Page) {
   } else view = await pageView(plain)
   try {
     const p = await view.pdf.getPage(view.index + 1)
-    const base = p.getViewport({ scale: 1 / p.userUnit, rotation: totalRot(page) })
-    const scale = Math.min(DPI / 72, MAX_SIDE / Math.max(base.width, base.height))
-    const viewport = p.getViewport({ scale: scale / p.userUnit, rotation: totalRot(page) })
+    const base = p.getViewport({ scale: 1 / p.userUnit, rotation })
+    const scale = Math.min(dpi / 72, MAX_SIDE / Math.max(base.width, base.height))
+    const viewport = p.getViewport({ scale: scale / p.userUnit, rotation })
     const canvas = document.createElement('canvas')
     const [w, h] = [Math.max(1, Math.round(viewport.width)), Math.max(1, Math.round(viewport.height))]
     canvas.width = w
     canvas.height = h
     await p.render({ canvas, viewport }).promise
+    return await use({ canvas, scale, p, base })
+  } finally {
+    void own?.loadingTask.destroy()
+  }
+}
+
+/** The page as it was read, to compare the text with. `scale`: pixels per point. */
+export const scanPicture = (page: Page, frame: Rot) => drawn(page, frame, 200, ({ canvas, scale }) => ({ canvas, scale }))
+
+/** The page as a grey picture, as it is turned at the moment, and where it has text already. */
+const picture = (page: Page) =>
+  drawn(page, totalRot(page), DPI, async ({ canvas, scale, p, base }) => {
+    const { width: w, height: h } = canvas
     const rgba = canvas.getContext('2d')!.getImageData(0, 0, w, h).data
     canvas.width = canvas.height = 0
     const data = new Uint8Array(w * h)
@@ -80,10 +93,7 @@ async function picture(page: Page) {
       return [{ x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }]
     })
     return { gray: { data, w, h } satisfies Gray, scale, taken }
-  } finally {
-    void own?.loadingTask.destroy()
-  }
-}
+  })
 
 /** One engine in a thread of its own. */
 class Reader {

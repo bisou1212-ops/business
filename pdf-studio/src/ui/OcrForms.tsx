@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ocrText } from '../core/ocr'
+import { confirmLine, doubtful, lineText, type Ocr, type OcrLine, ocrText, rewriteLine, withLine } from '../core/ocr'
 import { parseRanges } from '../core/ranges'
-import { lacksText } from '../services/ocr'
+import type { Page, Rot } from '../core/types'
+import { lacksText, scanPicture } from '../services/ocr'
 import { useT } from '../state/i18n'
-import { type DialogKind, useDoc } from '../state/store'
+import { type DialogKind, updatePage, useDoc } from '../state/store'
 
 type Props<K extends DialogKind['kind']> = { spec: Extract<DialogKind, { kind: K }>; done: (v: unknown) => void }
 
@@ -70,50 +71,196 @@ export function OcrForm({ spec, done }: Props<'ocr'>) {
   )
 }
 
-/** What was read, to check and copy. */
+const rowsToCheck = (o: Ocr) => o.lines.flatMap((l, i) => (l.words.some(doubtful) ? [i] : []))
+
+/** What was read, line by line under the picture it was read from: to check, correct and copy. */
 export function OcrResult({ spec, done }: Props<'ocrText'>) {
   const t = useT()
-  const pages = useDoc()!.pages
-  const read = useMemo(() => pages.flatMap((p, i) => (p.ocr ? [{ i, ocr: p.ocr }] : [])), [pages])
+  const doc = useDoc()!
+  const { pages, locked } = doc
+  const read = useMemo(() => pages.flatMap((p, i) => (p.ocr ? [{ i, page: p, ocr: p.ocr }] : [])), [pages])
   const [at, setAt] = useState(() => Math.max(0, read.findIndex((r) => r.i === spec.page)))
+  const [only, setOnly] = useState(false)
   const [copied, setCopied] = useState(false)
-  const area = useRef<HTMLTextAreaElement>(null)
+  /** Line to type in, and one that stays in the short list although nothing in it is doubtful any more. */
+  const [focus, setFocus] = useState<number | null>(spec.line ?? null)
   const now = read[at]
+  const toCheck = useMemo(() => read.map((r) => rowsToCheck(r.ocr)), [read])
+  /** Files saved by the first version do not say how sure it was. */
+  const known = read.some((r) => r.ocr.lines.some((l) => l.words.some((w) => w.conf !== undefined)))
+  const total = toCheck.reduce((n, l) => n + l.length, 0)
   const poor = read.filter((r) => r.ocr.lines.length && r.ocr.conf < 75).map((r) => r.i + 1)
+  const scan = useScan(now.page, now.ocr.frame)
+  const list = useRef<HTMLDivElement>(null)
+
+  const go = (to: number, line: number | null = null) => {
+    setAt(to)
+    setFocus(line)
+    if (line === null) list.current?.scrollTo(0, 0)
+  }
+  const change = (i: number, line: OcrLine, merge?: string) => updatePage(now.page.id, (p) => (p.ocr ? { ...p, ocr: withLine(p.ocr, i, line) } : p), merge)
+  const confirm = (i: number) => {
+    const line = now.ocr.lines[i]
+    if (!locked && line.words.some(doubtful)) change(i, confirmLine(line))
+    // Onwards from here, then through the other pages.
+    const here = toCheck[at].filter((n) => n !== i)
+    const next = here.find((n) => n > i)
+    if (next !== undefined) return setFocus(next)
+    for (let k = 1; k < read.length; k++) {
+      const p = (at + k) % read.length
+      if (toCheck[p].length) return go(p, toCheck[p][0])
+    }
+    if (here.length) return setFocus(here[0])
+    const after = now.ocr.lines.findIndex((l, n) => n > i && l.words.length)
+    if (after >= 0) setFocus(after)
+  }
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text)
     } catch {
       // Without access to the clipboard, the old way still works for what is selected.
-      const el = area.current!
-      const old = el.value
+      const el = document.createElement('textarea')
+      list.current!.append(el)
       el.value = text
       el.select()
       document.execCommand('copy')
-      el.value = old
+      el.remove()
     }
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }
+  const rows = now.ocr.lines.flatMap((l, i) => (i === focus || (l.words.length && (!only || l.words.some(doubtful))) ? [{ l, i }] : []))
   return (
     <>
-      <h2 id="dialog-title" className="mb-2 text-base font-semibold">{t('ocrText')}</h2>
+      <h2 id="dialog-title" className="mb-2 text-base font-semibold">{t('ocrCheck')}</h2>
       {spec.note && <p className="mb-2">{spec.note}</p>}
       {poor.length > 0 && <p role="note" className="mb-2 text-danger">{t('ocrPoor', poor.slice(0, 12).join(', ') + (poor.length > 12 ? ' …' : ''))}</p>}
-      <div className="mb-2 flex items-center gap-2">
-        <button type="button" className="btn !px-2 !py-0.5" aria-label={t('prevPage')} disabled={!at} onClick={() => setAt(at - 1)}>‹</button>
+      {!locked && <p className="mb-3 text-dim">{t('ocrHow')}</p>}
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <button type="button" className="btn !px-2 !py-0.5" aria-label={t('prevPage')} disabled={!at} onClick={() => go(at - 1)}>‹</button>
         <span>{t('ocrPage', now.i + 1)}</span>
-        <button type="button" className="btn !px-2 !py-0.5" aria-label={t('nextPage')} disabled={at >= read.length - 1} onClick={() => setAt(at + 1)}>›</button>
-        <span className="ml-auto text-dim">{now.ocr.lines.length ? t('ocrConf', Math.round(now.ocr.conf)) : ''}</span>
+        <button type="button" className="btn !px-2 !py-0.5" aria-label={t('nextPage')} disabled={at >= read.length - 1} onClick={() => go(at + 1)}>›</button>
+        <label className="ml-3 flex items-center gap-1.5">
+          <input type="checkbox" className="accent-accent" checked={only} onChange={(e) => { setOnly(e.target.checked); setFocus(null) }} />
+          {t('ocrDoubtful', toCheck[at].length)}
+        </label>
+        <span role="status" className="ml-auto text-dim">{total ? t('ocrLeft', toCheck[at].length, total) : t(known ? 'ocrAllSure' : 'ocrUnknown')}</span>
       </div>
-      <textarea ref={area} readOnly aria-label={t('ocrText')} className="field h-72 w-full resize-y leading-relaxed" value={ocrText(now.ocr) || t('ocrEmpty')} />
-      <p className="mt-2 text-xs text-dim">{t('ocrHint')}</p>
+      <div ref={list} data-testid="ocr-lines" className="h-[min(52vh,520px)] overflow-y-auto rounded border border-edge">
+        {rows.map(({ l, i }) => (
+          <Row key={`${now.page.id} ${i}`} line={l} n={i} scan={scan} focused={focus === i} readOnly={locked}
+            onFocus={() => setFocus(i)} onChange={(line) => change(i, line, `ocr ${now.page.id} ${i}`)} onEnter={() => confirm(i)} />
+        ))}
+        {!rows.length && <p className="p-4 text-dim">{now.ocr.lines.some((l) => l.words.length) ? t('ocrAllSure') : t('ocrEmpty')}</p>}
+      </div>
+      <p className="mt-2 text-xs text-dim">{scan === 'failed' ? `${t('ocrNoPicture')} ` : ''}{t('ocrHint')}</p>
       <div className="mt-4 flex items-center justify-end gap-2">
         <span role="status" className="mr-auto text-dim">{copied ? t('copied') : ''}</span>
         <button type="button" className="btn" onClick={() => void copy(ocrText(now.ocr))}>{t('copyPage')}</button>
         {read.length > 1 && <button type="button" className="btn" onClick={() => void copy(read.map((r) => ocrText(r.ocr)).join('\n\n'))}>{t('copyAll')}</button>}
-        <button autoFocus className="btn-main" onClick={() => done(null)}>{t('close')}</button>
+        <button autoFocus={spec.line === undefined} className="btn-main" onClick={() => done(null)}>{t('close')}</button>
       </div>
     </>
   )
+}
+
+type Scan = { canvas: HTMLCanvasElement; scale: number } | 'failed' | null
+function useScan(page: Page, frame: Rot): Scan {
+  const [scan, setScan] = useState<{ id: string; is: Scan }>({ id: '', is: null })
+  useEffect(() => {
+    let stop = false
+    scanPicture(page, frame).then((is) => !stop && setScan({ id: page.id, is }), (e) => {
+      console.warn(e)
+      if (!stop) setScan({ id: page.id, is: 'failed' })
+    })
+    return () => void (stop = true)
+    // The picture does not change with the text.
+  }, [page.id, frame])
+  return scan.id === page.id ? scan.is : null
+}
+
+interface RowProps {
+  line: OcrLine
+  n: number
+  scan: Scan
+  focused: boolean
+  readOnly: boolean
+  onFocus: () => void
+  onChange: (l: OcrLine) => void
+  onEnter: () => void
+}
+function Row({ line, n, scan, focused, readOnly, onFocus, onChange, onEnter }: RowProps) {
+  const t = useT()
+  const input = useRef<HTMLInputElement>(null)
+  /** What is typed is always compared with the line as it was before, so that nothing is lost on the way. */
+  const [typing, setTyping] = useState<{ from: OcrLine; text: string } | null>(null)
+  useEffect(() => {
+    if (!focused || document.activeElement === input.current) return
+    input.current?.focus({ preventScroll: true })
+    input.current?.closest('[data-row]')?.scrollIntoView({ block: 'center' })
+  }, [focused])
+  const check = line.words.some(doubtful)
+  return (
+    <div data-row={n} data-check={check} className={`border-b border-edge border-l-4 px-3 py-2 ${check ? 'border-l-[#e0a800]' : 'border-l-transparent'}`}>
+      {scan !== 'failed' && <Strip line={line} scan={scan} />}
+      <input
+        ref={input}
+        data-focus={focused}
+        aria-label={t('ocrLine', n + 1)}
+        className="field w-full"
+        spellCheck={false}
+        readOnly={readOnly}
+        value={typing?.text ?? lineText(line)}
+        onFocus={() => {
+          setTyping({ from: line, text: lineText(line) })
+          onFocus()
+        }}
+        onBlur={() => setTyping(null)}
+        onChange={(e) => {
+          const from = typing?.from ?? line
+          setTyping({ from, text: e.target.value })
+          onChange(rewriteLine(from, e.target.value))
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+          e.preventDefault()
+          onEnter()
+        }}
+      />
+    </div>
+  )
+}
+
+/** The part of the scan a line was read from, set straight. */
+function Strip({ line, scan }: { line: OcrLine; scan: Exclude<Scan, 'failed'> }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  // As it was when the row appeared: typing must not make the picture jump.
+  const [first] = useState(line)
+  const last = first.words.at(-1)
+  const width = last ? last.x + last.w : 0
+  const pad = first.size * 0.5
+  const [w, h] = [width + 2 * pad, first.size * 1.75]
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !scan) return
+    const k = (el.clientWidth / w) * (window.devicePixelRatio || 1)
+    el.width = Math.ceil(w * k)
+    el.height = Math.ceil(h * k)
+    const g = el.getContext('2d')!
+    g.fillStyle = '#fff'
+    g.fillRect(0, 0, el.width, el.height)
+    g.scale(k, k)
+    g.translate(pad, first.size * 1.2)
+    g.save()
+    g.rotate(-first.angle)
+    g.translate(-first.x, -first.y)
+    g.scale(1 / scan.scale, 1 / scan.scale)
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(scan.canvas, 0, 0)
+    g.restore()
+    g.globalCompositeOperation = 'multiply'
+    g.fillStyle = '#ffe27a'
+    for (const word of line.words) if (doubtful(word)) g.fillRect(word.x - 1, -first.size * 1.05, word.w + 2, first.size * 1.4)
+  }, [scan, first, line])
+  return width ? <canvas ref={ref} aria-hidden className="mb-1.5 block max-w-full rounded-xs" style={{ width: (w * 24) / first.size, aspectRatio: `${w} / ${h}` }} /> : null
 }

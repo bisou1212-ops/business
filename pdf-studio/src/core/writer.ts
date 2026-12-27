@@ -3,7 +3,7 @@ import { embedFont, glyphHex, type Subsetter } from './fontEmbed'
 import { apply, arrowHead, type Box, frameToPdf, lineEnds, type Matrix, transformBox } from './geometry'
 import type { Ocr } from './ocr'
 import { clonePage, collectGarbage, detachPage, dropPages, graftPages, setPages, visibleBox } from './pageTree'
-import { hiddenFont, hiddenText } from './ocrWrite'
+import { hiddenFont, hiddenText, removeHidden } from './ocrWrite'
 import { cleanText, layoutText } from './textLayout'
 import { shiftAnnotation } from './pushWrite'
 import { applyTextEdits } from './textWrite'
@@ -36,6 +36,9 @@ const f = (n: number) => String(+n.toFixed(4))
 const cm = (m: Matrix) => `${m.map((n) => String(+n.toFixed(6))).join(' ')} cm`
 export const hexToRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
 const rgb = (hex: string, op: 'rg' | 'RG') => `${hexToRgb(hex).map(f).join(' ')} ${op}`
+
+/** Text recognised earlier stays in the file untouched, unless something on its page changes. */
+const keepsHidden = (p: Page) => !!p.ocr?.stored && !p.edits?.length && !p.flow
 
 export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
   const real = input.pages.length
@@ -93,6 +96,7 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
   const overlay = await Overlay.create(doc, input)
   const leafOf = (i: number) => ctx.lookup(refs[i], PDFDict) as PDFPageLeaf
   /** Links and form fields that left their page, by page id. */
+  for (const [i, p] of pages.entries()) if (p.src && !keepsHidden(p)) removeHidden(ctx, leafOf(i))
   const away = new Map<string, Map<number, PDFObject[]>>()
   for (const [i, page] of input.pages.entries()) if (page.src && (page.edits?.length || page.flow)) away.set(page.id, overlay.editText(leafOf(i), page, 0))
   let extra = real
@@ -101,7 +105,7 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
     leaf.set(N('Rotate'), PDFNumber.of(totalRot(page)))
     const carry = page.flow?.carry
     if (carry) overlay.carry(leaf, refs[i], leafOf(extra++), carry, away.get(carry.from)?.get(carry.part))
-    if (page.ocr?.lines.length) overlay.hidden(leaf, page.ocr)
+    if (page.ocr?.lines.length && !(page.src && keepsHidden(page))) overlay.hidden(leaf, page.ocr)
     if (page.objects.length) await overlay.draw(leaf, refs[i], page.objects)
   }
   for (const ref of refs.slice(real)) ctx.delete(ref)

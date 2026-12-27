@@ -7,6 +7,8 @@ export interface Source {
   /** Unencrypted unless the document is locked. */
   bytes: Uint8Array
   pdf: PDFDocumentProxy
+  /** Pages (from 0) that came with text recognised by this program. */
+  hidden?: Set<number>
 }
 // Large binary data lives outside the store; pages refer to it by id.
 export const sources = new Map<string, Source>()
@@ -62,7 +64,7 @@ export type DialogKind =
   | { kind: 'print'; pages: number; current: number; selected: number[] }
   | { kind: 'marks'; mode: 'number' | 'text' }
   | { kind: 'ocr'; current: number; selected: number[] }
-  | { kind: 'ocrText'; page: number; note?: string }
+  | { kind: 'ocrText'; page: number; line?: number; note?: string }
   | { kind: 'about' }
 
 interface State {

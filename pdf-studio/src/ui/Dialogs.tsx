@@ -13,7 +13,11 @@ export function Dialogs() {
   const dialog = useStore((s) => s.dialog)
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    if (dialog) ref.current?.showModal()
+    if (!dialog) return
+    ref.current?.showModal()
+    const first = ref.current?.querySelector<HTMLElement>('[data-focus=true]')
+    first?.focus({ preventScroll: true })
+    first?.scrollIntoView({ block: 'center' })
   }, [dialog])
   if (!dialog) return null
   const { spec, resolve } = dialog
@@ -30,7 +34,7 @@ export function Dialogs() {
         // The browser's own print would print the window itself.
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') e.preventDefault()
       }}
-      className={`m-auto ${spec.kind === 'marks' ? 'w-[min(94vw,760px)]' : spec.kind === 'ocrText' ? 'w-[min(94vw,640px)]' : 'w-[min(92vw,440px)]'} rounded-lg border border-edge bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40`}
+      className={`m-auto ${spec.kind === 'marks' ? 'w-[min(94vw,760px)]' : spec.kind === 'ocrText' ? 'w-[min(94vw,860px)]' : 'w-[min(92vw,440px)]'} rounded-lg border border-edge bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40`}
     >
       {spec.kind === 'confirm' && <Confirm spec={spec} done={resolve} />}
       {spec.kind === 'password' && <Password spec={spec} done={resolve} />}

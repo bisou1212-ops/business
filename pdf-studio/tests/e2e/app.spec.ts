@@ -668,9 +668,9 @@ test('스캔한 쪽의 글자를 인식해 검색하고 저장한다', async ({ 
   // Only the scan is offered.
   await expect(form.getByText('글자 정보가 없는 쪽 모두 (1쪽)')).toBeVisible()
   await form.getByRole('button', { name: '인식 시작' }).click()
-  const text = form.getByLabel('인식한 글자')
-  await expect(text).toHaveValue(/공급하는 유압 실린더/, { timeout: 90000 })
-  await expect(text).toHaveValue(/공급 계약을 체결한다/)
+  const line = (part: string) => form.locator(`input[value*="${part}"]`)
+  await expect(line('공급하는 유압 실린더')).toBeVisible({ timeout: 90000 })
+  await expect(line('공급 계약을 체결한다')).toHaveCount(1)
   await expect(form.getByText('1쪽을 인식했습니다.')).toBeVisible()
   await form.getByRole('button', { name: '닫기' }).click()
 
@@ -685,6 +685,32 @@ test('스캔한 쪽의 글자를 인식해 검색하고 저장한다', async ({ 
   // Once saved, the page counts as one with text; undo takes it off again.
   await page.keyboard.press('Control+z')
   expect((await texts((await save(page)).bytes))[1]).toBe('')
+
+  // Opened again, it can be corrected: from the page, with the text tool.
+  await open(page, { name: '다시.pdf', bytes })
+  await expect(page).toHaveTitle(/^다시/)
+  await thumb(page, 2).click()
+  await page.keyboard.press('e')
+  await page.locator('[data-ocr-line*="공급하는 유압 실린더"]').click()
+  const typed = form.locator('input:focus')
+  await expect(typed).toHaveValue(/유압 실린더/)
+  await expect(form.locator('[data-row]:focus-within canvas')).toBeVisible()
+  // Emptied on the way, as when everything is typed anew.
+  const old = await typed.inputValue()
+  await typed.fill('')
+  await typed.fill(old.replace('실린더', '펌프'))
+  await expect(typed).toHaveValue(/유압 펌프/)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+f')
+  await page.getByPlaceholder('문서에서 찾기').fill('유압 펌프')
+  await expect(hit).toBeVisible()
+  await page.keyboard.press('Escape')
+  const fixed = (await texts((await save(page)).bytes))[1]
+  expect(fixed).toMatch(/유압\s*펌프/)
+  expect(fixed.length).toBeLessThan(old.length * 12)
+  // Undone, the file is as it was opened.
+  for (let i = 0; i < 2; i++) await page.keyboard.press('Control+z')
+  expect((await texts((await save(page)).bytes))[1]).toBe((await texts(bytes))[1])
 })
 
 test('이미지로 연 문서도 인식하고, 도중에 멈출 수 있다', async ({ page }) => {
@@ -700,7 +726,15 @@ test('이미지로 연 문서도 인식하고, 도중에 멈출 수 있다', asy
   await expect(page.getByRole('button', { name: '인식한 글자' })).toBeDisabled()
   await cmd(page, '글자 인식(OCR)')
   await form.getByRole('button', { name: '인식 시작' }).click()
-  await expect(form.getByLabel('인식한 글자')).toHaveValue(/유압 실린더/, { timeout: 90000 })
+  await expect(form.locator('input[value*="공급하는 유압 실린더"]')).toBeVisible({ timeout: 90000 })
+  // Enter marks lines as checked, one after the other, until none are left.
+  const first = form.locator('[data-check=true] input').first()
+  if (await first.count()) {
+    const n = await form.locator('[data-check=true]').count()
+    await first.focus()
+    for (let i = 0; i < n; i++) await page.keyboard.press('Enter')
+  }
+  await expect(form.getByRole('status').filter({ hasText: '확인할 줄이 없습니다.' })).toBeVisible()
   await form.getByRole('button', { name: '닫기' }).click()
   // The picture no longer covers matches, and its text can be selected.
   await page.keyboard.press('Control+f')
@@ -708,7 +742,7 @@ test('이미지로 연 문서도 인식하고, 도중에 멈출 수 있다', asy
   const hit = page.locator('[data-hit=active]').first()
   await expect(hit).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.locator('.textLayer span', { hasText: '실린더' }).first().dblclick()
+  await page.locator('.textLayer span', { hasText: '실린더' }).first().click({ clickCount: 3 })
   expect(await page.evaluate(() => getSelection()!.toString())).toContain('실린더')
   expect((await texts((await save(page)).bytes))[0]).toMatch(/유압 실린더/)
 })

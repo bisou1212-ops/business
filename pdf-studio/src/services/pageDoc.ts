@@ -72,7 +72,9 @@ export const fontsChanged = () => fontRev++
 export async function pageView(page: Page): Promise<PageView> {
   const src = page.src && sources.get(page.src)
   if (!src && !page.flow && !page.ocr) throw new Error('No source')
-  if (src && !page.edits?.length && !page.flow && !page.ocr) return { pdf: src.pdf, index: page.index }
+  // Text recognised earlier is part of the file; without it, or with other text, a page is made anew.
+  const same = src && src.hidden?.has(page.index) ? page.ocr?.stored : !page.ocr
+  if (src && !page.edits?.length && !page.flow && same) return { pdf: src.pdf, index: page.index }
   // Pages put in for an overflow have no source of their own to tell them apart.
   const key = src ? keyOf(page) : `/${page.id}`
   let hit = previews.find((p) => p.edits === page.edits && p.flow === page.flow && p.ocr === page.ocr && p.key === key && p.rev === fontRev)
@@ -81,7 +83,7 @@ export async function pageView(page: Page): Promise<PageView> {
     const pdf = Promise.all([src ? singlePage(page) : null, carry ? singlePage(carry.page) : null]).then(async ([own, other]) =>
       openPreview(await buildPdf({
         pages: [{
-          ...page, id: uid(), src: own && 'own', index: 0, rotate: 0, objects: [],
+          ...page, id: uid(), src: own && 'own', index: 0, rotate: 0, objects: [], ocr: page.ocr && { ...page.ocr, stored: undefined },
           flow: carry ? { ...page.flow, carry: { ...carry, page: { ...carry.page, src: 'other', index: 0 } } } : page.flow,
         }],
         source: (id) => (id === 'own' ? own! : other!),
@@ -91,8 +93,8 @@ export async function pageView(page: Page): Promise<PageView> {
       })),
     )
     hit = { key, edits: page.edits, flow: page.flow, ocr: page.ocr, rev: fontRev, pdf }
-    const same = [...previews.filter((p) => p.key === key), hit]
-    close(same.slice(0, -KEEP))
+    const all = [...previews.filter((p) => p.key === key), hit]
+    close(all.slice(0, -KEEP))
     previews.push(hit)
     pdf.catch(() => (previews = previews.filter((p) => p.pdf !== pdf)))
   }

@@ -1,6 +1,7 @@
 export interface TextItem {
   str: string
   hasEOL: boolean
+  transform?: number[]
 }
 /** A match as pieces of text items: [item, from, to]. */
 export type Hit = [item: number, from: number, to: number][]

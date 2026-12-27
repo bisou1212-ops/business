@@ -11,6 +11,8 @@ export interface OcrWord {
   w: number
   /** A space follows. */
   gap: boolean
+  /** How sure the engine was, 0 to 100. Not known for files saved by 0.8.0. */
+  conf?: number
 }
 export interface OcrLine {
   /** Start of the baseline. */
@@ -28,6 +30,8 @@ export interface Ocr {
   frame: Rot
   lines: OcrLine[]
   conf: number
+  /** Exactly what the source file holds already. */
+  stored?: true
 }
 
 export type OcrLang = 'kor' | 'eng'
@@ -38,11 +42,93 @@ export interface Gray {
 }
 
 export const lineText = (l: OcrLine) => l.words.map((w) => w.text + (w.gap ? ' ' : '')).join('').trim()
-export const ocrText = (o: Ocr) => o.lines.map(lineText).join('\n')
+export const ocrText = (o: Ocr) => o.lines.map(lineText).filter(Boolean).join('\n')
 const letters = (s: string) => s.match(/[\p{L}\p{N}]/gu)?.length ?? 0
 export const meanConf = (lines: OcrLine[]) => {
   const n = lines.reduce((s, l) => s + letters(lineText(l)), 0)
   return n ? lines.reduce((s, l) => s + l.conf * letters(lineText(l)), 0) / n : 0
+}
+
+// ---------------------------------------------------------------- corrections
+
+const DOUBT = 80
+export const doubtful = (w: OcrWord) => (w.conf ?? 100) < DOUBT && /[\p{L}\p{N}]/u.test(w.text)
+const confOf = (words: OcrWord[]) => {
+  const n = words.reduce((s, w) => s + w.text.length, 0)
+  return n ? words.reduce((s, w) => s + (w.conf ?? 100) * w.text.length, 0) / n : 100
+}
+/** The line has been compared with the scan. */
+export const confirmLine = (l: OcrLine): OcrLine => ({ ...l, conf: 100, words: l.words.map((w) => ({ ...w, conf: 100 })) })
+export const withLine = (o: Ocr, i: number, line: OcrLine): Ocr => {
+  const lines = o.lines.map((l, j) => (j === i ? line : l))
+  return { frame: o.frame, lines, conf: meanConf(lines) }
+}
+
+/** Width in half letters: Hangul and the like take two. */
+const units = (s: string) => [...s].reduce((n, c) => n + (c.codePointAt(0)! >= 0x1100 ? 2 : 1), 0)
+
+/** Gives a line other text. Words that stay keep their places; new ones share the room of those they replace. */
+export function rewriteLine(l: OcrLine, text: string): OcrLine {
+  const old: { words: OcrWord[]; text: string; x: number; end: number }[] = []
+  let open = false
+  for (const w of l.words) {
+    if (!open) old.push({ words: [], text: '', x: w.x, end: 0 })
+    const g = old.at(-1)!
+    g.words.push(w)
+    g.text += w.text
+    g.end = w.x + w.w
+    open = !w.gap
+  }
+  const next = text.normalize('NFC').split(/\s+/).filter(Boolean)
+  // Longest common sequence of words.
+  const best = Array.from({ length: old.length + 1 }, () => new Uint16Array(next.length + 1))
+  for (let i = old.length - 1; i >= 0; i--)
+    for (let j = next.length - 1; j >= 0; j--) best[i][j] = old[i].text === next[j] ? best[i + 1][j + 1] + 1 : Math.max(best[i + 1][j], best[i][j + 1])
+  const words: OcrWord[] = []
+  const put = (part: OcrWord[]) => words.push(...part.map((w, k) => ({ ...w, gap: k === part.length - 1 })))
+  const changed = (texts: string[], from: number, to: number) => {
+    const all = units(texts.join(' '))
+    let x = from
+    for (const t of texts) {
+      const w = ((to - from) * units(t)) / all
+      put([{ text: t, x, w, gap: true, conf: 100 }])
+      x += w + (to - from) / all
+    }
+  }
+  let [i, j] = [0, 0]
+  while (i < old.length || j < next.length) {
+    if (i < old.length && j < next.length && old[i].text === next[j]) {
+      put(old[i].words)
+      i++
+      j++
+      continue
+    }
+    const [i0, j0] = [i, j]
+    while ((i < old.length || j < next.length) && !(i < old.length && j < next.length && old[i].text === next[j])) {
+      if (j >= next.length || (i < old.length && best[i + 1][j] >= best[i][j + 1])) i++
+      else j++
+    }
+    const texts = next.slice(j0, j)
+    if (!texts.length) continue
+    if (i - i0 === texts.length) {
+      texts.forEach((t, k) => put([{ text: t, x: old[i0 + k].x, w: old[i0 + k].end - old[i0 + k].x, gap: true, conf: 100 }]))
+    } else if (i > i0) changed(texts, old[i0].x, old[i - 1].end)
+    else {
+      // Nothing was read here. Take the gap if it is wide enough, or share a neighbour's place.
+      const need = units(texts.join(' ')) * l.size * 0.5
+      const space = l.size * 0.25
+      const [before, after] = [old[i0 - 1], old[i]]
+      if (before && !after) changed(texts, before.end + space, before.end + space + need)
+      else if (before && after.x - before.end > need * 0.7) changed(texts, before.end + space, Math.min(after.x - space, before.end + space + need))
+      else if (after) {
+        changed([...texts, after.text], after.x, after.end)
+        i++
+        j++
+      }
+    }
+  }
+  if (words.length) words.at(-1)!.gap = false
+  return { ...l, words, conf: confOf(words) }
 }
 
 // ---------------------------------------------------------------- pictures
@@ -416,7 +502,7 @@ function tidy(l: RawLine, back: Back): OcrLine[] {
     words: kept.map((w, i) => {
       const next = kept[i + 1]
       const end = next && !w.space ? Math.max(w.box.x0 + 1, next.box.x0) : w.box.x1
-      return { text: w.text, x: w.box.x0 - x0, w: end - w.box.x0, gap: w.space && !!next }
+      return { text: w.text, x: w.box.x0 - x0, w: end - w.box.x0, gap: w.space && !!next, conf: Math.round(w.conf) }
     }),
   }]
 }

@@ -1,7 +1,9 @@
 import { applyMarks, inheritMarks, stamp } from '../core/marks'
 import { reflow } from '../core/reflow'
 import { rotatedSize } from '../core/geometry'
-import type { OcrLang } from '../core/ocr'
+import { PDFDocument } from 'pdf-lib'
+import type { Ocr, OcrLang } from '../core/ocr'
+import { mayHaveHidden, readHidden } from '../core/ocrWrite'
 import { decrypt, encrypt, isOwnerPassword, setQpdfWasm } from '../core/qpdf'
 import { type Paper, sheetFor } from '../core/paper'
 import { moveItems } from '../core/ranges'
@@ -65,10 +67,29 @@ async function loadSource(file: Picked): Promise<Loaded | null> {
     const locked = info.encrypted && !(info.canEdit && info.canPrint) && !(password && (await isOwnerPassword(file.bytes, password)))
     const bytes = info.encrypted && !locked ? await decrypt(file.bytes, password) : file.bytes
     const id = uid()
-    const pages = await pdfjs.readPages(pdf, id)
-    sources.set(id, { bytes, pdf })
+    let pages = await pdfjs.readPages(pdf, id)
+    const read = locked ? new Map<number, Ocr>() : await recognizedBefore(bytes)
+    pages = pages.map((p) => (read.has(p.index) ? { ...p, ocr: read.get(p.index) } : p))
+    sources.set(id, { bytes, pdf, hidden: new Set(read.keys()) })
     return { pages, password: password ?? null, locked, canCopy: info.canCopy || !locked, canPrint: info.canPrint || !locked, signed: info.signed }
   })
+}
+
+/** Text recognised here and saved with the file can be corrected further. By page, from 0. */
+async function recognizedBefore(bytes: Uint8Array): Promise<Map<number, Ocr>> {
+  const out = new Map<number, Ocr>()
+  if (!mayHaveHidden(bytes)) return out
+  try {
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false })
+    doc.getPages().forEach((p, i) => {
+      const ocr = readHidden(p.node)
+      if (ocr) out.set(i, ocr)
+    })
+  } catch (e) {
+    // It then stays what it is to any other program: text on the page.
+    console.warn(e)
+  }
+  return out
 }
 
 const isPdf = (f: Picked) => /\.pdf$/i.test(f.name) || String.fromCharCode(...f.bytes.subarray(0, 5)) === '%PDF-'
@@ -131,7 +152,13 @@ export async function unlock() {
     if (!(await isOwnerPassword(src.bytes, pw))) continue
     src.bytes = await decrypt(src.bytes, pw)
     // A file that opened without a password stays that way; otherwise keep protecting it.
-    patchDoc(d.id, { locked: false, canCopy: true, canPrint: true })
+    const read = await recognizedBefore(src.bytes)
+    src.hidden = new Set(read.keys())
+    const id = d.pages[0].src
+    patchDoc(d.id, (now) => {
+      const pages = read.size ? now.pages.map((p) => (p.src === id && read.has(p.index) ? { ...p, ocr: read.get(p.index) } : p)) : now.pages
+      return { locked: false, canCopy: true, canPrint: true, pages, saved: now.saved === now.pages ? pages : now.saved }
+    })
     toast(tr('unlocked'))
     return
   }
@@ -461,6 +488,10 @@ export async function recognize() {
     console.warn(e)
     toast(tr('ocrError', message(e)), 'error')
   }
+}
+export const checkLine = (page: Page, line: number) => {
+  const d = activeDoc()
+  if (d && !get().dialog) void ask({ kind: 'ocrText', page: d.pages.findIndex((p) => p.id === page.id), line })
 }
 export const showRecognized = () => {
   const d = activeDoc()

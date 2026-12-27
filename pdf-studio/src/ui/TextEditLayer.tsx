@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { apply, invert, type Matrix, mul, rotatedSize, rotation } from '../core/geometry'
+import { apply, frameToView, invert, type Matrix, mul, rotatedSize, rotation } from '../core/geometry'
+import { lineText } from '../core/ocr'
 import type { PageText, TextLine } from '../core/pageText'
 import { findParagraphs, isParagraph, mergeEdits, originalOf, paragraphWith } from '../core/paragraph'
 import type { PushPlan } from '../core/push'
@@ -9,7 +10,8 @@ import { type Page, totalRot } from '../core/types'
 import { currentFonts, findInstalled, loadFonts } from '../services/fonts'
 import { fontsChanged, originalText, textNow } from '../services/pageDoc'
 import { isDesktop } from '../services/platform'
-import { tr } from '../state/i18n'
+import { checkLine } from '../state/actions'
+import { tr, useT } from '../state/i18n'
 import { amend, edit as change, get, activeDoc, patchDoc, redo, set, toast, undo, useDoc, useStore } from '../state/store'
 import { TextProps } from './TextProps'
 import { pageOffset } from './Viewer'
@@ -126,15 +128,51 @@ export function TextEditLayer({ page, px }: { page: Page; px: number }) {
         className="absolute inset-0 size-full touch-none"
         onPointerDown={(e) => {
           if (e.button) return
-          if (text && !text.lines.length && !carry) toast(tr('noTextHere'))
+          if (text && !text.lines.length && !carry && !page.ocr) toast(tr('noTextHere'))
           if (anyOpen) set({ textEdit: null })
         }}
       >
         {text && plan && <Units owner={page} text={text} plan={plan} part={0} on={page} down={0} px={px} at={at} />}
+        {page.ocr && <Recognized page={page} px={px} />}
         {carry && giver && given && <Carried giver={giver} text={given} fonts={fonts} fontRev={fontRev} on={page} px={px} at={at} />}
       </svg>
       {text && plan && line && open && <LineEditor key={`${line.id} ${open.lines}`} page={page} px={px} text={text} plan={plan} line={line} lines={open.lines} fonts={fonts} at={at} size={[w, h]} />}
     </div>
+  )
+}
+
+/** Text over a scan: the picture stays as it is, so a click opens the text next to it. */
+function Recognized({ page, px }: { page: Page; px: number }) {
+  const t = useT()
+  const ocr = page.ocr!
+  return (
+    <g transform={`matrix(${frameToView(ocr.frame, totalRot(page), page.width, page.height).join(' ')})`}>
+      {ocr.lines.map((l, i) => {
+        const last = l.words.at(-1)
+        return last && (
+          <rect
+            key={i}
+            data-ocr-line={lineText(l)}
+            transform={`translate(${l.x} ${l.y}) rotate(${(l.angle * 180) / Math.PI})`}
+            y={-l.size * ASCENT}
+            width={last.x + last.w}
+            height={l.size * (ASCENT + DESCENT)}
+            className="edit-line"
+            strokeWidth={1 / px}
+            style={{ cursor: 'pointer' }}
+            onPointerDown={(e) => {
+              if (e.button) return
+              e.preventDefault()
+              e.stopPropagation()
+              set({ textEdit: null })
+              checkLine(page, i)
+            }}
+          >
+            <title>{t('ocrFix')}</title>
+          </rect>
+        )
+      })}
+    </g>
   )
 }
 
