@@ -1,4 +1,17 @@
 /** "1-3, 5" → [[0,1,2],[4]]; null when anything is malformed or out of bounds. */
+/** "1-3, 5" for the pages that are on. */
+export const listed = (on: boolean[]) => {
+  const out: string[] = []
+  for (let i = 0; i < on.length; i++) {
+    if (!on[i]) continue
+    let j = i
+    while (on[j + 1]) j++
+    out.push(i === j ? `${i + 1}` : `${i + 1}-${j + 1}`)
+    i = j
+  }
+  return out.join(', ')
+}
+
 export function parseRanges(input: string, count: number): number[][] | null {
   const parts = input.split(',').map((s) => s.trim())
   const out: number[][] = []

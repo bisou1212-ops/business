@@ -7,6 +7,7 @@ import { useT } from '../state/i18n'
 import { type Doc, goTo, patchDoc } from '../state/store'
 import { PageCanvas } from './PageCanvas'
 import { MarkLayer } from './MarkLayer'
+import { WatermarkLayer } from './WatermarkLayer'
 import { StaticObjects } from './Shape'
 
 const ROW = 184
@@ -125,9 +126,11 @@ export function Thumbs({ doc }: { doc: Doc }) {
             >
               <div className="grid flex-1 place-items-center">
                 <div className={`relative isolate bg-white shadow-sm ${i === doc.current ? 'outline-2 outline-accent' : 'outline outline-edge'}`} style={{ width: w * s, height: h * s }}>
+                  {p.watermark?.under && <WatermarkLayer page={p} />}
                   <PageCanvas page={p} pxPerPt={s} />
                   <StaticObjects page={p} w={w} h={h} />
                   <MarkLayer page={p} pages={doc.pages} />
+                  {p.watermark && !p.watermark.under && <WatermarkLayer page={p} />}
                 </div>
               </div>
               <span className={on ? 'font-semibold' : 'text-dim'}>{i + 1}</span>

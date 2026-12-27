@@ -14,6 +14,7 @@ import { type FieldValue, type Page, type Rot, totalRot, uid } from '../core/typ
 import { buildPdf } from '../core/writer'
 import qpdfUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
 import { currentFonts, loadFonts } from '../services/fonts'
+import { applyWatermark, type Watermark } from '../core/watermark'
 import { convert } from '../services/convert'
 import { OfficeError } from '../core/office'
 import { isOffice, officeFileToPdf, type OfficeSettings } from '../services/office'
@@ -257,6 +258,7 @@ function releaseUnused() {
         src.add(p.src)
         if (p.flow?.carry) src.add(p.flow.carry.page.src)
         for (const o of p.objects) if (o.type === 'image') pic.add(o.asset)
+        if (p.watermark?.image) pic.add(p.watermark.image.asset)
       }
   for (const [id, s] of sources) {
     if (src.has(id)) continue
@@ -470,14 +472,15 @@ export async function toOffice(type: OfficeKind) {
   if (!d || d.locked || get().busy || get().dialog) return
   set({ editing: null, textEdit: null })
   const selected = d.pages.flatMap((p, i) => (d.selection.includes(p.id) ? [i] : []))
-  const answer = await ask<{ pages: number[]; joined: boolean }>({ kind: 'convert', type, pages: d.pages.length, current: d.current, selected })
+  const answer = await ask<{ pages: number[]; joined: boolean }>({ kind: 'convert', type, pages: d.pages.length, current: d.current, selected, watermark: d.pages.some((p) => p.watermark) })
   if (!answer) return
   const abort = new AbortController()
   let result: OfficeResult | null
   try {
     result = await busy('converting', async () => {
       set({ cancel: () => abort.abort() })
-      const all = await written(d)
+      // Office programs have watermarks of their own; here it would only get mixed up with the text.
+      const all = applyWatermark(await written(d), null, () => false)
       const file = await build(answer.pages.map((i) => all[i]), 'extract')
       return convert(file, { kind: type, joined: answer.joined }, (i) => tr('sheetName', answer.pages[i] + 1), abort.signal, (n) => set({ busy: `${tr('converting')} ${n}%` }))
     })
@@ -629,6 +632,30 @@ export async function editMarks(mode: 'number' | 'text') {
     }
     return next
   })
+}
+
+/** A word or picture across the pages. */
+export async function editWatermark() {
+  const d = activeDoc()
+  if (!d || d.locked || get().dialog) return
+  await busy('working', loadFonts)
+  set({ editing: null, textEdit: null })
+  const answer = await ask<{ mark: Watermark; on: number[] } | 'remove'>({ kind: 'watermark' })
+  if (!answer || activeDoc()?.id !== d.id) return
+  const on = new Set(answer === 'remove' ? [] : answer.on)
+  edit((pages) => applyWatermark(pages, answer === 'remove' ? null : answer.mark, (i) => on.has(i)))
+}
+/** Picture for a watermark. */
+export async function pickMarkImage(): Promise<Watermark['image']> {
+  const f = (await pickFiles(['image'], false))[0]
+  if (!f) return null
+  try {
+    const { id, asset } = await addAsset(f)
+    return { asset: id, w: asset.width, h: asset.height }
+  } catch {
+    toast(tr('imageFailed', f.name), 'error')
+    return null
+  }
 }
 
 export const insertDialog = async () => insertFiles(await pickFiles(['pdf', 'image', 'office'], true))

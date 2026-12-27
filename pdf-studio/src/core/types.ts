@@ -3,6 +3,7 @@ import type { Marks } from './marks'
 import type { Ocr } from './ocr'
 import type { FlowIn } from './push'
 import type { TextEdit } from './textEdit'
+import type { Watermark } from './watermark'
 
 export type Rot = 0 | 90 | 180 | 270
 export type Point = [number, number]
@@ -103,6 +104,7 @@ export interface Page {
   flow?: PageFlow
   /** Headers, footers and page numbers added here. */
   marks?: Marks
+  watermark?: Watermark
   /** Form fields filled in here, by name. */
   form?: FieldValues
   /** Text recognised on a scan, kept invisible over it. */

@@ -6,6 +6,7 @@ import { useT } from '../state/i18n'
 import { type Doc, get, patchDoc, selectObject, set, useDoc, useStore } from '../state/store'
 import { markSelection } from './markup'
 import { MarkLayer } from './MarkLayer'
+import { WatermarkLayer } from './WatermarkLayer'
 import { StaticObjects } from './Shape'
 import { FillLayer } from './FillLayer'
 import { FormLayer } from './FormLayer'
@@ -217,6 +218,7 @@ const PageView = memo(function PageView({ page, px, index, selectable }: { page:
   const size = rotatedSize(totalRot(page), page.width, page.height)
   return (
     <section data-page={page.id} aria-label={`${t('page')} ${index + 1}`} className="relative isolate size-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.28)]">
+      {page.watermark?.under && <WatermarkLayer page={page} />}
       <PageCanvas page={page} pxPerPt={px} onError={setFailed} />
       {failed && <p className="absolute inset-0 grid place-items-center text-[#b42318]">{t('renderFailed')}</p>}
       {page.objects.some(isRead) && <StaticObjects page={{ ...page, objects: page.objects.filter(isRead) }} w={size[0]} h={size[1]} />}
@@ -225,6 +227,7 @@ const PageView = memo(function PageView({ page, px, index, selectable }: { page:
       {filling && <FillLayer page={page} px={px} />}
       {(page.src || page.flow?.carry) && <FormLayer page={page} px={px} />}
       <ObjectLayer page={page} px={px} />
+      {page.watermark && !page.watermark.under && <WatermarkLayer page={page} />}
       {editingText && (page.src || page.flow) && <TextEditLayer page={page} px={px} />}
     </section>
   )

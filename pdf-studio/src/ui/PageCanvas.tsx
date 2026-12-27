@@ -12,7 +12,7 @@ interface Job {
   stop(): void
 }
 
-/** Renders the page without added objects. Keeps showing the previous picture until a sharper one is ready. */
+/** Renders the page without added objects, on a clear ground when something stands beneath it. Keeps showing the previous picture until a sharper one is ready. */
 export function PageCanvas({ page, pxPerPt, onError }: { page: Page; pxPerPt: number; onError?: (failed: boolean) => void }) {
   const host = useRef<HTMLDivElement>(null)
   const drawn = useRef('')
@@ -22,6 +22,7 @@ export function PageCanvas({ page, pxPerPt, onError }: { page: Page; pxPerPt: nu
   const fontRev = useStore((s) => (page.edits || page.form || page.flow ? s.fontRev : 0))
   const rotation = totalRot(page)
   const { src, index, width, height } = page
+  const clear = !!page.watermark?.under
 
   useEffect(() => {
     const m = matchMedia(`(resolution: ${ratio}dppx)`)
@@ -34,7 +35,7 @@ export function PageCanvas({ page, pxPerPt, onError }: { page: Page; pxPerPt: nu
 
   useEffect(() => {
     if (!src && !page.flow) return
-    const what = `${src ?? page.id}/${index}/${rotation}`
+    const what = `${src ?? page.id}/${index}/${rotation}/${clear}`
     const size = pxPerPt * ratio
     // A different picture must not linger; the same one at another zoom or with edited text may.
     if (drawn.current !== what) host.current!.replaceChildren()
@@ -63,7 +64,7 @@ export function PageCanvas({ page, pxPerPt, onError }: { page: Page; pxPerPt: nu
         canvas.width = Math.max(1, Math.round(viewport.width))
         canvas.height = Math.max(1, Math.round(viewport.height))
         canvas.className = 'absolute inset-0 size-full'
-        task = p.render({ canvas, viewport })
+        task = p.render(clear ? { canvas: null, canvasContext: canvas.getContext('2d')!, viewport, background: 'rgba(0,0,0,0)' } : { canvas, viewport })
         await task.promise
         if (stopped || job.n < shown.current) return
         shown.current = job.n
@@ -80,7 +81,7 @@ export function PageCanvas({ page, pxPerPt, onError }: { page: Page; pxPerPt: nu
     const timer = setTimeout(start, drawn.current !== what ? 0 : typed ? 25 : 150)
     running.current = job
     return () => clearTimeout(timer)
-  }, [src, index, rotation, width, height, pxPerPt, ratio, onError, page.edits, page.form, page.flow, fontRev])
+  }, [src, index, rotation, clear, width, height, pxPerPt, ratio, onError, page.edits, page.form, page.flow, fontRev])
 
   return <div ref={host} className="absolute inset-0" />
 }

@@ -45,7 +45,7 @@ export async function lacksText(p: Page): Promise<boolean> {
 
 /** Draws a page without its recognised text and hands it over, turned as asked. */
 async function drawn<T>(page: Page, rotation: Rot, dpi: number, use: (d: { canvas: HTMLCanvasElement; scale: number; p: PDFPageProxy; base: ReturnType<PDFPageProxy['getViewport']> }) => T | Promise<T>): Promise<T> {
-  const plain: Page = { ...page, ocr: undefined }
+  const plain: Page = { ...page, ocr: undefined, watermark: undefined }
   let own: PDFDocumentProxy | null = null
   let view = null
   if (hasPicture(page)) {

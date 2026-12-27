@@ -9,6 +9,7 @@ import { cleanText, layoutText } from './textLayout'
 import { shiftAnnotation } from './pushWrite'
 import { applyTextEdits } from './textWrite'
 import type { Ttf } from './ttf'
+import { bodyOf, spots, type Watermark } from './watermark'
 import { type Asset, type Carry, type FontFamily, isContent, type MarkupObj, type Obj, type Page, totalRot, zOrder } from './types'
 
 export interface FontSet {
@@ -129,6 +130,7 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
     if (carry) overlay.carry(leaf, refs[i], leafOf(extra++), carry, away.get(carry.from)?.get(carry.part))
     if (page.ocr?.lines.length && !(page.src && keepsHidden(page))) overlay.hidden(leaf, page.ocr)
     if (page.objects.length) await overlay.draw(leaf, refs[i], page.objects)
+    if (page.watermark) await overlay.watermark(leaf, page, page.watermark)
   }
   for (const ref of refs.slice(real)) ctx.delete(ref)
   overlay.finish()
@@ -142,7 +144,7 @@ class Overlay {
   private constructor(private doc: PDFDocument, private ctx: PDFContext, private input: BuildInput, private fonts: FontSet | null) {}
 
   static async create(doc: PDFDocument, input: BuildInput) {
-    const needsFonts = input.pages.some((p) => p.edits?.length || p.form || p.flow || p.objects.some((o) => o.type === 'text'))
+    const needsFonts = input.pages.some((p) => p.edits?.length || p.form || p.flow || p.watermark?.kind === 'text' || p.objects.some((o) => o.type === 'text'))
     return new Overlay(doc, doc.context, input, needsFonts ? await input.fonts() : null)
   }
 
@@ -264,8 +266,38 @@ class Overlay {
     this.place(leaf, form)
   }
 
-  /** Draws a form on top of a page. */
-  private place(leaf: PDFPageLeaf, form: PDFRef, matrix = '') {
+  /** One form for each mark, shared by all pages. */
+  private bodies = new Map<Watermark, PDFRef>()
+  async watermark(leaf: PDFPageLeaf, page: Page, w: Watermark) {
+    const body = bodyOf(w, (family, bold) => this.fonts!.chain(family, bold))
+    if (!body) return
+    let ref = this.bodies.get(w)
+    if (!ref) {
+      const box = { x: 0, y: 0, w: body.w, h: body.h }
+      if ('asset' in body) ref = this.form(box, `${f(body.w)} 0 0 ${f(-body.h)} 0 ${f(body.h)} cm /I Do`, { XObject: { I: await this.image(body.asset) } })
+      else {
+        const Font: Record<string, PDFRef> = {}
+        const names = new Map<Ttf, string>()
+        const out = ['BT', rgb(w.color, 'rg')]
+        for (const run of body.runs) {
+          let name = names.get(run.font)
+          if (!name) names.set(run.font, (name = `F${names.size}`))
+          Font[name] = this.useFont(run.font, run.glyphs, run.text)
+          out.push(`/${name} ${f(body.size)} Tf`, `1 0 0 -1 ${f(run.x)} ${f(run.baseline)} Tm`, `${glyphHex(run.glyphs)} Tj`)
+        }
+        ref = this.form(box, [...out, 'ET'].join('\n'), { Font })
+      }
+      this.bodies.set(w, ref)
+    }
+    const crop = visibleBox(leaf)
+    const out = ['/Artifact <</Type /Pagination /Subtype /Watermark>> BDC', cm(frameToPdf(totalRot(page), crop)), '/G gs']
+    for (const m of spots(w, body, page)) out.push(`q ${cm(m)} /M Do Q`)
+    const form = this.form(crop, [...out, 'EMC'].join('\n'), { XObject: { M: ref }, ExtGState: { G: { ca: w.opacity, CA: w.opacity } } })
+    this.place(leaf, form, '', w.under)
+  }
+
+  /** Draws a form on top of a page, or under it. */
+  private place(leaf: PDFPageLeaf, form: PDFRef, matrix = '', under = false) {
     const { ctx } = this
     const old = leaf.lookup(N('Resources'))
     const resources = old instanceof PDFDict ? old.clone(ctx) : ctx.obj({})
@@ -279,12 +311,13 @@ class Overlay {
 
     // Isolate the original content so whatever state it leaves behind cannot affect ours.
     const contents = PDFArray.withContext(ctx)
-    contents.push(ctx.register(ctx.stream('q\n')))
+    const draw = `q ${matrix} /${name} Do Q\n`
+    contents.push(ctx.register(ctx.stream(under ? `${draw}q\n` : 'q\n')))
     const raw = leaf.get(N('Contents'))
     const prev = leaf.lookup(N('Contents'))
     if (prev instanceof PDFArray) for (const c of prev.asArray()) contents.push(c)
     else if (raw && prev) contents.push(raw)
-    contents.push(ctx.register(ctx.stream(`\nQ\nq ${matrix} /${name} Do Q\n`)))
+    contents.push(ctx.register(ctx.stream(under ? '\nQ\n' : `\nQ\n${draw}`)))
     leaf.set(N('Contents'), contents)
   }
 

@@ -85,7 +85,7 @@ export function reflow(before: Page[], pages: Page[], id: string, textOf: TextOf
       // The same page as before, so that it does not flicker and keeps what was put on it.
       const had = old.get(`${carry.part}`)
       const same = had?.flow?.auto ? had : null
-      const p: Page = { id: same?.id ?? uid(), src: null, index: 0, width: cur.width, height: cur.height, baseRotate: 0, rotate: ((cur.baseRotate + cur.rotate) % 360) as Page['rotate'], objects: same?.objects ?? [], flow: { auto: true, carry }, ...(cur.marks ? { marks: cur.marks } : {}) }
+      const p: Page = { id: same?.id ?? uid(), src: null, index: 0, width: cur.width, height: cur.height, baseRotate: 0, rotate: ((cur.baseRotate + cur.rotate) % 360) as Page['rotate'], objects: same?.objects ?? [], flow: { auto: true, carry }, ...(cur.marks ? { marks: cur.marks } : {}), ...(cur.watermark ? { watermark: cur.watermark } : {}) }
       touched.add(p.id)
       return p
     })

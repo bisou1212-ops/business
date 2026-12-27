@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { applyMarks, coversText, hasMarks, type Marks, numberOf, type OldMarks, type Taken } from '../core/marks'
 import { rotatedSize } from '../core/geometry'
-import { parseRanges } from '../core/ranges'
+import { listed, parseRanges } from '../core/ranges'
 import { totalRot } from '../core/types'
 import { scanMarks } from '../services/oldMarks'
 import { currentFonts } from '../services/fonts'
@@ -11,24 +11,12 @@ import { type DialogKind, useDoc, useStore } from '../state/store'
 import { MarkLayer } from './MarkLayer'
 import { PageCanvas } from './PageCanvas'
 import { StaticObjects } from './Shape'
+import { WatermarkLayer } from './WatermarkLayer'
 
 const MM = 72 / 25.4
 const PREVIEW = { w: 230, h: 300 }
 type Cell = ['header' | 'footer', 0 | 1 | 2]
 type Which = 'all' | 'rest' | 'ranges'
-
-/** "1-3, 5" for the pages that have marks. */
-const listed = (on: boolean[]) => {
-  const out: string[] = []
-  for (let i = 0; i < on.length; i++) {
-    if (!on[i]) continue
-    let j = i
-    while (on[j + 1]) j++
-    out.push(i === j ? `${i + 1}` : `${i + 1}-${j + 1}`)
-    i = j
-  }
-  return out.join(', ')
-}
 
 /** Settings for headers, footers and page numbers. Answers with the pages as they are to be, or 'remove'. */
 export function MarksForm({ spec, done }: { spec: Extract<DialogKind, { kind: 'marks' }>; done: (v: unknown) => void }) {
@@ -211,9 +199,11 @@ export function MarksForm({ spec, done }: { spec: Extract<DialogKind, { kind: 'm
         </div>
         <div className="grid shrink-0 content-start justify-items-center gap-2" style={{ width: PREVIEW.w }}>
           <div data-testid="marks-preview" className="relative isolate bg-white shadow-sm outline outline-edge" style={{ width: w * s, height: h * s }}>
+            {page.watermark?.under && <WatermarkLayer page={page} />}
             <PageCanvas page={page} pxPerPt={s} />
             <StaticObjects page={page} w={w} h={h} />
             {hasMarks(m) && <MarkLayer page={page} pages={view} />}
+            {page.watermark && !page.watermark.under && <WatermarkLayer page={page} />}
           </div>
           <div className="flex items-center gap-2">
             <button type="button" className="btn !px-2 !py-0.5" aria-label={t('prevPage')} disabled={!shown} onClick={() => setShown(shown - 1)}>‹</button>

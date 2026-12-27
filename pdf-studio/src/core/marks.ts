@@ -77,10 +77,11 @@ export function markRoom(p: Page): { roof?: number; floor?: number } {
   }
 }
 
-/** New pages take over the marks of a document that has them throughout. */
+/** New pages take over the marks and the watermark of a document that has them throughout. */
 export function inheritMarks(pages: Page[], fresh: Page[]): Page[] {
   const marks = pages.find((p) => p.marks?.all)?.marks
-  return marks ? fresh.map((p) => ({ ...p, marks })) : fresh
+  const watermark = pages.find((p) => p.watermark?.all)?.watermark
+  return marks || watermark ? fresh.map((p) => ({ ...p, ...(marks ? { marks } : {}), ...(watermark ? { watermark } : {}) })) : fresh
 }
 
 // ---------------------------------------------------------------- what the file already has

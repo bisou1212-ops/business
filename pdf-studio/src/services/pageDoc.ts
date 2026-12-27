@@ -25,7 +25,7 @@ function singlePage(page: Page) {
   let made = single.get(key)
   if (!made) {
     made = buildPdf({
-      pages: [{ ...page, rotate: 0, objects: [], edits: undefined, form: undefined, flow: undefined, ocr: undefined }],
+      pages: [{ ...page, rotate: 0, objects: [], edits: undefined, form: undefined, flow: undefined, ocr: undefined, watermark: undefined }],
       source: (id) => sources.get(id)!.bytes,
       asset: () => { throw new Error('unused') },
       fonts: loadFonts,
@@ -84,7 +84,7 @@ export async function pageView(page: Page): Promise<PageView> {
     const pdf = Promise.all([src ? singlePage(page) : null, carry ? singlePage(carry.page) : null]).then(async ([own, other]) =>
       openPreview(await buildPdf({
         pages: [{
-          ...page, id: uid(), src: own && 'own', index: 0, rotate: 0, objects: [], ocr: page.ocr && { ...page.ocr, stored: undefined },
+          ...page, id: uid(), src: own && 'own', index: 0, rotate: 0, objects: [], watermark: undefined, ocr: page.ocr && { ...page.ocr, stored: undefined },
           flow: carry ? { ...page.flow, carry: { ...carry, page: { ...carry.page, src: 'other', index: 0 } } } : page.flow,
         }],
         source: (id) => (id === 'own' ? own! : other!),
