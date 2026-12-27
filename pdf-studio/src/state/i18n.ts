@@ -175,6 +175,8 @@ const M = {
   backupFailed: ['자동 백업을 하지 못했습니다. 중간중간 직접 저장해 주세요.', 'Auto backup did not work. Please save from time to time.'],
   recoverTitle: ['저장하지 않은 문서 {0}개를 찾았습니다', 'Found {0} unsaved documents'],
   recoverBody: ['지난번에 저장하기 전에 프로그램이 꺼졌습니다. 되살린 문서는 저장해야 파일에 남습니다. 취소하면 다음에 다시 묻습니다.', 'The program stopped before these were saved. Once recovered, save them to keep them in a file. If you cancel, you will be asked again next time.'],
+  brokenTitle: ['화면을 그리는 중에 문제가 생겼습니다', 'Something went wrong while drawing the window'],
+  brokenBody: ['다시 시작하면 자동 백업된 문서를 되살릴 수 있습니다.', 'After a restart, documents with an auto backup can be recovered.'], restart: ['다시 시작', 'Restart'],
   recover: ['되살리기', 'Recover'], recoverDrop: ['백업 지우기', 'Delete backups'], recovered: ['문서 {0}개를 되살렸습니다. 저장해 주세요.', 'Recovered {0} documents. Please save them.'], recoverFailed: ['되살리지 못한 문서: {0}', 'Could not recover: {0}'],
   redact: ['영구 삭제', 'Redact'], redactHint: ['지울 곳을 페이지에서 드래그하세요. 아래에서 개인정보를 찾아 한꺼번에 표시할 수도 있습니다.', 'Drag over what should go, or find personal data below and mark it all at once.'],
   redactFind: ['찾아서 표시', 'Find and mark'], kind_resident: ['주민·외국인등록번호', 'Korean ID numbers'], kind_phone: ['전화번호', 'Phone numbers'], kind_email: ['이메일', 'E-mail addresses'], kind_card: ['카드 번호', 'Card numbers'], kind_account: ['계좌번호', 'Account numbers'], kind_license: ['여권·운전면허번호', 'Passport and licence numbers'], kind_business: ['사업자등록번호', 'Business numbers'],

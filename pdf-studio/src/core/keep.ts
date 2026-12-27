@@ -30,6 +30,35 @@ export function withHead(body: string, crop: Box, dict?: string): string {
   return `%studio ${plain(head)}\n${body}`
 }
 
+const num = (...v: unknown[]) => v.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 1e6)
+const str = (...v: unknown[]) => v.every((s) => typeof s === 'string')
+const color = (v: unknown) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
+const list = <T>(v: unknown, ok: (x: T) => boolean) => Array.isArray(v) && v.every(ok)
+/** Files come from anywhere: only what this program would have written itself is taken over. */
+function isSound(n: any): n is Note {
+  if (!n || typeof n !== 'object') return false
+  if ('marks' in n) {
+    const m = n.marks
+    return !!m && list(n.texts, (s) => str(s)) && [m.header, m.footer].every((x) => list(x, (s) => str(s)) && x.length === 3) && /^(sans|serif)$/.test(m.font) && color(m.color) && num(m.size, m.top, m.bottom, m.side, m.start) && m.size > 0
+  }
+  if ('watermark' in n) {
+    const w = n.watermark
+    return !!w && /^(text|image)$/.test(w.kind) && str(w.text, w.place) && /^(sans|serif)$/.test(w.font) && color(w.color) && num(w.opacity, w.angle, w.scale) && w.scale > 0 && (w.kind === 'text' || (!!w.image && num(w.image.w, w.image.h)))
+  }
+  const o = n.obj
+  if (!o || typeof o !== 'object' || !num(o.x, o.y, o.w, o.h, o.opacity) || ![0, 90, 180, 270].includes(o.frame)) return false
+  switch (o.type) {
+    case 'text': return str(o.text) && color(o.color) && /^(sans|serif)$/.test(o.font) && num(o.size) && o.size > 0 && /^(left|center|right)$/.test(o.align) && (!o.cell || (num(o.cell.top, o.cell.h, o.cell.max, o.cell.y, o.cell.size) && /^(line|middle|top)$/.test(o.cell.how)))
+    case 'image': return str(o.asset)
+    case 'highlight': case 'underline': case 'strikeout': return color(o.color) && list(o.rects, (r: unknown[]) => Array.isArray(r) && r.length === 4 && num(...r))
+    case 'note': return str(o.text) && color(o.color)
+    case 'rect': case 'ellipse': return color(o.color) && (o.fill === null || color(o.fill)) && num(o.stroke)
+    case 'line': case 'arrow': return color(o.color) && num(o.stroke) && list(o.from, (v) => v === 0 || v === 1) && o.from.length === 2
+    case 'ink': case 'signature': return color(o.color) && num(o.stroke) && list(o.paths, (p: unknown) => list(p, (q: unknown[]) => Array.isArray(q) && q.length === 2 && num(...q)))
+    default: return false
+  }
+}
+
 function readNotes(s: PDFObject | undefined): { head: Head; notes: Note[] } | null {
   if (!(s instanceof PDFStream)) return null
   try {
@@ -39,7 +68,8 @@ function readNotes(s: PDFObject | undefined): { head: Head; notes: Note[] } | nu
     const head = JSON.parse(body.slice(8, cut)) as Head
     const rest = body.slice(cut + 1)
     if (head.v !== 1 || head.sum !== sum(rest)) return null
-    return { head, notes: rest.split('\n').flatMap((l) => (l.startsWith('%keep ') ? [JSON.parse(l.slice(6)) as Note] : [])) }
+    const notes = rest.split('\n').flatMap((l) => (l.startsWith('%keep ') ? [JSON.parse(l.slice(6)) as unknown] : []))
+    return list(head.crop, (v) => num(v)) && head.crop.length === 4 && notes.every(isSound) ? { head, notes } : null
   } catch {
     return null
   }

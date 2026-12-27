@@ -129,4 +129,14 @@ describe('다시 열어 고치기', () => {
     const bytes = await save(rich(), await makePdf('A', 2), { editable: false })
     expect(mayHaveKept(bytes)).toBe(false)
   })
+
+  it('망가지거나 꾸며 낸 정보는 가져오지 않고 그림은 그대로 둔다', async () => {
+    const source = await makePdf('A', 1)
+    const wrong: Partial<Obj>[] = [{ x: Number.NaN }, { text: 5 as never }, { color: 'url(//x)' }, { size: 0 }, { frame: 45 as never }, { type: 'redact' }, { align: 'x' as never }]
+    for (const w of wrong) {
+      const saved = await save([page('s', 0, { objects: [{ ...textObj('글'), ...w } as Obj] })], source).catch(() => null)
+      if (saved) expect((await off(saved))?.pages.get(0)?.objects ?? []).toEqual([])
+    }
+    expect((await off(await save([page('s', 0, { objects: [textObj('글')] })], source)))!.pages.get(0)!.objects).toHaveLength(1)
+  })
 })

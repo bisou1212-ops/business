@@ -2065,6 +2065,7 @@ test('저장한 파일을 다시 열어 넣은 글, 도형, 쪽 번호, 워터�
   await open(page, { name: 'a.pdf', bytes: await makePdf('A', 2, { size: [595, 842] }) })
   await page.keyboard.press('t')
   await pageBox(page, 1).click({ position: { x: 120, y: 340 } })
+  await expect(page.locator('foreignObject textarea')).toBeFocused()
   await page.keyboard.type('처음 글')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
@@ -2136,6 +2137,7 @@ test('입력 칸을 만들어 저장하고, 다시 열어 채우고, 채운 값�
   await tab(page, '삽입')
   await cmd(page, '텍스트')
   await one.click({ position: { x: 120, y: 400 } })
+  await expect(page.locator('foreignObject textarea')).toBeFocused()
   await page.keyboard.type('담당 홍길동')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
@@ -2170,6 +2172,7 @@ test('저장하지 않고 꺼진 문서를 되살린다', async ({ page }) => {
   await page.getByRole('button', { name: '계약.pdf', exact: true }).click()
   await page.keyboard.press('t')
   await pageBox(page, 1).click({ position: { x: 100, y: 300 } })
+  await expect(page.locator('foreignObject textarea')).toBeFocused()
   await page.keyboard.type('꺼지기 전에 쓴 글')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
@@ -2269,4 +2272,33 @@ test('설치 버전은 최근 파일을 기억한다', async ({ page }) => {
   await expect(page.getByText('목록에서 뺐습니다', { exact: false })).toBeVisible()
   await cmd(page, '최근 파일')
   await expect(page.getByRole('dialog')).toContainText('최근에 쓴 파일이 없습니다')
+})
+
+test('화면이 깨지면 안내하고, 다시 시작해 되살린다', async ({ page }) => {
+  page.on('dialog', (d) => void d.accept())
+  await open(page, { name: '일하던 것.pdf', bytes: await makePdf('A', 2) })
+  await tab(page, '페이지')
+  await cmd(page, '오른쪽 회전')
+  await expect.poll(() => kept(page), { timeout: 15_000 }).toEqual([1, 1])
+  await page.evaluate(() => (document.createElementNS = () => { throw new Error('broken on purpose') }))
+  await tab(page, '주석')
+  await expect(page.getByRole('alert')).toContainText('문제가 생겼습니다')
+  await page.getByRole('button', { name: '다시 시작' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '되살리기' }).click()
+  await expect(page).toHaveTitle(/● 일하던 것/)
+})
+
+test('백업할 수 없으면 한 번만 알리고 계속 되풀이하지 않는다', async ({ page }) => {
+  await page.evaluate(() => {
+    const w = window as unknown as { tries: number }
+    w.tries = 0
+    IDBObjectStore.prototype.put = () => { w.tries++; throw new DOMException('full', 'QuotaExceededError') }
+  })
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 1) })
+  await tab(page, '페이지')
+  await cmd(page, '오른쪽 회전')
+  await expect(page.getByText('자동 백업을 하지 못했습니다', { exact: false })).toBeVisible({ timeout: 10_000 })
+  await page.waitForTimeout(7000)
+  expect(await page.evaluate(() => (window as unknown as { tries: number }).tries)).toBe(1)
+  expect((await texts((await save(page)).bytes)).length).toBe(1)
 })

@@ -10,6 +10,8 @@ const [PAUSE, LONGEST] = [3000, 20_000]
 
 /** What was last written, by document. */
 const written = new Map<string, { pages: Doc['pages']; bookmarks: Doc['bookmarks'] }>()
+/** Documents that have a backup on the disk. */
+const stored = new Set<string>()
 let queue: Promise<unknown> = Promise.resolve()
 let timer = 0
 let since = 0
@@ -23,8 +25,12 @@ const uses = (d: Doc) => {
 }
 const wanted = (d: Doc) => get().backup === 'on' && !d.locked && isDirty(d) && !isSecret(d, uses(d).sources)
 
+const stillOpen = (d: Doc) => get().docs.some((x) => x.id === d.id)
+
 async function write() {
-  for (const d of get().docs) {
+  for (const { id } of get().docs) {
+    const d = get().docs.find((x) => x.id === id)
+    if (!d) continue
     const last = written.get(d.id)
     if (!wanted(d) || (last?.pages === d.pages && last.bookmarks === d.bookmarks)) continue
     const used = uses(d)
@@ -32,13 +38,18 @@ async function write() {
       id: d.id, session, time: Date.now(), name: d.name, path: d.path, target: d.target?.kind === 'path' ? d.target : null,
       pages: d.pages, bookmarks: d.bookmarks, current: d.current, signed: d.signed, ...used,
     }
+    // Also when it fails: the next try comes with the next change, not over and over.
+    written.set(d.id, { pages: d.pages, bookmarks: d.bookmarks })
     await putBackup(b, (id) => {
       const s = sources.get(id)
       if (s) return { id, bytes: s.bytes, hidden: s.hidden, bookmarks: s.bookmarks }
       const { url: _, ...asset } = assets.get(id)!
       return { id, ...asset }
+    }).catch((e) => {
+      // Closed meanwhile: there is nothing to keep.
+      if (stillOpen(d)) throw e
     })
-    written.set(d.id, { pages: d.pages, bookmarks: d.bookmarks })
+    stored.add(d.id)
   }
 }
 const enqueue = (job: () => Promise<unknown>) =>
@@ -48,14 +59,22 @@ const enqueue = (job: () => Promise<unknown>) =>
     failed = true
   }))
 /** Resolves when everything asked for so far is on the disk. */
-export const settled = () => queue
+export async function settled() {
+  // What is being written now may be over by the time it is there.
+  await queue
+  check()
+  await queue
+}
 
 function check() {
   const { docs } = get()
   // Saved, closed or thrown away: nothing left to bring back.
   const over = [...written.keys()].filter((id) => !docs.some((d) => d.id === id && wanted(d)))
   if (over.length) {
-    for (const id of over) written.delete(id)
+    for (const id of over) {
+      written.delete(id)
+      stored.delete(id)
+    }
     void enqueue(() => dropBackups(over))
   }
   const waiting = docs.some((d) => wanted(d) && (written.get(d.id)?.pages !== d.pages || written.get(d.id)?.bookmarks !== d.bookmarks))
@@ -89,7 +108,7 @@ export async function startBackups() {
         await restoreDoc(b, readBlob)
         // The document now stands under a new number; the old backup goes once the new one is there.
         await enqueue(write)
-        if (written.has(get().active!)) await enqueue(() => dropBackups([b.id]))
+        if (stored.has(get().active!)) await enqueue(() => dropBackups([b.id]))
       } catch (e) {
         console.warn(e)
         lost.push(b.name)
