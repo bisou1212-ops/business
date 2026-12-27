@@ -76,7 +76,7 @@ export async function lookUpFonts(names: Iterable<string>) {
 }
 
 /** The original text of a page, once it has been read. */
-function useText(page: Page | null) {
+export function usePageText(page: Page | null) {
   const [text, setText] = useState<PageText | null>(null)
   const src = page?.src
   const index = page?.index
@@ -103,11 +103,11 @@ export function TextEditLayer({ page, px }: { page: Page; px: number }) {
   const doc = useDoc()!
   const open = useStore((s) => (s.textEdit?.page === page.id ? s.textEdit : null))
   const anyOpen = useStore((s) => !!s.textEdit)
-  const text = useText(page)
+  const text = usePageText(page)
   // Text that has run over to this page still belongs to the one it comes from.
   const carry = page.flow?.carry
   const giver = (carry && doc.pages.find((p) => p.id === carry.from)) ?? null
-  const given = useText(giver)
+  const given = usePageText(giver)
 
   const at = (e: { clientX: number; clientY: number }): [number, number] => {
     const r = svg.current!.getBoundingClientRect()

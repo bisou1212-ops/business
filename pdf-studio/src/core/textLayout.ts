@@ -70,8 +70,9 @@ export function layoutText(text: string, size: number, width: number, align: 'le
   return { runs, height: lines.length * lh, missing: [...missing] }
 }
 
-function wrap(glyphs: Glyph[], width: number): Glyph[][] {
-  const lines: Glyph[][] = []
+/** Breaks a paragraph into lines no wider than `width`. */
+export function wrap<G extends { ch: string; width: number }>(glyphs: G[], width: number): G[][] {
+  const lines: G[][] = []
   let start = 0
   let breakAt = -1
   let used = 0

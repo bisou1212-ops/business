@@ -1,4 +1,4 @@
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRef, StandardFonts } from 'pdf-lib'
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, StandardFonts } from 'pdf-lib'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { type PageText, readPageText } from '../../src/core/pageText'
 import { findParagraphs } from '../../src/core/paragraph'
@@ -152,7 +152,7 @@ describe('running over to the next page', () => {
   it('takes links, form fields and added objects along', async () => {
     const doc = await pdf(`${body(50, 350)} ${rows('Row', 14, 300)}`, rows('Next', 3, 350))
     const p = doc.getPage(0).node
-    const field = doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Widget', FT: 'Tx', T: 'x' as never, Rect: [100, 36, 160, 50], P: doc.getPage(0).ref }))
+    const field = doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Widget', FT: 'Tx', T: PDFHexString.fromText('x'), Rect: [100, 36, 160, 50], P: doc.getPage(0).ref }))
     p.set(PDFName.of('Annots'), doc.context.obj([field, { Type: 'Annot', Subtype: 'Link', Rect: [50, 296, 90, 308] }]))
     doc.catalog.set(PDFName.of('AcroForm'), doc.context.obj({ Fields: [field] }))
     const d = await open(await doc.save())
@@ -172,6 +172,12 @@ describe('running over to the next page', () => {
     const w = fields.lookup(0, PDFDict)
     expect(w.get(PDFName.of('P'))).toBe(out.getPage(1).ref)
     expect(400 - w.lookup(PDFName.of('Rect'), PDFArray).lookup(1, PDFNumber).asNumber() - last.y).toBeCloseTo(4, 0)
+    // Filled in where it stands now, also when only the page it went to is written.
+    const x = d.pages.map((q) => (q.src && q.index === 0 ? { ...q, form: { x: '값' } } : { ...q, flow: { ...q.flow, carry: { ...q.flow!.carry!, page: { ...q.flow!.carry!.page, form: { x: '값' } } } } }))
+    for (const list of [x, x.slice(1)]) {
+      const { pages } = await openPdf(await d.save(list))
+      expect((pages.at(-1)!.annotations as unknown as { fieldName?: string; fieldValue?: string }[]).filter((a) => a.fieldName).map((a) => [a.fieldName, a.fieldValue])).toEqual([['x', '값']])
+    }
     d.edit(0, (e) => e)
     expect(d.pages.map((q) => q.objects.length)).toEqual([1, 0])
     expect(d.pages[0].objects[0].y).toBeCloseTo(350, 3)

@@ -67,12 +67,13 @@ export const isPasswordError = (e: unknown) => e instanceof PasswordException ||
 
 export async function describe(pdf: PDFDocumentProxy) {
   const flags = await pdf.getPermissions()
-  const { info } = (await pdf.getMetadata()) as { info: { IsSignaturesPresent?: boolean } }
+  const { info } = (await pdf.getMetadata()) as { info: { IsSignaturesPresent?: boolean; IsXFAPresent?: boolean } }
   return {
     encrypted: flags !== null,
     canEdit: !flags || (flags.has(PermissionFlag.MODIFY_CONTENTS) && flags.has(PermissionFlag.MODIFY_ANNOTATIONS)),
     canPrint: !flags || flags.has(PermissionFlag.PRINT),
     canCopy: !flags || flags.has(PermissionFlag.COPY),
+    xfa: !!info.IsXFAPresent,
     signed: !!info.IsSignaturesPresent,
   }
 }

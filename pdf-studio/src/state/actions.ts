@@ -9,11 +9,12 @@ import { type Paper, sheetFor } from '../core/paper'
 import { moveItems } from '../core/ranges'
 import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
 import { findInItems, type TextItem } from '../core/search'
-import { type Page, type Rot, totalRot, uid } from '../core/types'
+import { type FieldValue, type Page, type Rot, totalRot, uid } from '../core/types'
 import { buildPdf } from '../core/writer'
 import qpdfUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
 import { currentFonts, loadFonts } from '../services/fonts'
 import { recognizePages } from '../services/ocr'
+import { readForm } from '../services/forms'
 import { importImage } from '../services/images'
 import { forgetSource, pageView, textNow } from '../services/pageDoc'
 import * as pdfjs from '../services/pdfjs'
@@ -46,6 +47,7 @@ interface Loaded {
   canCopy: boolean
   canPrint: boolean
   signed: boolean
+  form: 'fields' | 'xfa' | null
 }
 
 /** Opens one PDF as a source, asking for its password if needed. null = the user cancelled. */
@@ -72,8 +74,9 @@ async function loadSource(file: Picked): Promise<Loaded | null> {
     let pages = await pdfjs.readPages(pdf, id)
     const read = locked ? new Map<number, Ocr>() : await recognizedBefore(bytes)
     pages = pages.map((p) => (read.has(p.index) ? { ...p, ocr: read.get(p.index) } : p))
-    sources.set(id, { bytes, pdf, hidden: new Set(read.keys()) })
-    return { pages, password: password ?? null, locked, canCopy: info.canCopy || !locked, canPrint: info.canPrint || !locked, signed: info.signed }
+    const form = await readForm(pdf).catch((e) => (console.warn(e), undefined))
+    sources.set(id, { bytes, pdf, hidden: new Set(read.keys()), form })
+    return { pages, password: password ?? null, locked, canCopy: info.canCopy || !locked, canPrint: info.canPrint || !locked, signed: info.signed, form: form ? 'fields' : info.xfa ? 'xfa' : null }
   })
 }
 
@@ -132,9 +135,10 @@ export async function openFiles(files: Picked[]) {
       }
       const r = await loadSource(f)
       if (!r) continue
-      const { pages, password, ...flags } = r
+      const { pages, password, form, ...flags } = r
       addDoc(f.name, pages, { ...flags, path: f.path, password, savedPassword: password })
       if (r.locked) toast(tr('lockedOpen'))
+      else if (form) toast(tr(form === 'xfa' ? 'xfaForm' : 'formFound'))
     } catch (e) {
       console.warn(e)
       toast(tr('openFailed', f.name), 'error')
@@ -143,6 +147,36 @@ export async function openFiles(files: Picked[]) {
 }
 export const openDialog = async () => openFiles(await pickFiles(['pdf', 'image'], true))
 export const newDocument = () => addDoc(`${tr('untitled')}.pdf`, [blankPage()], { saved: null })
+
+/**
+ * Fills in a field. It has the same value wherever the file repeats it; a page duplicated here is
+ * a form of its own.
+ */
+export function setField(pageId: string, name: string, value: FieldValue, typing = false) {
+  edit((pages) => {
+    const page = pages.find((p) => p.id === pageId)
+    if (!page) return pages
+    const carried = page.flow?.carry?.page.src
+    const src = page.src && (sources.get(page.src)?.form?.fields.has(name) || !carried) ? page.src : carried
+    const at = src ? sources.get(src)?.form?.fields.get(name) : undefined
+    const first = new Set<string>()
+    const copies = new Set<string>()
+    for (const p of pages) {
+      const key = `${p.src}/${p.index}`
+      if (first.has(key)) copies.add(p.id)
+      first.add(key)
+    }
+    const fill = (p: Page): Page => ({ ...p, form: { ...p.form, [name]: value } })
+    const giver = src === page.src ? page.id : page.flow!.carry!.from
+    const own = copies.has(giver)
+    const wanted = (id: string, p: Page) => p.src === src && (own ? id === giver : !copies.has(id)) && (id === giver || !at?.length || at.includes(p.index))
+    return pages.map((p) => {
+      const next = wanted(p.id, p) ? fill(p) : p
+      const carry = p.flow?.carry
+      return carry && wanted(carry.from, carry.page) ? { ...next, flow: { ...p.flow, carry: { ...carry, page: fill(carry.page) } } } : next
+    })
+  }, typing ? `field:${pageId}:${name}` : undefined)
+}
 
 export async function unlock() {
   const d = activeDoc()

@@ -174,6 +174,10 @@ export class PdfFont {
   /** False when the codes cannot be read reliably. */
   readonly ok: boolean = true
   readonly composite: boolean
+  /** The shapes of its letters are in the file. */
+  get hasFile() {
+    return this.embedded
+  }
   private toUni: CMap | null = null
   private enc: CMap | null = null
   private simple: string[] = []

@@ -308,11 +308,12 @@ function TextEditor({ o, page }: { o: TextObj; page: string }) {
       spellCheck={false}
       onChange={(e) => {
         const next = fitText({ ...latest.current, text: e.target.value })
-        updateObject(page, o.id, { text: next.text, h: next.h }, `text:${o.id}`)
+        updateObject(page, o.id, { text: next.text, h: next.h, y: next.y, size: next.size, cell: next.cell }, `text:${o.id}`)
       }}
       onBlur={done}
       onKeyDown={(e) => {
-        e.stopPropagation()
+        // Saving and the like work while typing too.
+        if (!e.ctrlKey && !e.metaKey) e.stopPropagation()
         // Esc while composing Hangul only ends the composition.
         if (e.key === 'Escape' && !e.nativeEvent.isComposing) ref.current?.blur()
       }}

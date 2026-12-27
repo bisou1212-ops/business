@@ -14,7 +14,7 @@ export interface Reflowed {
   missing?: Page
 }
 
-const clean = (p: Page): Page => ({ id: p.id, src: p.src, index: p.index, width: p.width, height: p.height, baseRotate: p.baseRotate, rotate: 0, objects: [], edits: p.edits, flow: without(p.flow, 'carry') })
+const clean = (p: Page): Page => ({ id: p.id, src: p.src, index: p.index, width: p.width, height: p.height, baseRotate: p.baseRotate, rotate: 0, objects: [], edits: p.edits, form: p.form, flow: without(p.flow, 'carry') })
 function without(flow: Page['flow'], ...keys: (keyof NonNullable<Page['flow']>)[]): Page['flow'] {
   if (!flow) return undefined
   const f = { ...flow }

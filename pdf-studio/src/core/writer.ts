@@ -3,6 +3,7 @@ import { embedFont, glyphHex, type Subsetter } from './fontEmbed'
 import { apply, arrowHead, type Box, frameToPdf, lineEnds, type Matrix, transformBox } from './geometry'
 import type { Ocr } from './ocr'
 import { clonePage, collectGarbage, detachPage, dropPages, graftPages, setPages, visibleBox } from './pageTree'
+import { adoptForms, fillForms, linkFields, matchFields, stashForm } from './formWrite'
 import { hiddenFont, hiddenText, removeHidden } from './ocrWrite'
 import { cleanText, layoutText } from './textLayout'
 import { shiftAnnotation } from './pushWrite'
@@ -55,17 +56,29 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
   const ctx = doc.context
 
   const refs = new Array<PDFRef>(pages.length)
+  /** Pages that come from another file, and second copies of a page. */
+  const grafted = new Set<PDFRef>()
+  const copies = new Set<PDFRef>()
+  const clone = (ref: PDFRef, i: number) => {
+    const made = clonePage(ctx, ref)
+    if (i < real) copies.add(made)
+    return made
+  }
+  for (const [id, d] of loaded) if (pages.some((p) => p.src === id && p.form)) linkFields(d)
   // Copy from the other files before touching the base document.
   for (const [id, src] of loaded) {
     if (id === baseId) continue
     const first = new Map<number, PDFRef>()
     const indices = [...new Set(pages.filter((p) => p.src === id).map((p) => p.index))]
+    const own = src.getPages()
+    stashForm(src, indices.map((i) => own[i].node))
     graftPages(ctx, src, indices).forEach((ref, i) => first.set(indices[i], ref))
     const used = new Set<number>()
     pages.forEach((p, i) => {
       if (p.src !== id) return
       const ref = first.get(p.index)!
-      refs[i] = used.has(p.index) ? clonePage(ctx, ref) : ref
+      refs[i] = used.has(p.index) ? clone(ref, i) : ref
+      if (refs[i] === ref) grafted.add(ref)
       used.add(p.index)
     })
   }
@@ -76,7 +89,7 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
     pages.forEach((p, i) => {
       if (p.src !== baseId) return
       if (!own[p.index]) throw new Error(`Page ${p.index + 1} not found in source`)
-      refs[i] = used.has(p.index) ? clonePage(ctx, own[p.index]) : own[p.index]
+      refs[i] = used.has(p.index) ? clone(own[p.index], i) : own[p.index]
       used.add(p.index)
     })
     dropPages(doc, own.filter((_, i) => !used.has(i)))
@@ -95,6 +108,15 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
 
   const overlay = await Overlay.create(doc, input)
   const leafOf = (i: number) => ctx.lookup(refs[i], PDFDict) as PDFPageLeaf
+  // The page a part is taken from fills in its own fields when it is written too.
+  const here = new Set(input.pages.map((p) => p.id))
+  const filled = matchFields(pages.flatMap((p, i) => {
+    const from = i < real ? null : input.pages.find((q) => q.flow?.carry?.page === p)?.flow!.carry!.from
+    return p.form && !(from && here.has(from)) ? [{ leaf: leafOf(i), values: p.form }] : []
+  }))
+  const leaves = (set: Set<PDFRef>) => [...set].map((r) => ctx.lookup(r, PDFDict) as PDFPageLeaf)
+  adoptForms(doc, leaves(grafted), leaves(copies))
+  if (filled.length) overlay.fill(filled, pages.map((_, i) => leafOf(i)))
   /** Links and form fields that left their page, by page id. */
   for (const [i, p] of pages.entries()) if (p.src && !keepsHidden(p)) removeHidden(ctx, leafOf(i))
   const away = new Map<string, Map<number, PDFObject[]>>()
@@ -120,7 +142,7 @@ class Overlay {
   private constructor(private doc: PDFDocument, private ctx: PDFContext, private input: BuildInput, private fonts: FontSet | null) {}
 
   static async create(doc: PDFDocument, input: BuildInput) {
-    const needsFonts = input.pages.some((p) => p.edits?.length || p.flow || p.objects.some((o) => o.type === 'text'))
+    const needsFonts = input.pages.some((p) => p.edits?.length || p.form || p.flow || p.objects.some((o) => o.type === 'text'))
     return new Overlay(doc, doc.context, input, needsFonts ? await input.fonts() : null)
   }
 
@@ -144,6 +166,10 @@ class Overlay {
       for (const o of annots) list.push(this.annotation(o, ref, frameToPdf(o.frame, crop)))
       leaf.set(N('Annots'), list)
     }
+  }
+
+  fill(fields: ReturnType<typeof matchFields>, all: PDFPageLeaf[]) {
+    fillForms(this.doc, fields, all, this.fonts!, (font, glyphs, text) => this.useFont(font, glyphs, text))
   }
 
   /** Before anything is added, so that the lines are found where they were in the source. */

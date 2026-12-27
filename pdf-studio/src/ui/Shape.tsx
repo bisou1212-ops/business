@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { arrowHead, frameToView, lineEnds } from '../core/geometry'
-import { layoutText } from '../core/textLayout'
+import { fitCell } from '../core/blanks'
+import { layoutText, LINE_HEIGHT } from '../core/textLayout'
 import { layerOf, type Obj, type Page, type TextObj, totalRot, zOrder } from '../core/types'
 import { markupLine, NOTE_SHAPE } from '../core/writer'
 import { currentFonts } from '../services/fonts'
@@ -9,7 +10,18 @@ import { assets } from '../state/store'
 export const fontNames = (o: Pick<TextObj, 'font' | 'bold'>) => (currentFonts()?.chain(o.font, o.bold) ?? []).map((f) => f.name)
 export const measure = (o: TextObj) => layoutText(o.text, o.size, o.w, o.align, currentFonts()!.chain(o.font, o.bold))
 /** Height follows the text. */
-export const fitText = (o: TextObj): TextObj => ({ ...o, h: measure(o).height })
+export const fitText = (o: TextObj): TextObj => {
+  if (o.cell && o.cell.y === o.y && o.cell.size === o.size) {
+    const main = currentFonts()!.chain(o.font, o.bold)[0]
+    const [asc, desc] = [main.ascent / main.unitsPerEm, -main.descent / main.unitsPerEm]
+    const cell = fitCell(o.cell, (size) => {
+      const { height } = measure({ ...o, size })
+      return { height, rows: Math.round(height / (size * LINE_HEIGHT)) }
+    }, (LINE_HEIGHT - asc - desc) / 2 + asc)
+    o = { ...o, cell, y: cell.y, size: cell.size }
+  }
+  return { ...o, h: measure(o).height }
+}
 
 /** Screen version of `drawing()` in core/writer.ts. Coordinates are in the object's own frame. */
 export const Shape = memo(function Shape({ o, hideText }: { o: Obj; hideText?: boolean }) {

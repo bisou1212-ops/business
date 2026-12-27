@@ -7,6 +7,8 @@ import { type Doc, get, patchDoc, selectObject, set, useDoc, useStore } from '..
 import { markSelection } from './markup'
 import { MarkLayer } from './MarkLayer'
 import { StaticObjects } from './Shape'
+import { FillLayer } from './FillLayer'
+import { FormLayer } from './FormLayer'
 import { ObjectLayer } from './ObjectLayer'
 import { PageCanvas } from './PageCanvas'
 import { TextEditLayer } from './TextEditLayer'
@@ -160,7 +162,7 @@ export function Viewer({ doc }: { doc: Doc }) {
       onScroll={onScroll}
       onPointerDownCapture={pan}
       onPointerDown={(e) => {
-        if (tool === 'select' && !get().placing && !(e.target as Element).closest('[data-object],[data-handle],textarea')) selectObject(null)
+        if (tool === 'select' && !get().placing && !(e.target as Element).closest('[data-object],[data-handle],textarea,.form-field')) selectObject(null)
       }}
       onPointerUp={() => markup && markSelection(markup, getSelection()?.isCollapsed)}
     >
@@ -210,6 +212,8 @@ const PageView = memo(function PageView({ page, px, index, selectable }: { page:
   const t = useT()
   const [failed, setFailed] = useState(false)
   const editingText = useStore((s) => s.tool === 'editText')
+  const locked = useDoc()!.locked
+  const filling = useStore((s) => s.tool === 'fillIn') && !locked
   const size = rotatedSize(totalRot(page), page.width, page.height)
   return (
     <section data-page={page.id} aria-label={`${t('page')} ${index + 1}`} className="relative isolate size-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.28)]">
@@ -218,6 +222,8 @@ const PageView = memo(function PageView({ page, px, index, selectable }: { page:
       {page.objects.some(isRead) && <StaticObjects page={{ ...page, objects: page.objects.filter(isRead) }} w={size[0]} h={size[1]} />}
       {(page.src || page.flow || page.ocr) && <TextLayerView page={page} pxPerPt={px} selectable={selectable} />}
       <PageMarks page={page} />
+      {filling && <FillLayer page={page} px={px} />}
+      {(page.src || page.flow?.carry) && <FormLayer page={page} px={px} />}
       <ObjectLayer page={page} px={px} />
       {editingText && (page.src || page.flow) && <TextEditLayer page={page} px={px} />}
     </section>

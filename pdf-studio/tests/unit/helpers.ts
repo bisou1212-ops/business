@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
-import { degrees, PDFDocument, PDFName, PDFString, StandardFonts } from 'pdf-lib'
+import { degrees, PDFBool, PDFDict, PDFDocument, PDFName, PDFString, StandardFonts } from 'pdf-lib'
 import { createSubsetter } from '../../src/core/fontEmbed'
 import { setQpdfWasm } from '../../src/core/qpdf'
 import { Ttf } from '../../src/core/ttf'
@@ -79,4 +79,41 @@ export async function openPdf(bytes: Uint8Array, password?: string) {
     })
   }
   return { pages, pdf }
+}
+
+/** Two pages: the name is asked for on both. */
+export async function formPdf(opt: { need?: boolean; xfa?: boolean } = {}) {
+  const doc = await PDFDocument.create()
+  const [a, b] = [doc.addPage([595, 842]), doc.addPage([595, 842])]
+  const form = doc.getForm()
+  const name = form.createTextField('person.name')
+  name.addToPage(a, { x: 100, y: 700, width: 200, height: 22 })
+  name.addToPage(b, { x: 100, y: 700, width: 200, height: 22 })
+  const memo = form.createTextField('memo')
+  memo.enableMultiline()
+  memo.addToPage(a, { x: 100, y: 550, width: 200, height: 80 })
+  const code = form.createTextField('code')
+  code.setMaxLength(6)
+  code.enableCombing()
+  code.addToPage(a, { x: 100, y: 500, width: 120, height: 20 })
+  form.createCheckBox('agree').addToPage(a, { x: 100, y: 460, width: 16, height: 16 })
+  const pay = form.createRadioGroup('pay')
+  pay.addOptionToPage('card', a, { x: 100, y: 420, width: 16, height: 16 })
+  pay.addOptionToPage('cash', a, { x: 140, y: 420, width: 16, height: 16 })
+  const city = form.createDropdown('city')
+  city.setOptions(['Seoul', 'Busan'])
+  city.addToPage(a, { x: 100, y: 380, width: 120, height: 20 })
+  const langs = form.createOptionList('langs')
+  langs.setOptions(['ko', 'en', 'ja'])
+  langs.enableMultiselect()
+  langs.addToPage(a, { x: 100, y: 300, width: 120, height: 60 })
+  const helv = await doc.embedFont(StandardFonts.Helvetica)
+  form.updateFieldAppearances(helv)
+  // Text that fits by itself.
+  for (const f of [name, memo, code, city, langs]) f.setFontSize(0)
+  const dict = doc.catalog.lookup(PDFName.of('AcroForm'), PDFDict)
+  dict.set(PDFName.of('DR'), doc.context.obj({ Font: { Helvetica: helv.ref } }))
+  if (opt.need) dict.set(PDFName.of('NeedAppearances'), PDFBool.True)
+  if (opt.xfa) dict.set(PDFName.of('XFA'), PDFString.of('<old/>'))
+  return doc.save({ updateFieldAppearances: false })
 }

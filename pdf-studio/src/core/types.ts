@@ -1,3 +1,4 @@
+import type { Cell } from './blanks'
 import type { Marks } from './marks'
 import type { Ocr } from './ocr'
 import type { FlowIn } from './push'
@@ -33,6 +34,8 @@ export interface TextObj extends Base {
   size: number
   color: string
   align: 'left' | 'center' | 'right'
+  /** Written in a cell or on a rule of a form, where it has to fit. */
+  cell?: Cell
   /** Header, footer or page number: not part of the text itself. */
   pagination?: boolean
 }
@@ -100,9 +103,15 @@ export interface Page {
   flow?: PageFlow
   /** Headers, footers and page numbers added here. */
   marks?: Marks
+  /** Form fields filled in here, by name. */
+  form?: FieldValues
   /** Text recognised on a scan, kept invisible over it. */
   ocr?: Ocr
 }
+
+/** Text, or the state of a button ('' = off); several for lists. */
+export type FieldValue = string | string[]
+export type FieldValues = Record<string, FieldValue>
 
 export interface PageFlow extends FlowIn {
   carry?: Carry

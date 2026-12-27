@@ -19,7 +19,7 @@ export function PageCanvas({ page, pxPerPt, onError }: { page: Page; pxPerPt: nu
   const [ratio, setRatio] = useState(devicePixelRatio)
   const running = useRef<Job | null>(null)
   const shown = useRef(0)
-  const fontRev = useStore((s) => (page.edits || page.flow ? s.fontRev : 0))
+  const fontRev = useStore((s) => (page.edits || page.form || page.flow ? s.fontRev : 0))
   const rotation = totalRot(page)
   const { src, index, width, height } = page
 
@@ -80,7 +80,7 @@ export function PageCanvas({ page, pxPerPt, onError }: { page: Page; pxPerPt: nu
     const timer = setTimeout(start, drawn.current !== what ? 0 : typed ? 25 : 150)
     running.current = job
     return () => clearTimeout(timer)
-  }, [src, index, rotation, width, height, pxPerPt, ratio, onError, page.edits, page.flow, fontRev])
+  }, [src, index, rotation, width, height, pxPerPt, ratio, onError, page.edits, page.form, page.flow, fontRev])
 
   return <div ref={host} className="absolute inset-0" />
 }

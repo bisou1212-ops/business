@@ -25,7 +25,7 @@ function singlePage(page: Page) {
   let made = single.get(key)
   if (!made) {
     made = buildPdf({
-      pages: [{ ...page, rotate: 0, objects: [], edits: undefined, flow: undefined, ocr: undefined }],
+      pages: [{ ...page, rotate: 0, objects: [], edits: undefined, form: undefined, flow: undefined, ocr: undefined }],
       source: (id) => sources.get(id)!.bytes,
       asset: () => { throw new Error('unused') },
       fonts: loadFonts,
@@ -57,6 +57,7 @@ export function originalText(page: Page): Promise<PageText> {
 interface Preview {
   key: string
   edits: Page['edits']
+  form: Page['form']
   flow: Page['flow']
   ocr: Page['ocr']
   rev: number
@@ -74,10 +75,10 @@ export async function pageView(page: Page): Promise<PageView> {
   if (!src && !page.flow && !page.ocr) throw new Error('No source')
   // Text recognised earlier is part of the file; without it, or with other text, a page is made anew.
   const same = src && src.hidden?.has(page.index) ? page.ocr?.stored : !page.ocr
-  if (src && !page.edits?.length && !page.flow && same) return { pdf: src.pdf, index: page.index }
+  if (src && !page.edits?.length && !page.form && !page.flow && same) return { pdf: src.pdf, index: page.index }
   // Pages put in for an overflow have no source of their own to tell them apart.
   const key = src ? keyOf(page) : `/${page.id}`
-  let hit = previews.find((p) => p.edits === page.edits && p.flow === page.flow && p.ocr === page.ocr && p.key === key && p.rev === fontRev)
+  let hit = previews.find((p) => p.edits === page.edits && p.form === page.form && p.flow === page.flow && p.ocr === page.ocr && p.key === key && p.rev === fontRev)
   if (!hit) {
     const carry = page.flow?.carry
     const pdf = Promise.all([src ? singlePage(page) : null, carry ? singlePage(carry.page) : null]).then(async ([own, other]) =>
@@ -92,7 +93,7 @@ export async function pageView(page: Page): Promise<PageView> {
         mode: 'extract',
       })),
     )
-    hit = { key, edits: page.edits, flow: page.flow, ocr: page.ocr, rev: fontRev, pdf }
+    hit = { key, edits: page.edits, form: page.form, flow: page.flow, ocr: page.ocr, rev: fontRev, pdf }
     const all = [...previews.filter((p) => p.key === key), hit]
     close(all.slice(0, -KEEP))
     previews.push(hit)

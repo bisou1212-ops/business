@@ -61,6 +61,7 @@ function onKey(e: KeyboardEvent) {
   if (key === 'v') run(() => pickTool('select'))
   else if (key === 'h') run(() => pickTool('hand'))
   else if (key === 'e' && !d.locked) run(() => pickTool('editText'))
+  else if (key === 'f' && !d.locked) run(() => pickTool('fillIn'))
   else if (key === 't' && !d.locked) run(() => pickTool('text'))
 }
 

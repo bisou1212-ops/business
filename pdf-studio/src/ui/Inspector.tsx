@@ -3,7 +3,7 @@ import type { FontFamily, Obj, TextObj } from '../core/types'
 import { isRead, totalRot } from '../core/types'
 import { rotatedSize } from '../core/geometry'
 import { type Key, useT } from '../state/i18n'
-import { type Doc, removeObject, selectObject, set, type Style, updateObject, useStore } from '../state/store'
+import { type Doc, removeObject, selectObject, set, sources, type Style, updateObject, useStore } from '../state/store'
 import { fitText, measure } from './Shape'
 
 const PALETTE = ['#111827', '#d92d20', '#e8590c', '#ffd400', '#2f9e44', '#1971c2', '#7a5195', '#ffffff']
@@ -104,8 +104,8 @@ function ObjectPanel({ o, page }: { o: Obj; page: string }) {
   const patch = (p: Partial<Obj>, merge?: string) => updateObject(page, o.id, p, merge && `${merge}:${o.id}`)
   const patchText = (p: Partial<TextObj>) => {
     const next = fitText({ ...(o as TextObj), ...p })
-    patch({ ...p, h: next.h } as Partial<Obj>)
-    if ('font' in p || 'size' in p || 'bold' in p) set((s) => ({ style: { ...s.style, font: next.font, size: next.size, bold: next.bold } }))
+    patch({ ...p, h: next.h, y: next.y, size: next.size, cell: next.cell } as Partial<Obj>)
+    if ('font' in p || 'size' in p || 'bold' in p) set((s) => ({ style: { ...s.style, font: next.font, size: 'size' in p ? next.size : s.style.size, sized: s.style.sized || 'size' in p, bold: next.bold } }))
   }
   const missing = o.type === 'text' ? measure(o).missing : []
   return (
@@ -181,8 +181,21 @@ function ObjectPanel({ o, page }: { o: Obj; page: string }) {
   )
 }
 
+/** What there is to fill in, and what the form would do by itself elsewhere. */
+function FormFacts({ doc }: { doc: Doc }) {
+  const t = useT()
+  const forms = [...new Set(doc.pages.map((p) => p.src))].flatMap((id) => (id && sources.get(id)?.form) || [])
+  if (!forms.length) return null
+  return (
+    <>
+      <p className="border-t border-edge pt-3 text-dim">{t('formFacts', forms.reduce((n, f) => n + f.fields.size, 0))}</p>
+      {forms.some((f) => f.calculates) && <p className="rounded bg-hover p-2">{t('formCalculates')}</p>}
+    </>
+  )
+}
+
 const HINTS: Record<string, Key> = {
-  highlight: 'hintMarkup', underline: 'hintMarkup', strikeout: 'hintMarkup', text: 'hintText', editText: 'hintEditText', note: 'hintNote',
+  highlight: 'hintMarkup', underline: 'hintMarkup', strikeout: 'hintMarkup', text: 'hintText', editText: 'hintEditText', fillIn: 'hintFill', note: 'hintNote',
   rect: 'hintDraw', ellipse: 'hintDraw', line: 'hintDraw', arrow: 'hintDraw', ink: 'hintDraw',
 }
 
@@ -198,9 +211,10 @@ function ToolPanel({ doc }: { doc: Doc }) {
       <>
         <h2 className="text-sm font-semibold">{t(name)}</h2>
         <p className="text-dim">{t(hint)}</p>
-        {!placing && tool === 'text' && (
+        {tool === 'fillIn' && <FormFacts doc={doc} />}
+        {!placing && (tool === 'text' || tool === 'fillIn') && (
           <>
-            <TextControls v={style} onChange={put} />
+            <TextControls v={style} onChange={(p) => put('size' in p ? { ...p, sized: true } : p)} />
             <Row label={t('color')}><ColorPick value={style.text} onChange={(c) => put({ text: c! })} /></Row>
           </>
         )}
@@ -225,6 +239,7 @@ function ToolPanel({ doc }: { doc: Doc }) {
       <Row label={t('pageCount')}>{doc.pages.length}</Row>
       <Row label={t('pageSize')}>{`${mm(w)} × ${mm(h)} mm`}</Row>
       <Row label={t('fileSecurity')}>{t(doc.password ? 'on' : 'off')}</Row>
+      {!doc.locked && <FormFacts doc={doc} />}
       {!doc.locked && page && (
         <>
           <h3 className="border-t border-edge pt-3 font-semibold">{t('objectsOnPage')}</h3>

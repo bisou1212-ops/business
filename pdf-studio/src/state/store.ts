@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
 import type { Asset, FontFamily, Obj, ObjType, Page } from '../core/types'
+import type { FormInfo } from '../services/forms'
 import type { PDFDocumentProxy } from '../services/pdfjs'
 import type { Target } from '../services/platform'
 
@@ -10,6 +11,8 @@ export interface Source {
   pdf: PDFDocumentProxy
   /** Pages (from 0) that came with text recognised by this program. */
   hidden?: Set<number>
+  /** Fields that can be filled in. */
+  form?: FormInfo
 }
 // Large binary data lives outside the store; pages refer to it by id.
 export const sources = new Map<string, Source>()
@@ -40,7 +43,7 @@ export interface Doc {
   object: { page: string; id: string } | null
 }
 
-export type Tool = 'select' | 'hand' | 'editText' | Exclude<ObjType, 'image' | 'signature'>
+export type Tool = 'select' | 'hand' | 'editText' | 'fillIn' | Exclude<ObjType, 'image' | 'signature'>
 export type Placing = { type: 'image'; asset: string } | { type: 'signature'; paths: [number, number][][]; ratio: number }
 export type Lang = 'ko' | 'en'
 export type Theme = 'light' | 'dark'
@@ -53,6 +56,8 @@ export interface Style {
   text: string
   font: FontFamily
   size: number
+  /** The size was chosen by hand. */
+  sized?: boolean
   bold: boolean
 }
 

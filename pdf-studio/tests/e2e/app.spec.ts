@@ -4,7 +4,7 @@ import { encrypt } from '../../src/core/qpdf'
 import { degrees, PDFDocument } from 'pdf-lib'
 import { readPageText } from '../../src/core/pageText'
 import { buildPdf } from '../../src/core/writer'
-import { fonts, makePdf, openPdf, page as docPage, textObj } from '../unit/helpers'
+import { fonts, formPdf, makePdf, openPdf, page as docPage, textObj } from '../unit/helpers'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAG0lEQVR4nGOQWyD3/9kWhv8MJ+Tk/svJnWgAAEl7B/wvbw9sAAAAAElFTkSuQmCC', 'base64')
 type File = { name: string; bytes: Uint8Array }
@@ -999,4 +999,107 @@ test('용량을 줄인 사본을 비교해 보고 저장한다', async ({ page }
   // The open document is as it was.
   await expect(page.getByRole('button', { name: '닫기 사진첩.pdf' })).toBeVisible()
   await expect(page).toHaveTitle(/^사진첩/)
+})
+
+/** Name, then what it holds, as PDF.js reads the first pages of a saved file. */
+const fieldsIn = async (b: Uint8Array) =>
+  (await openPdf(b)).pages.map((p) => Object.fromEntries((p.annotations as unknown as { fieldName: string; fieldValue: unknown }[]).map((a) => [a.fieldName, a.fieldValue])))
+
+test('양식의 칸을 채우고 저장한다', async ({ page }) => {
+  await open(page, { name: '신청서.pdf', bytes: await formPdf() })
+  await expect(page.getByText('입력할 수 있는 양식입니다', { exact: false })).toBeVisible()
+  const one = pageBox(page, 1)
+  const name = one.getByRole('textbox', { name: 'person.name' })
+  await name.fill('홍길동')
+  await name.press('Enter')
+  await expect(one.getByRole('textbox', { name: 'memo' })).toBeFocused()
+  await page.keyboard.type('첫 줄')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('둘째 줄')
+  const code = one.getByRole('textbox', { name: 'code' })
+  await code.pressSequentially('12345678')
+  await expect(code).toHaveValue('123456')
+  await one.getByRole('checkbox', { name: 'agree' }).click()
+  await one.getByRole('radio', { name: 'pay cash' }).click()
+  await expect(one.getByRole('radio', { name: 'pay card' })).toHaveAttribute('aria-checked', 'false')
+  await one.getByRole('combobox', { name: 'city' }).selectOption('Busan')
+  await one.getByRole('listbox', { name: 'langs' }).selectOption(['ko', 'ja'])
+  // The page itself shows the tick, not only the control over it.
+  const dark = () => one.locator('canvas').first().evaluate((c: HTMLCanvasElement) => {
+    const k = c.width / 595
+    const d = c.getContext('2d')!.getImageData(103 * k, (842 - 473) * k, 10 * k, 10 * k).data
+    return d.filter((v, i) => i % 4 === 0 && v < 90).length
+  })
+  await expect.poll(dark).toBeGreaterThan(5)
+  // The same field on the other page follows, and a step back undoes one field.
+  await thumb(page, 2).click()
+  await expect(pageBox(page, 2).getByRole('textbox', { name: 'person.name' })).toHaveValue('홍길동')
+  await thumb(page, 1).click()
+  await page.keyboard.press('Control+z')
+  await expect.poll(() => one.getByRole('listbox', { name: 'langs' }).evaluate((e: HTMLSelectElement) => e.selectedOptions.length)).toBeLessThan(2)
+  await page.keyboard.press('Control+y')
+  const out = await save(page)
+  const [a, b] = await fieldsIn(out.bytes)
+  expect(a).toMatchObject({ 'person.name': '홍길동', memo: '첫 줄\n둘째 줄', code: '123456', agree: 'Yes', city: ['Busan'], langs: ['ko', 'ja'] })
+  expect(b).toEqual({ 'person.name': '홍길동' })
+  // Opened again, it can be changed further.
+  await open(page, { name: '다시.pdf', bytes: out.bytes })
+  await expect(one.getByRole('textbox', { name: 'person.name' })).toHaveValue('홍길동')
+  await one.getByRole('checkbox', { name: 'agree' }).click()
+  expect((await fieldsIn((await save(page)).bytes))[0]).toMatchObject({ agree: 'Off', 'person.name': '홍길동' })
+})
+
+test('복제한 양식은 따로 채운다', async ({ page }) => {
+  await open(page, { name: '신청서.pdf', bytes: await formPdf() })
+  await tab(page, '페이지')
+  await cmd(page, '복제')
+  await expect(page.getByTestId('thumbs').getByRole('option')).toHaveCount(3)
+  await pageBox(page, 1).getByRole('textbox', { name: 'person.name' }).fill('가')
+  await pageBox(page, 2).getByRole('textbox', { name: 'person.name' }).fill('나')
+  await expect(pageBox(page, 1).getByRole('textbox', { name: 'person.name' })).toHaveValue('가')
+  const [a, b, c] = await fieldsIn((await save(page)).bytes)
+  expect([a['person.name'], b['person.name_2'], c['person.name']]).toEqual(['가', '나', '가'])
+})
+
+test('양식 칸이 없는 신청서의 빈칸을 찾아 채운다', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  const p = doc.addPage([595, 842])
+  p.drawRectangle({ x: 50, y: 712, width: 100, height: 30, borderWidth: 1 })
+  p.drawRectangle({ x: 150, y: 712, width: 300, height: 30, borderWidth: 1 })
+  p.drawText('Name', { x: 60, y: 722, size: 12 })
+  p.drawRectangle({ x: 50, y: 650, width: 12, height: 12, borderWidth: 1 })
+  await open(page, { name: '표.pdf', bytes: await doc.save() })
+  await cmd(page, '빈칸 채우기')
+  const box = pageBox(page, 1)
+  const at = async (x: number, y: number) => {
+    const r = (await box.boundingBox())!
+    await page.mouse.move(r.x + (x / 595) * r.width, r.y + (y / 842) * r.height)
+    await expect(page.getByTestId('fill').locator('div')).toBeVisible()
+    await page.mouse.click(r.x + (x / 595) * r.width, r.y + (y / 842) * r.height)
+  }
+  await at(400, 104)
+  await page.keyboard.type('홍길동')
+  await at(56, 186)
+  const items = async () => (await openPdf((await save(page)).bytes)).pages[0].items.filter((t) => t.str.trim())
+  let list = await items()
+  expect(list.map((t) => t.str)).toEqual(['Name', '홍길동', '✓'])
+  const name = list[1].transform
+  expect(name[4]).toBeGreaterThan(150)
+  expect(name[4]).toBeLessThan(156)
+  expect(name[5]).toBeGreaterThan(714)
+  expect(name[5]).toBeLessThan(730)
+  await expect(page.locator('.cursor-progress')).toHaveCount(0)
+  // Clicking again takes the tick away, and opens the text that is there instead of adding more.
+  await at(56, 186)
+  await at(170, 115)
+  await page.keyboard.type('!')
+  list = await items()
+  expect(list.map((t) => t.str)).toEqual(['Name', '홍길동!'])
+  // Long text gets smaller instead of running out of its cell (100 to 130 from the top).
+  await page.keyboard.type(' 아주 길어서 한 줄에 다 들어가지 않는 글입니다 그래서 더 작게 써야만 이 칸 안에 전부 들어갈 수 있습니다 정말로 그렇습니다')
+  for (const t of (await items()).slice(1)) {
+    expect(t.transform[5]).toBeGreaterThan(712)
+    expect(t.transform[5]).toBeLessThan(738)
+    expect(t.transform[0]).toBeLessThan(12)
+  }
 })
