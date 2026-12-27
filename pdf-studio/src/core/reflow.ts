@@ -22,6 +22,15 @@ function without(flow: Page['flow'], ...keys: (keyof NonNullable<Page['flow']>)[
   for (const k of keys) delete f[k]
   return Object.keys(f).length ? f : undefined
 }
+/** Room for text that is moved: within what is shown of the page, and clear of added headers and footers. */
+function roomOf(p: Page, text: PageText): { roof?: number; floor?: number; foot?: number } {
+  const marks = markRoom(p)
+  if (!p.trim || (p.baseRotate + p.rotate) % 360) return marks
+  const [top, end] = [p.trim.y, p.trim.y + p.trim.h]
+  // A footer that was cut off stays where it is.
+  const foot = Math.min(...text.lines.map((l) => l.y - l.size * 0.9).filter((y) => y > end - 2))
+  return { ...(top > 1 ? { roof: top + 4 } : {}), floor: end - 6, ...marks, ...(foot < Infinity ? { foot } : {}) }
+}
 export const planOf = (p: Page, text: PageText, fonts: EditFonts) => planPush(withPictures(text, p.pictures), p.edits, fonts, p.flow)
 
 /**
@@ -60,14 +69,15 @@ export function reflow(before: Page[], pages: Page[], id: string, textOf: TextOf
     const here = out.findIndex((p) => p.id === cur.id)
     const next = out[here + 1] as Page | undefined
     // The page behind only matters once something runs over.
-    let plan = planPush(text, cur.edits, fonts, { ...without(cur.flow, 'roof', 'floor'), ...markRoom(cur), spill: true })
+    let plan = planPush(text, cur.edits, fonts, { ...without(cur.flow, 'roof', 'floor'), ...roomOf(cur, text), spill: true })
     let flow = without(cur.flow, 'spill', 'foot', 'roof', 'floor')
     if (plan.breaks.length) {
       const near = next?.src ? next : out[here - 1]
       const other = near?.src ? textOf(near) : null
       if (near?.src && !other) return { pages, missing: near }
       const { foot } = fixedParts(text, other)
-      flow = { ...flow, ...markRoom(cur), spill: true, ...(foot === undefined ? {} : { foot }) }
+      const room = roomOf(cur, text)
+      flow = { ...flow, ...room, spill: true, ...(foot === undefined ? {} : { foot: Math.min(foot, room.foot ?? foot) }) }
       plan = planPush(text, cur.edits, fonts, flow)
       if (!plan.breaks.length) flow = without(flow, 'spill', 'roof', 'floor')
     }
@@ -87,7 +97,7 @@ export function reflow(before: Page[], pages: Page[], id: string, textOf: TextOf
       // The same page as before, so that it does not flicker and keeps what was put on it.
       const had = old.get(`${carry.part}`)
       const same = had?.flow?.auto ? had : null
-      const p: Page = { id: same?.id ?? uid(), src: null, index: 0, width: cur.width, height: cur.height, baseRotate: 0, rotate: ((cur.baseRotate + cur.rotate) % 360) as Page['rotate'], objects: same?.objects ?? [], flow: { auto: true, carry }, ...(cur.marks ? { marks: cur.marks } : {}), ...(cur.watermark ? { watermark: cur.watermark } : {}) }
+      const p: Page = { id: same?.id ?? uid(), src: null, index: 0, width: cur.width, height: cur.height, baseRotate: 0, rotate: ((cur.baseRotate + cur.rotate) % 360) as Page['rotate'], objects: same?.objects ?? [], flow: { auto: true, carry }, ...(cur.trim ? { trim: cur.trim } : {}), ...(cur.marks ? { marks: cur.marks } : {}), ...(cur.watermark ? { watermark: cur.watermark } : {}) }
       touched.add(p.id)
       return p
     })
@@ -119,7 +129,7 @@ function take(page: Page, read: PageText, carry: Carry, from: PageText, fonts: E
   // Scans, sideways text and columns cannot simply move down.
   if (text.units.some((u) => !u.inner && u.box[3] - u.box[1] > text.crop.h * 0.6 && u.box[2] - u.box[0] > text.crop.w * 0.6)) return null
   if (text.lines.some((l) => l.dir[0] < 0.99 && l.y < text.crop.h * 0.8 && l.width > l.size * 4) || inColumns(text)) return null
-  const fixed = { ...fixedParts(text, from), ...markRoom(page) }
+  const fixed = { ...fixedParts(text, from), ...roomOf(page, text) }
   const base = planPush(text, page.edits, fonts, fixed)
   const first = text.lines.filter((l) => l.y > base.body && l.y < base.foot).sort((a, b) => a.y - b.y)[0]
   // The distance to what follows: that of two paragraphs.

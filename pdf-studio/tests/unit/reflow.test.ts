@@ -220,3 +220,22 @@ describe('closing up', () => {
     expect(planPush(d.texts[0], d.pages[0].edits, set).blocked.size).toBe(0)
   })
 })
+
+describe('여백을 자른 쪽', () => {
+  it('늘어난 글은 보이는 곳 안에 머물고 나머지는 같은 크기의 다음 쪽으로 간다', async () => {
+    const d = await open(await (await pdf(`${body(50, 300)}\n${rows('Row', 9, 240)}\n${at('- 1 -', 290, 20)}`)).save())
+    const trim = { x: 30, y: 60, w: 540, h: 290 }
+    d.pages = [{ ...d.pages[0], trim }]
+    d.edit(0, add(MORE.repeat(4)))
+    expect(d.pages).toHaveLength(2)
+    expect(d.pages[1].trim).toEqual(trim)
+    const [a, b] = await readAll(await d.save(d.pages.map((p) => ({ ...p, trim: undefined }))))
+    // All of it can be seen, but for the page number that was cut off.
+    for (const t of [a, b]) for (const l of t.lines) if (!l.chars.map((c) => c.ch).join('').includes('- 1')) {
+      expect(l.y).toBeGreaterThan(60 + 6)
+      expect(l.y).toBeLessThan(350)
+    }
+    expect(heights(a)['- 1 -']).toBe(20)
+    expect([...said(a), ...said(b)].filter((t) => t.startsWith('Row'))).toHaveLength(9)
+  })
+})

@@ -17,6 +17,9 @@ import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
 import { findInItems, type TextItem } from '../core/search'
 import { type FieldValue, isRedact, type Obj, type Page, type Rot, totalRot, uid } from '../core/types'
 import { buildPdf } from '../core/writer'
+import { cropFile } from '../core/pageTree'
+import { shownBox, shownSize, trimPage, type Margins } from '../core/trim'
+import { measurePages } from '../services/measure'
 import qpdfUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
 import { currentFonts, loadFonts } from '../services/fonts'
 import { applyWatermark, type Watermark } from '../core/watermark'
@@ -316,8 +319,8 @@ export async function closeAll() {
 
 // ---------------------------------------------------------------- saving
 
-export const build = (pages: Page[], mode: 'document' | 'extract' = 'document', bookmarks?: Bookmark[]) =>
-  buildPdf({ pages, mode, bookmarks, source: (id) => sources.get(id)!.bytes, asset: (id) => assets.get(id)!, fonts: loadFonts })
+export const build = (pages: Page[], mode: 'document' | 'extract' = 'document', bookmarks?: Bookmark[], whole = false) =>
+  buildPdf({ whole, pages, mode, bookmarks, source: (id) => sources.get(id)!.bytes, asset: (id) => assets.get(id)!, fonts: loadFonts })
 
 /** The bookmarks as they are to be written; undefined when the file keeps its own just as they are. */
 function outlineOf(d: Doc): Bookmark[] | undefined {
@@ -437,7 +440,7 @@ export async function findToRedact() {
   try {
     const r = await busy('redactSearching', async () => {
       set({ cancel: () => abort.abort() })
-      return searchPages(await build(await written(d)), kinds, list, abort.signal, (n) => !abort.signal.aborted && set({ busy: `${tr('redactSearching')} ${n}%` }))
+      return searchPages(await build(await written(d), 'document', undefined, true), kinds, list, abort.signal, (n) => !abort.signal.aborted && set({ busy: `${tr('redactSearching')} ${n}%` }))
     })
     if (!r) return
     let fresh = 0
@@ -477,8 +480,9 @@ export async function redact() {
   try {
     const made = await busy('redacting', async () => {
       set({ cancel: () => abort.abort() })
-      const r = await redactFile(await build(await written(d), 'document', outlineOf(d)), { marks, words, color: get().redact.color }, abort.signal, (n) => !abort.signal.aborted && set({ busy: `${tr('redacting')} ${n}%` }))
+      const r = await redactFile(await build(await written(d), 'document', outlineOf(d), true), { marks, words, color: get().redact.color }, abort.signal, (n) => !abort.signal.aborted && set({ busy: `${tr('redacting')} ${n}%` }))
       if (!r) return null
+      r.result.bytes = await cropFile(r.result.bytes, d.pages.map((p) => p.trim))
       await pdfjs.verify(r.result.bytes, d.pages)
       return abort.signal.aborted ? null : r
     })
@@ -618,10 +622,9 @@ export async function shrinkCopy() {
 /** Where files could start, with whether what comes before ends on the same page. */
 async function findStarts(d: Doc, signal: AbortSignal): Promise<Start[]> {
   const order = new Map(d.pages.map((p, i) => [p.id, i]))
-  const size = (p: Page) => rotatedSize(totalRot(p), p.width, p.height)
   const starts = startsOf(d.bookmarks, (id) => order.get(id) ?? -1, (b) => {
     const p = d.pages[order.get(b.page!)!]
-    return shownAt(b, totalRot(p), p.width, p.height)
+    return Math.max(0, shownAt(b, totalRot(p), p.width, p.height) - shownBox(p).y)
   })
   const read = new Map<number, Promise<HeadLine[]>>()
   const linesOf = (i: number) => {
@@ -631,7 +634,7 @@ async function findStarts(d: Doc, signal: AbortSignal): Promise<Start[]> {
   }
   for (const s of starts) {
     if (signal.aborted) break
-    const at = s.top / size(d.pages[s.page])[1]
+    const at = s.top / shownSize(d.pages[s.page])[1]
     if (at < 0.03) continue
     const near = [-2, -1, 1, 2].map((k) => s.page + k).filter((i) => i >= 0 && i < d.pages.length)
     s.mid = goesOn(at, s.title, await linesOf(s.page), await Promise.all(near.map(linesOf)))
@@ -644,11 +647,11 @@ async function headLines(p: Page): Promise<HeadLine[]> {
   const { pdf, index } = await pageView(p)
   const { view } = await pdf.getPage(index + 1)
   const rot = totalRot(p)
-  const h = rotatedSize(rot, p.width, p.height)[1]
+  const { y, h } = shownBox(p)
   const rows = new Map<number, HeadLine>()
   for (const i of items) {
     if (!i.str.trim() || !i.transform) continue
-    const at = shownAt({ x: i.transform[4] - view[0], y: view[3] - i.transform[5] }, rot, p.width, p.height) / h
+    const at = (shownAt({ x: i.transform[4] - view[0], y: view[3] - i.transform[5] }, rot, p.width, p.height) - y) / h
     const key = Math.round(at * 400)
     const row = rows.get(key)
     if (row) row.text += ` ${i.str}`
@@ -873,7 +876,7 @@ export function insertBlank() {
   const d = activeDoc()
   if (!d || d.locked) return
   const near = d.pages[d.current]
-  insertAfter(d, [blankPage(...(near ? rotatedSize(totalRot(near), near.width, near.height) : []))])
+  insertAfter(d, [blankPage(...(near ? shownSize(near) : []))])
 }
 
 /** Merges files into the open document. */
@@ -927,6 +930,8 @@ function here(d: Doc): Pick<Bookmark, 'page' | 'x' | 'y' | 'title'> {
     const box = el!.getBoundingClientRect()
     top = Math.max(0, ((range!.getClientRects()[0] ?? range!.getBoundingClientRect()).top - box.top) / (box.height / h) - 6)
   }
+  // The place on the screen counts from where the page was cropped.
+  if (!title && top >= 4) top += shownBox(page).y
   const place = top < 4 ? { x: null, y: null } : placeAt(Math.min(top, h), totalRot(page), page.width, page.height)
   return { title, page: page.id, ...place }
 }
@@ -960,7 +965,7 @@ export function openBookmark(b: Bookmark) {
   const index = b.page === null ? -1 : d.pages.findIndex((p) => p.id === b.page)
   if (index < 0) return
   const p = d.pages[index]
-  goTo(index, shownAt(b, totalRot(p), p.width, p.height))
+  goTo(index, Math.max(0, shownAt(b, totalRot(p), p.width, p.height) - shownBox(p).y))
 }
 export const renameBookmark = (id: string, title: string) => {
   set({ naming: null })
@@ -1047,6 +1052,28 @@ export async function editMarks(mode: 'number' | 'text') {
 }
 
 /** A word or picture across the pages. */
+export async function crop() {
+  const d = activeDoc()
+  if (!d || d.locked || get().busy || get().dialog) return
+  await busy('working', loadFonts)
+  set({ editing: null, textEdit: null, picture: null })
+  patchDoc(d.id, { object: null })
+  const selected = d.pages.flatMap((p, i) => (d.selection.includes(p.id) ? [i] : []))
+  const answer = await ask<Map<number, Margins | null>>({ kind: 'crop', pages: d.pages.length, current: d.current, selected })
+  if (!answer || activeDoc()?.id !== d.id) return
+  const next = d.pages.map((p, i) => (answer.has(i) ? trimPage(p, answer.get(i)!) : p))
+  const n = next.filter((p, i) => p !== d.pages[i]).length
+  if (!n) return
+  edit(() => next)
+  toast(tr(next.some((p, i) => p !== d.pages[i] && p.trim && p.marks) ? 'cropDoneMarks' : 'cropDone', n))
+}
+/** The free space around what these pages show, apart from added headers, page numbers and watermarks. */
+export async function measure(numbers: number[], signal: AbortSignal, progress: (n: number) => void) {
+  const d = activeDoc()!
+  const pages = numbers.map((i): Page => ({ ...d.pages[i], marks: undefined, watermark: undefined }))
+  return measurePages(await build(pages, 'extract', undefined, true), signal, progress)
+}
+
 export async function editWatermark() {
   const d = activeDoc()
   if (!d || d.locked || get().dialog) return
@@ -1139,7 +1166,21 @@ export async function placeSignature() {
 
 const textCache = new Map<string, Promise<TextItem[]>>()
 /** Text of a source page, in the same order as the text layer's elements. */
-export function pageText(p: Page): Promise<TextItem[]> {
+export async function pageText(p: Page): Promise<TextItem[]> {
+  const items = await wholeText(p)
+  if (!p.trim || !items.length) return items
+  const { pdf, index } = await pageView(p)
+  const { view } = await pdf.getPage(index + 1)
+  const { x, y, w, h } = p.trim
+  // What was cropped is not to be found. The number of elements stays that of the text layer.
+  return items.map((i) => {
+    if (!i.transform) return i
+    const [a, b] = [i.transform[4] - view[0], view[3] - i.transform[5]]
+    return a > x - 2 && a < x + w && b > y && b < y + h + 2 ? i : { ...i, str: ' '.repeat(i.str.length) }
+  })
+}
+/** As it is in the file, without regard to cropping. */
+function wholeText(p: Page): Promise<TextItem[]> {
   if (!p.src && !p.flow && !p.ocr) return Promise.resolve([])
   const read = async () => {
     const { pdf, index } = await pageView(p)

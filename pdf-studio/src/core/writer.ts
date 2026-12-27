@@ -4,7 +4,7 @@ import { PDFArray, PDFContext, PDFDict, PDFDocument, PDFHexString, PDFName, PDFN
 import { embedFont, glyphHex, type Subsetter } from './fontEmbed'
 import { apply, arrowHead, type Box, frameToPdf, lineEnds, type Matrix, transformBox } from './geometry'
 import type { Ocr } from './ocr'
-import { clonePage, collectGarbage, detachPage, dropPages, graftPages, setPages, visibleBox } from './pageTree'
+import { clonePage, collectGarbage, cropPage, detachPage, dropPages, graftPages, setPages, visibleBox } from './pageTree'
 import { adoptForms, fillForms, linkFields, matchFields, stashForm } from './formWrite'
 import { hiddenFont, hiddenText, removeHidden } from './ocrWrite'
 import { cleanText, layoutText } from './textLayout'
@@ -36,6 +36,8 @@ export interface BuildInput {
   mode?: 'document' | 'extract'
   /** Replaces the bookmarks; without it those of the first source stay as they are. */
   bookmarks?: Bookmark[]
+  /** Leaves out the cropping, so that places on a page stay the same. */
+  whole?: boolean
 }
 
 const N = (s: string) => PDFName.of(s)
@@ -159,6 +161,8 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
       },
     })
   }
+  // Last, as everything above is placed in the whole page.
+  if (!input.whole) for (const [i, p] of input.pages.entries()) if (p.trim) cropPage(leafOf(i), p.trim)
   if (overlay.dropped.size) for (let i = 0; i < real; i++) unlist(ctx, leafOf(i), overlay.dropped)
   collectGarbage(ctx)
   return doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false })

@@ -36,6 +36,23 @@ export function visibleBox(leaf: PDFPageLeaf): Box {
   return { x: r[0], y: r[1], w: r[2] - r[0], h: r[3] - r[1] }
 }
 
+/** Shows only a part of a page, given within what is visible now (y down). */
+export function cropPage(leaf: PDFPageLeaf, part: Box) {
+  const b = visibleBox(leaf)
+  const [x, y] = [b.x + part.x, b.y + b.h - part.y - part.h]
+  const box = leaf.context.obj([x, y, x + part.w, y + part.h].map((n) => +n.toFixed(3)))
+  leaf.set(N('CropBox'), box)
+  // Printers' marks for the size after cutting no longer fit.
+  for (const key of ['TrimBox', 'BleedBox', 'ArtBox']) leaf.delete(N(key))
+}
+/** Crops pages of a finished file. */
+export async function cropFile(bytes: Uint8Array, parts: (Box | undefined)[]): Promise<Uint8Array> {
+  if (!parts.some(Boolean)) return bytes
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false })
+  doc.getPages().forEach((p, i) => parts[i] && cropPage(p.node, parts[i]))
+  return doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false })
+}
+
 /**
  * Copies pages of `src` into `dest`. Links between copied pages keep working; references to pages
  * that are not copied become null, so their content never travels along unnoticed

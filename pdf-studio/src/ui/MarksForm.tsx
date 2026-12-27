@@ -10,6 +10,8 @@ import { useT } from '../state/i18n'
 import { type DialogKind, useDoc, useStore } from '../state/store'
 import { MarkLayer } from './MarkLayer'
 import { PageCanvas } from './PageCanvas'
+import { shownSize } from '../core/trim'
+import { Sheet } from './Sheet'
 import { StaticObjects } from './Shape'
 import { WatermarkLayer } from './WatermarkLayer'
 
@@ -76,7 +78,8 @@ export function MarksForm({ spec, done }: { spec: Extract<DialogKind, { kind: 'm
   const [shown, setShown] = useState(doc.current)
   const view = result ?? pages
   const page = view[shown]
-  const [w, h] = rotatedSize(totalRot(page), page.width, page.height)
+  const [w, h] = shownSize(page)
+  const whole = rotatedSize(totalRot(page), page.width, page.height)
   const s = Math.min(PREVIEW.w / w, PREVIEW.h / h)
 
   const covered = useMemo(() => (result && hasMarks(m) ? result.filter((_, i) => old.taken[i]?.length && coversText(result, i, old.taken[i], currentFonts()!.chain)).length : 0), [result, old.taken])
@@ -199,11 +202,13 @@ export function MarksForm({ spec, done }: { spec: Extract<DialogKind, { kind: 'm
         </div>
         <div className="grid shrink-0 content-start justify-items-center gap-2" style={{ width: PREVIEW.w }}>
           <div data-testid="marks-preview" className="relative isolate bg-white shadow-sm outline outline-edge" style={{ width: w * s, height: h * s }}>
+            <Sheet page={page} px={s}>
             {page.watermark?.under && <WatermarkLayer page={page} />}
             <PageCanvas page={page} pxPerPt={s} />
-            <StaticObjects page={page} w={w} h={h} />
+            <StaticObjects page={page} w={whole[0]} h={whole[1]} />
             {hasMarks(m) && <MarkLayer page={page} pages={view} />}
             {page.watermark && !page.watermark.under && <WatermarkLayer page={page} />}
+            </Sheet>
           </div>
           <div className="flex items-center gap-2">
             <button type="button" className="btn !px-2 !py-0.5" aria-label={t('prevPage')} disabled={!shown} onClick={() => setShown(shown - 1)}>‹</button>

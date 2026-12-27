@@ -8,6 +8,8 @@ import { setViewPlace } from '../services/viewPlace'
 import { markSelection } from './markup'
 import { MarkLayer } from './MarkLayer'
 import { WatermarkLayer } from './WatermarkLayer'
+import { shownBox, shownSize } from '../core/trim'
+import { Sheet } from './Sheet'
 import { StaticObjects } from './Shape'
 import { FillLayer } from './FillLayer'
 import { FormLayer } from './FormLayer'
@@ -41,7 +43,7 @@ export function Viewer({ doc }: { doc: Doc }) {
   const pinned = useRef<{ top: number } | null>(null)
   const pointer = useRef<{ x: number; y: number } | null>(null)
 
-  const sizes = useMemo(() => doc.pages.map((p) => rotatedSize(totalRot(p), p.width, p.height)), [doc.pages])
+  const sizes = useMemo(() => doc.pages.map(shownSize), [doc.pages])
   const widest = useMemo(() => Math.max(...sizes.map((s) => s[0])), [sizes])
   const current = sizes[doc.current] ?? sizes[0]
   const room = Math.max(50, size.w - PAD * 2)
@@ -195,10 +197,11 @@ export function Viewer({ doc }: { doc: Doc }) {
 
 /** Where page `b` lies as seen from the corner of page `a`, in points. */
 export function pageOffset(pages: Page[], a: number, b: number, px: number): [number, number] {
-  const size = (p: Page) => rotatedSize(totalRot(p), p.width, p.height)
+  const size = shownSize
+  const [from, to] = [shownBox(pages[a]), shownBox(pages[b])]
   let y = 0
   for (let i = Math.min(a, b); i < Math.max(a, b); i++) y += size(pages[i])[1] + GAP / px
-  return [(size(pages[a])[0] - size(pages[b])[0]) / 2, a < b ? y : -y]
+  return [(size(pages[a])[0] - size(pages[b])[0]) / 2 + from.x - to.x, (a < b ? y : -y) + from.y - to.y]
 }
 
 /** Index of the page at height y (binary search over page tops). */
@@ -225,10 +228,15 @@ const PageView = memo(function PageView({ page, px, index, selectable }: { page:
   const editingText = useStore((s) => s.tool === 'editText')
   const editingPictures = useStore((s) => s.tool === 'editImage')
   const locked = useDoc()!.locked
+  const object = useDoc()!.object?.page === page.id
   const filling = useStore((s) => s.tool === 'fillIn') && !locked
+  // Windows and handles may reach over the edge.
+  const busy = useStore((s) => s.textEdit?.page === page.id || s.picture?.page === page.id) || object
   const size = rotatedSize(totalRot(page), page.width, page.height)
   return (
-    <section data-page={page.id} aria-label={`${t('page')} ${index + 1}`} className="relative isolate size-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.28)]">
+    <div className="relative isolate size-full bg-white shadow-[0_1px_4px_rgb(0_0_0/0.28)]">
+    <Sheet page={page} px={px} open={busy}>
+    <section data-page={page.id} aria-label={`${t('page')} ${index + 1}`} className="relative size-full">
       {page.watermark?.under && <WatermarkLayer page={page} />}
       <PageCanvas page={page} pxPerPt={px} onError={setFailed} />
       {failed && <p className="absolute inset-0 grid place-items-center text-[#b42318]">{t('renderFailed')}</p>}
@@ -242,5 +250,7 @@ const PageView = memo(function PageView({ page, px, index, selectable }: { page:
       {editingText && (page.src || page.flow) && <TextEditLayer page={page} px={px} />}
       {editingPictures && (page.src || page.flow || page.objects.length > 0) && !locked && <PictureLayer page={page} px={px} />}
     </section>
+    </Sheet>
+    </div>
   )
 })

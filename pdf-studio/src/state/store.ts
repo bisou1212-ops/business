@@ -88,6 +88,7 @@ export type DialogKind =
   | { kind: 'convert'; type: OfficeKind; pages: number; current: number; selected: number[]; watermark: boolean }
   | { kind: 'fromOffice'; settings: OfficeSettings }
   | { kind: 'watermark' }
+  | { kind: 'crop'; pages: number; current: number; selected: number[] }
   | { kind: 'marks'; mode: 'number' | 'text' }
   | { kind: 'ocr'; current: number; selected: number[] }
   | { kind: 'ocrText'; page: number; line?: number; note?: string }

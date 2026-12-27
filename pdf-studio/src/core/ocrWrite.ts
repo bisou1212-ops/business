@@ -1,5 +1,5 @@
 import { decodePDFRawStream, PDFArray, type PDFContext, PDFDict, PDFName, type PDFPageLeaf, PDFRawStream, type PDFRef, PDFStream, PDFString } from 'pdf-lib'
-import { frameToPdf } from './geometry'
+import { apply, frameToPdf, invert, type Matrix, mul } from './geometry'
 import { meanConf, type Ocr, type OcrLine } from './ocr'
 import { visibleBox } from './pageTree'
 import type { Rot } from './types'
@@ -107,8 +107,10 @@ export function readHidden(leaf: PDFPageLeaf): Ocr | null {
   if (!form || more) return null
   const matrix = HEAD.exec(form.body)![1].trim().split(' ').map(Number)
   const crop = visibleBox(leaf)
-  const frame = ([0, 90, 180, 270] as Rot[]).find((r) => frameToPdf(r, crop).every((v, i) => Math.abs(v - matrix[i]) < 0.02))
-  if (frame === undefined) return null
+  const frame = ([0, 90, 180, 270] as Rot[]).find((r) => frameToPdf(r, crop).slice(0, 4).every((v, i) => Math.abs(v - matrix[i]) < 0.02))
+  if (frame === undefined || matrix.length !== 6) return null
+  // The page may have been cropped since.
+  const [dx, dy] = apply(mul(invert(frameToPdf(frame, crop)), matrix as Matrix), [0, 0])
   const lines: OcrLine[] = []
   let [line, conf, size, tz]: [OcrLine | null, number[], number, number] = [null, [], 0, 100]
   let next: number[] = []
@@ -138,6 +140,7 @@ export function readHidden(leaf: PDFPageLeaf): Ocr | null {
   }
   if (!lines.length || lines.some((l) => !l.words.length || ![l.x, l.y, l.angle, l.size, ...l.words.flatMap((w) => [w.x, w.w])].every(Number.isFinite))) return null
   for (const l of lines) l.conf = l.words.reduce((s, w) => s + (w.conf ?? 100) * w.text.length, 0) / l.words.reduce((s, w) => s + w.text.length, 0)
+  if (Math.hypot(dx, dy) > 0.02) for (const l of lines) [l.x, l.y] = [l.x + dx, l.y + dy]
   return { frame, lines, conf: meanConf(lines), stored: true }
 }
 

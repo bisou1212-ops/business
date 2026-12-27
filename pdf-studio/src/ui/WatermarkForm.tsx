@@ -10,6 +10,8 @@ import { useT } from '../state/i18n'
 import { useDoc, useStore } from '../state/store'
 import { MarkLayer } from './MarkLayer'
 import { PageCanvas } from './PageCanvas'
+import { shownSize } from '../core/trim'
+import { Sheet } from './Sheet'
 import { StaticObjects } from './Shape'
 import { WatermarkLayer } from './WatermarkLayer'
 
@@ -44,7 +46,8 @@ export function WatermarkForm({ done }: { done: (v: unknown) => void }) {
   }, [pages, w, picked, which])
   const [shown, setShown] = useState(doc.current)
   const page = view[shown]
-  const [pw, ph] = rotatedSize(totalRot(page), page.width, page.height)
+  const [pw, ph] = shownSize(page)
+  const whole = rotatedSize(totalRot(page), page.width, page.height)
   const s = Math.min(PREVIEW.w / pw, PREVIEW.h / ph)
   const ready = !!picked?.length && hasWatermark(w)
 
@@ -72,11 +75,13 @@ export function WatermarkForm({ done }: { done: (v: unknown) => void }) {
         </div>
         <div className="grid shrink-0 content-start justify-items-center gap-2" style={{ width: PREVIEW.w }}>
           <div data-testid="watermark-preview" className="relative isolate bg-white shadow-sm outline outline-edge" style={{ width: pw * s, height: ph * s }}>
+            <Sheet page={page} px={s}>
             {w.under && <WatermarkLayer page={page} />}
             <PageCanvas page={page} pxPerPt={s} />
-            <StaticObjects page={page} w={pw} h={ph} />
+            <StaticObjects page={page} w={whole[0]} h={whole[1]} />
             <MarkLayer page={page} pages={view} />
             {!w.under && <WatermarkLayer page={page} />}
+            </Sheet>
           </div>
           <div className="flex items-center gap-2">
             <button type="button" className="btn !px-2 !py-0.5" aria-label={t('prevPage')} disabled={!shown} onClick={() => setShown(shown - 1)}>‹</button>

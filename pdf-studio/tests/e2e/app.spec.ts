@@ -1877,3 +1877,115 @@ test('책갈피의 장마다 파일을 나눈다', async ({ page }) => {
   expect(await outline(made['계약_02_제1장 총칙.pdf'])).toEqual(['제1장: 총칙 1', '-제1절 1'])
   await expect(page.getByText('파일 3개를 저장했습니다.')).toBeVisible()
 })
+
+const boxOf = async (bytes: Uint8Array, n = 0) => {
+  const { x, y, width, height } = (await PDFDocument.load(bytes)).getPages()[n].getCropBox()
+  return [x, y, width, height].map(Math.round)
+}
+test('여백을 자르고, 자른 쪽에 넣은 것과 고친 글이 제자리에 저장된다', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  for (const [i, y] of [700, 600].entries()) {
+    const p = doc.addPage([600, 800])
+    p.drawText(`Title of page ${i + 1}`, { x: 100, y, size: 14 })
+    p.drawRectangle({ x: 100, y: 200, width: 350 + i * 50, height: 2 })
+  }
+  doc.getPage(0).drawText('Hidden header', { x: 100, y: 785, size: 8 })
+  await open(page, { name: '여백.pdf', bytes: await doc.save() })
+  await tab(page, '페이지')
+
+  // By hand, with numbers and by dragging.
+  await cmd(page, '여백 자르기')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('위', { exact: true }).fill('10.5')
+  await expect(dialog.getByRole('status')).toHaveText('자른 뒤 크기: 211.7 × 271.7 mm')
+  const grip = (await dialog.locator('[data-grip="00.5"]').boundingBox())!
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + grip.width / 2 + 25, grip.y + 30)
+  await page.mouse.up()
+  await expect(dialog.getByLabel('왼쪽', { exact: true })).toHaveValue('17.6')
+  await dialog.getByRole('button', { name: '자르기', exact: true }).click()
+  await expect(page.getByText('2쪽의 여백을 바꿨습니다.')).toBeVisible()
+  let made = (await save(page)).bytes
+  expect(await boxOf(made)).toEqual([50, 0, 550, 770])
+
+  // What was cut off is neither shown nor found.
+  await page.keyboard.press('Control+f')
+  await page.getByRole('searchbox').or(page.getByPlaceholder('찾기')).first().fill('Hidden')
+  await expect(page.locator('[data-hit]')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  // Around the content: the same for both pages, then page by page.
+  await cmd(page, '여백 자르기')
+  await dialog.getByLabel('내용에 맞추기 (모두 같은 여백)').check()
+  await dialog.getByLabel('남길 여백 (mm)').fill('0')
+  await dialog.getByLabel('전체').first().check()
+  await expect(dialog.getByRole('button', { name: '자르기', exact: true })).toBeEnabled()
+  await dialog.getByRole('button', { name: '자르기', exact: true }).click()
+  made = (await save(page)).bytes
+  for (const n of [0, 1]) {
+    const [x, y, w, h] = await boxOf(made, n)
+    // The header of the first page is content as well.
+    expect(Math.abs(x - 98) + Math.abs(y - 198)).toBeLessThan(6)
+    expect(Math.abs(x + w - 501)).toBeLessThan(4)
+    expect(Math.abs(y + h - 792)).toBeLessThan(5)
+  }
+  await cmd(page, '여백 자르기')
+  await dialog.getByLabel('내용에 맞추기 (쪽마다)').check()
+  await dialog.getByLabel('남길 여백 (mm)').fill('10')
+  await expect(dialog.getByRole('button', { name: '자르기', exact: true })).toBeEnabled()
+  await dialog.getByRole('button', { name: '자르기', exact: true }).click()
+  made = (await save(page)).bytes
+  const [x, y, w, h] = await boxOf(made, 1)
+  expect(Math.abs(x - 70) + Math.abs(y - 170)).toBeLessThan(6)
+  expect(Math.abs(y + h - 640)).toBeLessThan(6)
+
+  // On the cropped second page: a new text and a changed one.
+  await thumb(page, 2).click()
+  await tab(page, '삽입')
+  await cmd(page, '텍스트')
+  const sheet = (await pageBox(page, 2).boundingBox())!
+  const k = sheet.width / 600
+  await page.mouse.click(sheet.x + 200 * k, sheet.y + 400 * k)
+  await page.keyboard.type('NEW')
+  await page.keyboard.press('Escape')
+  await tab(page, '홈')
+  await cmd(page, '텍스트 편집')
+  await page.mouse.click(sheet.x + 185 * k, sheet.y + 197 * k)
+  await page.keyboard.press('End')
+  await page.keyboard.type(' ok')
+  await page.keyboard.press('Escape')
+  made = (await save(page)).bytes
+  const { items } = (await openPdf(made)).pages[1]
+  const place = (t: string) => items.find((i) => i.str.includes(t))!.transform.slice(4).map(Math.round)
+  expect((await texts(made))[1]).toContain('Title of page 2 ok')
+  expect(place('Title')).toEqual([100, 600])
+  expect(Math.abs(place('NEW')[0] - 200)).toBeLessThan(6)
+  expect(Math.abs(place('NEW')[1] - 392)).toBeLessThan(14)
+  expect(await boxOf(made, 1)).toEqual([x, y, w, h])
+
+  await tab(page, '페이지')
+  await cmd(page, '여백 자르기')
+  await dialog.getByRole('button', { name: '원래대로' }).click()
+  expect(await boxOf((await save(page)).bytes)).toEqual([0, 0, 600, 800])
+})
+
+test('자른 쪽에서 찾아 표시한 곳을 영구 삭제하고 자른 크기를 지킨다', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  const p = doc.addPage([600, 800])
+  p.drawText('Call 010-1234-5678 now', { x: 100, y: 500, size: 14 })
+  await open(page, { name: '자름.pdf', bytes: await doc.save() })
+  await tab(page, '페이지')
+  await cmd(page, '여백 자르기')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('위', { exact: true }).fill('50')
+  await dialog.getByRole('button', { name: '자르기', exact: true }).click()
+  await tab(page, '도구')
+  await cmd(page, '영구 삭제')
+  await page.getByRole('button', { name: '찾기', exact: true }).click()
+  await page.getByRole('button', { name: '영구 삭제한 사본 만들기' }).click()
+  await expect(dialog.getByRole('button', { name: '사본 저장' })).toBeVisible()
+  const made = await download(page, () => dialog.getByRole('button', { name: '사본 저장' }).click())
+  expect(await texts(made.bytes)).toEqual(['Call now'])
+  expect(await boxOf(made.bytes)).toEqual([0, 0, 600, 658])
+})

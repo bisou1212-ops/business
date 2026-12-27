@@ -1,5 +1,5 @@
-import { rotatedSize } from './geometry'
-import { type Page, totalRot } from './types'
+import { shownSize } from './trim'
+import { type Page } from './types'
 
 /** Portrait sizes in points. */
 export const PAPERS = { a4: [595.28, 841.89], a3: [841.89, 1190.55], letter: [612, 792] } as const
@@ -15,7 +15,7 @@ export interface Sheet {
 
 /** Shrinks pages that are larger than the paper; smaller ones keep their real size. */
 export function sheetFor(page: Page, paper: Paper): Sheet {
-  const [w, h] = rotatedSize(totalRot(page), page.width, page.height)
+  const [w, h] = shownSize(page)
   if (paper === 'original') return { paper: [w, h], w, h }
   const [short, long] = PAPERS[paper]
   const size: [number, number] = w > h ? [long, short] : [short, long]

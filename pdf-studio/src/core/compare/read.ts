@@ -3,7 +3,7 @@ import { fixAnnotations } from '../convert'
 import { type Block, readLayout } from '../convert/layout'
 import { type Box, rotation, transformBox } from '../geometry'
 import { type EdgeLine, edgeLines } from '../marks'
-import { type PageText, readPageText, type TextLine } from '../pageText'
+import { type PageText, onPage, readPageText, type TextLine } from '../pageText'
 import { type EditFonts, isBold } from '../textEdit'
 import type { Rot } from '../types'
 
@@ -54,7 +54,7 @@ export async function readSide(file: Uint8Array, fonts: EditFonts, step: (done: 
     await step(i / all.length)
     fixAnnotations(doc, p.node)
     const rot = ((((p.getRotation().angle % 360) + 360) % 360) as Rot)
-    const seen = readPageText(doc.context, p.node)
+    const seen = onPage(readPageText(doc.context, p.node))
     for (const f of seen.fonts) {
       const family = f.serif ? 'serif' : 'sans'
       f.bold ||= isBold(f, fonts.chain(family, false)[0], fonts.chain(family, true)[0])
@@ -62,7 +62,7 @@ export async function readSide(file: Uint8Array, fonts: EditFonts, step: (done: 
     const count = (t: PageText) => t.lines.reduce((n, l) => n + l.chars.length, 0)
     const { w, h } = seen.crop
     const covered = seen.units.some((u) => !u.inner && (Math.min(u.box[2], w) - Math.max(u.box[0], 0)) * (Math.min(u.box[3], h) - Math.max(u.box[1], 0)) > w * h * 0.6)
-    const under = readPageText(doc.context, p.node, true)
+    const under = onPage(readPageText(doc.context, p.node, true))
     const read = count(under) > count(seen) * 2
     const text = read ? { ...under, lines: [...under.lines, ...seen.lines] } : seen
     const view = rotation(rot, w, h)

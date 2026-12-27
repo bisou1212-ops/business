@@ -1,7 +1,7 @@
+import { shownSize } from '../core/trim'
 import { AlignCenter, AlignLeft, AlignRight, Trash2 } from 'lucide-react'
 import type { FontFamily, Obj, TextObj } from '../core/types'
-import { isRead, totalRot } from '../core/types'
-import { rotatedSize } from '../core/geometry'
+import { isRead } from '../core/types'
 import { type Key, useT } from '../state/i18n'
 import { type Doc, pickTool, removeObject, selectObject, set, sources, type Style, updateObject, useStore } from '../state/store'
 import { RedactPanel } from './RedactPanel'
@@ -234,7 +234,7 @@ function ToolPanel({ doc }: { doc: Doc }) {
   }
   const page = doc.pages[doc.current]
   const mm = (n: number) => Math.round((n * 25.4) / 72)
-  const [w, h] = page ? rotatedSize(totalRot(page), page.width, page.height) : [0, 0]
+  const [w, h] = page ? shownSize(page) : [0, 0]
   return (
     <>
       <h2 className="text-sm font-semibold">{t('document')}</h2>

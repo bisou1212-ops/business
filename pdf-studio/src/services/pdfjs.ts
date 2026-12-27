@@ -1,8 +1,8 @@
+import { shownSize } from '../core/trim'
 import {
   getDocument, GlobalWorkerOptions, PasswordException, PDFWorker, PermissionFlag, TextLayer, type PDFDocumentProxy, type PDFPageProxy,
 } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
-import { rotatedSize } from '../core/geometry'
 import { type Page, type Rot, totalRot, uid } from '../core/types'
 
 export { TextLayer, type PDFDocumentProxy, type PDFPageProxy }
@@ -109,7 +109,7 @@ export async function verify(bytes: Uint8Array, expected: Page[], password?: str
     if (pdf.numPages !== expected.length) throw new Error(`expected ${expected.length} pages, found ${pdf.numPages}`)
     await eachPage(pdf, (p, i) => {
       const e = expected[i]
-      const [w, h] = rotatedSize(totalRot(e), e.width, e.height)
+      const [w, h] = shownSize(e)
       const v = p.getViewport({ scale: 1 / p.userUnit })
       if (norm(p.rotate) !== totalRot(e) || Math.abs(v.width - w) > 1 || Math.abs(v.height - h) > 1) throw new Error(`page ${i + 1} differs`)
     })

@@ -1,4 +1,4 @@
-import { rotatedSize } from './geometry'
+import { shownBox } from './trim'
 import type { Bounds, PageText } from './pageText'
 import { PAGE_NUMBER, said } from './push'
 import { startEdit, type TextEdit } from './textEdit'
@@ -47,7 +47,7 @@ export function markObjects(pages: Page[], i: number, chain: (family: FontFamily
   const m = p.marks
   if (!m) return []
   const frame = totalRot(p)
-  const [w, h] = rotatedSize(frame, p.width, p.height)
+  const { x: left, y: above, w, h } = shownBox(p)
   const { n, total } = numberOf(pages, i)
   const width = Math.max(m.size * 2, w - 2 * m.side)
   return [m.header, m.footer].flatMap((row, r) =>
@@ -57,7 +57,7 @@ export function markObjects(pages: Page[], i: number, chain: (family: FontFamily
       const { height } = layoutText(text, m.size, width, ALIGN[k], chain(m.font, m.bold))
       // A long footer grows upwards.
       const y = r ? h - m.bottom - height : m.top
-      return [{ id: `${p.id}-mark${r}${k}`, type: 'text' as const, frame, x: (w - width) / 2, y, w: width, h: height, opacity: 1, text, font: m.font, bold: m.bold, size: m.size, color: m.color, align: ALIGN[k], pagination: true }]
+      return [{ id: `${p.id}-mark${r}${k}`, type: 'text' as const, frame, x: left + (w - width) / 2, y: above + y, w: width, h: height, opacity: 1, text, font: m.font, bold: m.bold, size: m.size, color: m.color, align: ALIGN[k], pagination: true }]
     }),
   )
 }
@@ -70,10 +70,11 @@ export const stamp = (pages: Page[], chain: (family: FontFamily, bold: boolean) 
 export function markRoom(p: Page): { roof?: number; floor?: number } {
   const m = p.marks
   if (!m || totalRot(p)) return {}
+  const b = shownBox(p)
   const line = m.size * (LINE_HEIGHT + 0.6)
   return {
-    ...(m.header.some((s) => s.trim()) ? { roof: m.top + line } : {}),
-    ...(m.footer.some((s) => s.trim()) ? { floor: p.height - m.bottom - line } : {}),
+    ...(m.header.some((s) => s.trim()) ? { roof: b.y + m.top + line } : {}),
+    ...(m.footer.some((s) => s.trim()) ? { floor: b.y + b.h - m.bottom - line } : {}),
   }
 }
 

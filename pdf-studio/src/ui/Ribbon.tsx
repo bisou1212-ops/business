@@ -1,5 +1,5 @@
 import {
-  ClipboardPen, Eraser, ImageUpscale, ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Images, Info, Languages, Lock, LockOpen,
+  ClipboardPen, Eraser, ImageUpscale, ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, Crop, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Images, Info, Languages, Lock, LockOpen,
   type LucideIcon, Minimize2, Minus, Moon, MousePointer2, PenLine, Printer, Redo2, RotateCcw, RotateCw, Save, SaveAll, Search, Signature, Split, Square, SquarePlus, StickyNote,
   FileText, Files, GitCompareArrows, Presentation, Sheet, ScanText, Hash, PanelTop, Stamp, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2, BookmarkPlus, ListTree,
 } from 'lucide-react'
@@ -78,6 +78,7 @@ export function Ribbon() {
       ['arrange', [
         { key: 'rotateLeft', icon: RotateCcw, off: ro, run: () => act.rotate(270) },
         { key: 'rotateRight', icon: RotateCw, off: ro, run: () => act.rotate(90) },
+        { key: 'crop', icon: Crop, off: ro, run: act.crop },
         { key: 'moveUp', icon: ArrowUp, off: ro, run: () => act.nudgePages(-1) },
         { key: 'moveDown', icon: ArrowDown, off: ro, run: () => act.nudgePages(1) },
         { key: 'duplicate', icon: Copy, off: ro, run: act.duplicatePages },

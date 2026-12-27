@@ -26,6 +26,7 @@ function singlePage(page: Page) {
   if (!made) {
     made = buildPdf({
       pages: [{ ...page, rotate: 0, objects: [], edits: undefined, pictures: undefined, form: undefined, flow: undefined, ocr: undefined, watermark: undefined }],
+      whole: true,
       source: (id) => sources.get(id)!.bytes,
       asset: () => { throw new Error('unused') },
       fonts: loadFonts,
@@ -88,6 +89,7 @@ export async function pageView(page: Page): Promise<PageView> {
           ...page, id: uid(), src: own && 'own', index: 0, rotate: 0, objects: [], watermark: undefined, ocr: page.ocr && { ...page.ocr, stored: undefined },
           flow: carry ? { ...page.flow, carry: { ...carry, page: { ...carry.page, src: 'other', index: 0 } } } : page.flow,
         }],
+        whole: true,
         source: (id) => (id === 'own' ? own! : other!),
         asset: (id) => assets.get(id)!,
         fonts: loadFonts,

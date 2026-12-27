@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { type Page, totalRot } from '../core/types'
 import { pageView } from '../services/pageDoc'
 import { useStore } from '../state/store'
+import { clipOf } from './Sheet'
 
 const MAX_PIXELS = 24_000_000
 
@@ -83,5 +84,5 @@ export function PageCanvas({ page, pxPerPt, onError }: { page: Page; pxPerPt: nu
     return () => clearTimeout(timer)
   }, [src, index, rotation, clear, width, height, pxPerPt, ratio, onError, page.edits, page.pictures, page.form, page.flow, fontRev])
 
-  return <div ref={host} className="absolute inset-0" />
+  return <div ref={host} className="absolute inset-0" style={{ clipPath: clipOf(page) }} />
 }

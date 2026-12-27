@@ -1,3 +1,4 @@
+import type { Box } from './geometry'
 import type { Cell } from './blanks'
 import type { Marks } from './marks'
 import type { Ocr } from './ocr'
@@ -104,6 +105,8 @@ export interface Page {
   baseRotate: Rot
   /** Rotation added by the user. */
   rotate: Rot
+  /** The part that is shown, in the upright page (y down); the rest is cut off but still there. */
+  trim?: Box
   objects: Obj[]
   /** Changes to text that was already in the file. */
   edits?: TextEdit[]

@@ -1,7 +1,7 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, type PDFObject, type PDFPageLeaf, type PDFRef, PDFRef as Ref, degrees, PDFStream } from 'pdf-lib'
 import { apply, type Box, type Matrix } from '../geometry'
 import { type EdgeLine, edgeLines } from '../marks'
-import { type PageText, readPageText } from '../pageText'
+import { type PageText, onPage, readPageText } from '../pageText'
 import { type EditFonts, isBold, startEdit } from '../textEdit'
 import { applyTextEdits } from '../textWrite'
 import type { Rot } from '../types'
@@ -47,7 +47,7 @@ export async function toOffice({ file, kind, joined, fonts, open, sheetName, ste
     await step((i / leaves.length) * 0.3)
     fixAnnotations(doc, leaf)
     if (kind !== 'pptx') levelRecognized(doc, leaf)
-    const text = readPageText(doc.context, leaf)
+    const text = onPage(readPageText(doc.context, leaf))
     // Weights of a family may share a name that says nothing about them.
     for (const f of text.fonts) {
       const family = f.serif ? 'serif' : 'sans'
@@ -55,10 +55,10 @@ export async function toOffice({ file, kind, joined, fonts, open, sheetName, ste
     }
     // Recognised text lies invisibly over a scan.
     const visible = text.lines.reduce((n, l) => n + l.chars.length, 0)
-    let under = readPageText(doc.context, leaf, true)
+    let under = onPage(readPageText(doc.context, leaf, true))
     const scanned = under.lines.reduce((n, l) => n + l.chars.length, 0) > visible * 2
     // A scan that lies askew: with level lines, rows and columns can be told.
-    if (scanned && kind !== 'pptx' && straighten(doc, leaf, under)) under = readPageText(doc.context, leaf, true)
+    if (scanned && kind !== 'pptx' && straighten(doc, leaf, under)) under = onPage(readPageText(doc.context, leaf, true))
     const upright = uprightRotation((scanned ? under : text).lines)
     if (upright !== null) doc.getPage(i).setRotation(degrees(upright))
     texts.push({ text: scanned ? { ...under, lines: [...under.lines, ...text.lines] } : text, scanned })

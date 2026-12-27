@@ -1,7 +1,6 @@
+import { shownSize } from '../core/trim'
 import { useState } from 'react'
-import { rotatedSize } from '../core/geometry'
 import { DPIS, type PictureSettings, pictureSize } from '../core/pagePictures'
-import { totalRot } from '../core/types'
 import { isDesktop } from '../services/platform'
 import { useT } from '../state/i18n'
 import { type DialogKind, useDoc } from '../state/store'
@@ -17,7 +16,7 @@ export function PicturesForm({ spec, done }: { spec: Extract<DialogKind, { kind:
   const [s, setS] = useState(last)
   const patch = (p: Partial<PictureSettings>) => setS({ ...s, ...p })
   const first = pages && doc.pages[pages[0]]
-  const size = first && pictureSize(...rotatedSize(totalRot(first), first.width, first.height), s.dpi)
+  const size = first && pictureSize(...shownSize(first), s.dpi)
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (pages) { last = s; done({ pages, settings: s }) } }}>
       <h2 id="dialog-title" className="mb-3 text-base font-semibold">{t('picturesTitle')}</h2>

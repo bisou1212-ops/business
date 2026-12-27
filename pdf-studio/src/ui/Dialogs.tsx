@@ -13,6 +13,7 @@ import { PicturesForm } from './PicturesForm'
 import { MarksForm } from './MarksForm'
 import { WatermarkForm } from './WatermarkForm'
 import { usePageChoice } from './PageChoice'
+import { CropForm } from './CropForm'
 import { SplitForm } from './SplitForm'
 import { ShrinkForm, ShrinkResultView } from './ShrinkForms'
 
@@ -46,7 +47,7 @@ export function Dialogs() {
         // The browser's own print would print the window itself.
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') e.preventDefault()
       }}
-      className={`m-auto ${spec.kind === 'compared' ? 'h-[94vh] max-h-none w-[97vw] max-w-none' : spec.kind === 'marks' || spec.kind === 'watermark' ? 'w-[min(94vw,760px)]' : spec.kind === 'batch' ? 'w-[min(94vw,900px)]' : spec.kind === 'split' ? 'w-[min(92vw,540px)]' : spec.kind === 'ocrText' || spec.kind === 'redacted' || spec.kind === 'shrunk' ? 'w-[min(94vw,860px)]' : 'w-[min(92vw,440px)]'} rounded-lg border border-edge bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40`}
+      className={`m-auto ${spec.kind === 'compared' ? 'h-[94vh] max-h-none w-[97vw] max-w-none' : spec.kind === 'marks' || spec.kind === 'watermark' || spec.kind === 'crop' ? 'w-[min(94vw,760px)]' : spec.kind === 'batch' ? 'w-[min(94vw,900px)]' : spec.kind === 'split' ? 'w-[min(92vw,540px)]' : spec.kind === 'ocrText' || spec.kind === 'redacted' || spec.kind === 'shrunk' ? 'w-[min(94vw,860px)]' : 'w-[min(92vw,440px)]'} rounded-lg border border-edge bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40`}
     >
       {spec.kind === 'confirm' && <Confirm spec={spec} done={resolve} />}
       {spec.kind === 'password' && <Password spec={spec} done={resolve} />}
@@ -56,6 +57,7 @@ export function Dialogs() {
       {spec.kind === 'print' && <PrintForm spec={spec} done={resolve} />}
       {spec.kind === 'convert' && <ConvertForm spec={spec} done={resolve} />}
       {spec.kind === 'fromOffice' && <OfficeForm spec={spec} done={resolve} />}
+      {spec.kind === 'crop' && <CropForm spec={spec} done={resolve} />}
       {spec.kind === 'watermark' && <WatermarkForm done={resolve} />}
       {spec.kind === 'marks' && <MarksForm spec={spec} done={resolve} />}
       {spec.kind === 'ocr' && <OcrForm spec={spec} done={resolve} />}

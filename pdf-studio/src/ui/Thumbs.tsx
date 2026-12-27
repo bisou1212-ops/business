@@ -8,6 +8,8 @@ import { type Doc, goTo, patchDoc } from '../state/store'
 import { PageCanvas } from './PageCanvas'
 import { MarkLayer } from './MarkLayer'
 import { WatermarkLayer } from './WatermarkLayer'
+import { shownSize } from '../core/trim'
+import { Sheet } from './Sheet'
 import { StaticObjects } from './Shape'
 
 const ROW = 184
@@ -105,7 +107,8 @@ export function Thumbs({ doc }: { doc: Doc }) {
       <div className="relative" style={{ height: doc.pages.length * ROW }}>
         {shown.map((p, k) => {
           const i = first + k
-          const [w, h] = rotatedSize(totalRot(p), p.width, p.height)
+          const [w, h] = shownSize(p)
+          const whole = rotatedSize(totalRot(p), p.width, p.height)
           const s = Math.min(BOX.w / w, BOX.h / h)
           const on = selected.has(p.id)
           return (
@@ -126,11 +129,13 @@ export function Thumbs({ doc }: { doc: Doc }) {
             >
               <div className="grid flex-1 place-items-center">
                 <div className={`relative isolate bg-white shadow-sm ${i === doc.current ? 'outline-2 outline-accent' : 'outline outline-edge'}`} style={{ width: w * s, height: h * s }}>
+                 <Sheet page={p} px={s}>
                   {p.watermark?.under && <WatermarkLayer page={p} />}
                   <PageCanvas page={p} pxPerPt={s} />
-                  <StaticObjects page={p} w={w} h={h} />
+                  <StaticObjects page={p} w={whole[0]} h={whole[1]} />
                   <MarkLayer page={p} pages={doc.pages} />
                   {p.watermark && !p.watermark.under && <WatermarkLayer page={p} />}
+                 </Sheet>
                 </div>
               </div>
               <span className={on ? 'font-semibold' : 'text-dim'}>{i + 1}</span>

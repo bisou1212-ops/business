@@ -1,8 +1,8 @@
+import { shownBox } from './trim'
 import type { Matrix } from './geometry'
-import { rotatedSize } from './geometry'
 import { layoutText, type Run } from './textLayout'
 import type { Ttf } from './ttf'
-import { type FontFamily, type Page, totalRot } from './types'
+import { type FontFamily, type Page } from './types'
 
 /** Where it stands: one of nine places, or repeated all over the page. */
 export const PLACES = ['top-left', 'top', 'top-right', 'left', 'center', 'right', 'bottom-left', 'bottom', 'bottom-right'] as const
@@ -46,7 +46,7 @@ export function bodyOf(w: Watermark, chain: (family: FontFamily, bold: boolean) 
 
 /** Where the marks go: from the box of one to the page as it is displayed, y down. */
 export function spots(w: Watermark, body: Body, page: Page): Matrix[] {
-  const [W, H] = rotatedSize(totalRot(page), page.width, page.height)
+  const { x: left, y: above, w: W, h: H } = shownBox(page)
   const a = (w.angle * Math.PI) / 180
   const [cos, sin] = [Math.cos(a), Math.sin(a)]
   const bw = body.w * Math.abs(cos) + body.h * Math.abs(sin)
@@ -54,7 +54,7 @@ export function spots(w: Watermark, body: Body, page: Page): Matrix[] {
   const k = w.scale * Math.min(W / bw, H / bh)
   const at = (x: number, y: number): Matrix => {
     const [A, B, C, D] = [cos * k, -sin * k, sin * k, cos * k]
-    return [A, B, C, D, x - (A * body.w + C * body.h) / 2, y - (B * body.w + D * body.h) / 2]
+    return [A, B, C, D, left + x - (A * body.w + C * body.h) / 2, above + y - (B * body.w + D * body.h) / 2]
   }
   if (w.place !== 'tile') {
     const i = PLACES.indexOf(w.place)

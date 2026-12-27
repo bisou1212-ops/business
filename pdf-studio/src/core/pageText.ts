@@ -159,6 +159,17 @@ export interface PageText {
   units: Unit[]
 }
 
+/** Without the lines that lie outside the visible part of the page. */
+export function onPage(t: PageText): PageText {
+  const lines = t.lines.filter((l) => {
+    const at = (d: number, u: number) => [l.x + l.dir[0] * d + l.up[0] * u, l.y + l.dir[1] * d + l.up[1] * u]
+    const [a, b] = [at(0, l.size * 0.3), at(l.width, l.size * 0.3)]
+    const beyond = (k: 0 | 1, size: number) => Math.max(a[k], b[k]) < 0 || Math.min(a[k], b[k]) > size
+    return !beyond(0, t.crop.w) && !beyond(1, t.crop.h)
+  })
+  return lines.length === t.lines.length ? t : { ...t, lines }
+}
+
 const nums = (args: Tok[]) => args.flatMap((a) => (a.t === 'num' ? [a.v] : []))
 const hex = (v: number[]) => `#${v.map((x) => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('')}`
 const toHex = (v: number[]) =>
