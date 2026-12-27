@@ -9,13 +9,14 @@ import { frameToView, rotatedSize, transformBox } from '../core/geometry'
 import type { Bounds } from '../core/pageText'
 import { PDFDocument } from 'pdf-lib'
 import type { Ocr, OcrLang } from '../core/ocr'
+import { mayHaveKept, takeOff } from '../core/keep'
 import { mayHaveHidden, readHidden } from '../core/ocrWrite'
 import { decrypt, encrypt, isOwnerPassword, setQpdfWasm } from '../core/qpdf'
 import { impose, type PrintLayout } from '../core/paper'
 import { moveItems } from '../core/ranges'
 import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
 import { findInItems, type TextItem } from '../core/search'
-import { type FieldValue, isRedact, type Obj, type Page, type Rot, totalRot, uid } from '../core/types'
+import { type Asset, type FieldValue, isRedact, type Obj, type Page, type Rot, totalRot, uid } from '../core/types'
 import { buildPdf } from '../core/writer'
 import { cropFile } from '../core/pageTree'
 import { shownBox, shownSize, trimPage, type Margins } from '../core/trim'
@@ -69,12 +70,15 @@ interface Loaded {
   form: 'fields' | 'xfa' | null
 }
 
+/** What to do with things that were added here before the file was saved: see `takeOff`. */
+type Added = 'all' | 'objects' | 'leave'
+
 /** Opens one PDF as a source, asking for its password if needed. null = the user cancelled. */
-async function loadSource(file: Picked): Promise<Loaded | null> {
+async function loadSource(file: Picked, added: Added = 'objects'): Promise<Loaded | null> {
   let password: string | undefined
   for (;;) {
     try {
-      return await busy('loading', () => openSource(file, password))
+      return await busy('loading', () => openSource(file, password, added))
     } catch (e) {
       if (!pdfjs.isPasswordError(e)) throw e
       const answer = await ask<string>({ kind: 'password', file: file.name, wrong: password !== undefined })
@@ -85,16 +89,26 @@ async function loadSource(file: Picked): Promise<Loaded | null> {
 }
 
 /** Opens one PDF as a source; fails with PDF.js's password error when that is missing or wrong. */
-export async function openSource(file: Picked, password?: string): Promise<Loaded> {
-  const pdf = await pdfjs.openPdf(file.bytes, password)
+export async function openSource(file: Picked, password?: string, added: Added = 'leave'): Promise<Loaded> {
+  let pdf = await pdfjs.openPdf(file.bytes, password)
   try {
     const info = await pdfjs.describe(pdf)
     // Printing and copying count too: a saved copy would no longer carry those restrictions.
     const locked = info.encrypted && !(info.canEdit && info.canPrint && info.canCopy) && !(password && (await isOwnerPassword(file.bytes, password)))
-    const bytes = info.encrypted && !locked ? await decrypt(file.bytes, password) : file.bytes
+    let bytes = info.encrypted && !locked ? await decrypt(file.bytes, password) : file.bytes
     const id = uid()
+    // A signature stands for the file as it is.
+    const own = locked || info.signed || added === 'leave' || !mayHaveKept(bytes) ? null : await takeOff(bytes, added, keepAsset).catch((e) => (console.warn(e), null))
+    if (own) {
+      const next = await pdfjs.openPdf(own.bytes)
+      // Headers and watermarks are measured with the fonts they are drawn in.
+      if ([...own.pages.values()].some((p) => p.marks || p.watermark || p.objects.some((o) => o.type === 'text'))) await loadFonts()
+      void pdf.loadingTask.destroy()
+      ;[pdf, bytes] = [next, own.bytes]
+    }
     let pages = await pdfjs.readPages(pdf, id)
     const read = locked ? new Map<number, Ocr>() : await recognizedBefore(bytes)
+    if (own) pages = pages.map((p) => ({ ...p, ...own.pages.get(p.index) }))
     pages = pages.map((p) => (read.has(p.index) ? { ...p, ocr: read.get(p.index) } : p))
     const form = await readForm(pdf).catch((e) => (console.warn(e), undefined))
     const bookmarks = await readBookmarks(pdf, pages, id).catch((e) => (console.warn(e), []))
@@ -127,9 +141,12 @@ export const isPdf = (f: Picked) => /\.pdf$/i.test(f.name) || String.fromCharCod
 
 async function addAsset(file: Picked) {
   const asset = await importImage(file.bytes)
+  return { id: keepAsset(asset), asset }
+}
+function keepAsset(asset: Asset): string {
   const id = uid()
   assets.set(id, { ...asset, url: URL.createObjectURL(new Blob([asset.bytes as Uint8Array<ArrayBuffer>], { type: asset.mime })) })
-  return { id, asset }
+  return id
 }
 
 // ---------------------------------------------------------------- Office files
@@ -203,7 +220,7 @@ export async function openFiles(files: Picked[]) {
         addDoc(`${f.name.replace(/\.[^.]+$/, '')}.pdf`, [await imagePage(f)], { saved: null })
         continue
       }
-      const r = await loadSource(f)
+      const r = await loadSource(f, 'all')
       if (!r) continue
       const { pages, password, form, ...flags } = r
       addDoc(f.name, pages, { ...flags, path: f.path, password, savedPassword: password })
@@ -319,8 +336,8 @@ export async function closeAll() {
 
 // ---------------------------------------------------------------- saving
 
-export const build = (pages: Page[], mode: 'document' | 'extract' = 'document', bookmarks?: Bookmark[], whole = false) =>
-  buildPdf({ whole, pages, mode, bookmarks, source: (id) => sources.get(id)!.bytes, asset: (id) => assets.get(id)!, fonts: loadFonts })
+export const build = (pages: Page[], mode: 'document' | 'extract' = 'document', bookmarks?: Bookmark[], whole = false, editable = false) =>
+  buildPdf({ whole, editable, pages, mode, bookmarks, source: (id) => sources.get(id)!.bytes, asset: (id) => assets.get(id)!, fonts: loadFonts })
 
 /** The bookmarks as they are to be written; undefined when the file keeps its own just as they are. */
 function outlineOf(d: Doc): Bookmark[] | undefined {
@@ -341,7 +358,7 @@ async function written(d: Doc): Promise<Page[]> {
 
 /** Builds, protects and re-reads the file. Nothing is written until this succeeds. */
 async function produce(pages: Page[], password: string | null, mode: 'document' | 'extract', bookmarks?: Bookmark[]) {
-  let bytes = await build(pages, mode, bookmarks)
+  let bytes = await build(pages, mode, bookmarks, false, true)
   if (password) bytes = await encrypt(bytes, password)
   set({ busy: tr('verifying') })
   try {

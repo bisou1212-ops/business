@@ -3,6 +3,7 @@ import { otherAction, outlineItems, writeOutline } from './bookmarksWrite'
 import { PDFArray, PDFContext, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, type PDFObject, PDFPageLeaf, PDFRef, PDFStream, PDFString } from 'pdf-lib'
 import { embedFont, glyphHex, type Subsetter } from './fontEmbed'
 import { apply, arrowHead, type Box, frameToPdf, lineEnds, type Matrix, transformBox } from './geometry'
+import { looks, noteLine, rememberCrop, withHead } from './keep'
 import type { Ocr } from './ocr'
 import { clonePage, collectGarbage, cropPage, detachPage, dropPages, graftPages, setPages, visibleBox } from './pageTree'
 import { adoptForms, fillForms, linkFields, matchFields, stashForm } from './formWrite'
@@ -13,7 +14,7 @@ import { unlist } from './pictures'
 import { applyTextEdits } from './textWrite'
 import type { Ttf } from './ttf'
 import { bodyOf, spots, type Watermark } from './watermark'
-import { type Asset, type Carry, type FontFamily, isContent, isRedact, type MarkupObj, type Obj, type Page, totalRot, zOrder } from './types'
+import { type Asset, type Carry, type FontFamily, isContent, isRedact, type MarkupObj, type Obj, type Page, type TextObj, totalRot, zOrder } from './types'
 
 export interface FontSet {
   /** Fonts to try for each character, in order. */
@@ -38,6 +39,8 @@ export interface BuildInput {
   bookmarks?: Bookmark[]
   /** Leaves out the cropping, so that places on a page stay the same. */
   whole?: boolean
+  /** Notes down what was added, so that it can be changed when the file is opened here again. */
+  editable?: boolean
 }
 
 const N = (s: string) => PDFName.of(s)
@@ -144,7 +147,7 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
     const carry = page.flow?.carry
     if (carry) overlay.carry(leaf, refs[i], leafOf(extra++), carry, away.get(carry.from)?.get(carry.part))
     if (page.ocr?.lines.length && !(page.src && keepsHidden(page))) overlay.hidden(leaf, page.ocr)
-    if (page.objects.length) await overlay.draw(leaf, refs[i], page.objects)
+    if (page.objects.length) await overlay.draw(leaf, refs[i], page)
     if (page.watermark) await overlay.watermark(leaf, page, page.watermark)
   }
   for (const ref of refs.slice(real)) ctx.delete(ref)
@@ -162,7 +165,11 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
     })
   }
   // Last, as everything above is placed in the whole page.
-  if (!input.whole) for (const [i, p] of input.pages.entries()) if (p.trim) cropPage(leafOf(i), p.trim)
+  if (!input.whole) for (const [i, p] of input.pages.entries()) if (p.trim) {
+    const before = visibleBox(leafOf(i))
+    cropPage(leafOf(i), p.trim)
+    if (input.editable) rememberCrop(leafOf(i), before)
+  }
   if (overlay.dropped.size) for (let i = 0; i < real; i++) unlist(ctx, leafOf(i), overlay.dropped)
   collectGarbage(ctx)
   return doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false })
@@ -188,17 +195,24 @@ class Overlay {
     }
   }
 
-  async draw(leaf: PDFPageLeaf, ref: PDFRef, all: Obj[]) {
-    const objects = all.filter((o) => !isRedact(o))
+  async draw(leaf: PDFPageLeaf, ref: PDFRef, page: Page) {
+    const objects = page.objects.filter((o) => !isRedact(o))
     const crop = visibleBox(leaf)
     const content = objects.filter(isContent)
-    if (content.length) await this.drawContent(leaf, crop, content)
+    // Numbers, signatures and the rest go into forms of their own, as they are not taken off alike.
+    const kind = (o: Obj) => (o.type === 'signature' ? 1 : o.type === 'text' && o.pagination ? 2 : 0)
+    for (let i = 0; i < content.length; ) {
+      let end = i + 1
+      while (end < content.length && kind(content[end]) === kind(content[i])) end++
+      await this.drawContent(leaf, crop, content.slice(i, end), page)
+      i = end
+    }
     const annots = zOrder(objects).filter((o) => !isContent(o))
     if (annots.length) {
       const old = leaf.lookup(N('Annots'))
       const list = PDFArray.withContext(this.ctx)
       if (old instanceof PDFArray) for (const a of old.asArray()) list.push(a)
-      for (const o of annots) list.push(this.annotation(o, ref, frameToPdf(o.frame, crop)))
+      for (const o of annots) list.push(this.annotation(o, ref, frameToPdf(o.frame, crop), crop))
       leaf.set(N('Annots'), list)
     }
   }
@@ -251,25 +265,30 @@ class Overlay {
     this.place(leaf, this.form(crop, `${cm(frameToPdf(ocr.frame, crop))}\n${hiddenText(ocr, 'T')}`, { Font: { T } }))
   }
 
-  private form(box: Box, body: string, resources: Record<string, unknown>) {
+  private form(box: Box, body: string, resources: Record<string, unknown>, kept = false) {
     return this.ctx.register(
       this.ctx.flateStream(body, {
         Type: 'XObject',
         Subtype: 'Form',
         BBox: [box.x, box.y, box.x + box.w, box.y + box.h],
         Resources: resources as never,
+        ...(kept ? { PdfStudio: 'Added' } : {}),
       }),
     )
   }
 
   /** All added content of a page goes into one form, so the page's own resources stay untouched. */
-  private async drawContent(leaf: PDFPageLeaf, crop: Box, objects: Obj[]) {
+  private async drawContent(leaf: PDFPageLeaf, crop: Box, objects: Obj[], page: Page) {
     const Font: Record<string, PDFRef> = {}
     const XObject: Record<string, PDFRef> = {}
     const ExtGState: Record<string, object> = {}
     const names = new Map<Ttf, string>()
     const out: string[] = []
+    const numbers = objects.filter((o) => o.type === 'text' && o.pagination)
+    // Numbers of an extract stand for places in the document it was taken from.
+    if (this.input.editable && this.input.mode !== 'extract' && page.marks && numbers.length) out.push(noteLine({ marks: page.marks, texts: numbers.map((o) => (o as TextObj).text) }))
     for (const o of objects) {
+      if (this.input.editable && !numbers.includes(o)) out.push(noteLine({ obj: o }))
       out.push('q', cm(frameToPdf(o.frame, crop)))
       if (o.opacity < 1) {
         const key = `G${Math.round(o.opacity * 100)}`
@@ -294,8 +313,9 @@ class Overlay {
       } else out.push(drawing(o))
       out.push('Q')
     }
-    const form = this.form(crop, out.join('\n'), { Font, XObject, ExtGState })
-
+    const body = out.join('\n')
+    const kept = !!this.input.editable
+    const form = this.form(crop, kept ? withHead(body, crop) : body, { Font, XObject, ExtGState }, kept)
     this.place(leaf, form)
   }
 
@@ -325,7 +345,9 @@ class Overlay {
     const crop = visibleBox(leaf)
     const out = ['/Artifact <</Type /Pagination /Subtype /Watermark>> BDC', cm(frameToPdf(totalRot(page), crop)), '/G gs']
     for (const m of spots(w, body, page)) out.push(`q ${cm(m)} /M Do Q`)
-    const form = this.form(crop, [...out, 'EMC'].join('\n'), { XObject: { M: ref }, ExtGState: { G: { ca: w.opacity, CA: w.opacity } } })
+    const kept = !!this.input.editable
+    const text = [...(kept ? [noteLine({ watermark: w })] : []), ...out, 'EMC'].join('\n')
+    const form = this.form(crop, kept ? withHead(text, crop) : text, { XObject: { M: ref }, ExtGState: { G: { ca: w.opacity, CA: w.opacity } } }, kept)
     this.place(leaf, form, '', w.under)
   }
 
@@ -373,7 +395,7 @@ class Overlay {
     return ref
   }
 
-  private annotation(o: Obj, page: PDFRef, m: Matrix): PDFRef {
+  private annotation(o: Obj, page: PDFRef, m: Matrix, crop: Box): PDFRef {
     const { ctx } = this
     const now = PDFString.fromDate(new Date())
     const pad = 'stroke' in o ? o.stroke + (o.type === 'arrow' ? 6 + o.stroke * 3 : 0) : o.type === 'note' ? 0 : 1
@@ -421,7 +443,10 @@ class Overlay {
         break
     }
     const gs = { ca: o.opacity, CA: o.opacity, ...(o.type === 'highlight' ? { BM: 'Multiply' } : {}) }
-    const ap = this.form(r, `q ${cm(m)} /G gs\n${drawing(o)}\nQ`, { ExtGState: { G: gs } })
+    const kept = !!this.input.editable
+    // The text of a note stands in the annotation alone.
+    const body = `${kept ? `${noteLine({ obj: o.type === 'note' ? { ...o, text: '' } : o })}\n` : ''}q ${cm(m)} /G gs\n${drawing(o)}\nQ`
+    const ap = this.form(r, kept ? withHead(body, crop, looks(d)) : body, { ExtGState: { G: gs } }, kept)
     set('AP', { N: ap })
     return ctx.register(d)
   }

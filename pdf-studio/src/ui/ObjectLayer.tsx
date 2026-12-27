@@ -148,6 +148,7 @@ export function ObjectLayer({ page, px }: { page: Page; px: number }) {
     }
   }
 
+  const tapped = useRef({ id: '', at: 0 })
   const onMove = (e: React.PointerEvent) => {
     if (!drag || e.pointerId !== drag.pointer) return
     const p = at(e)
@@ -190,6 +191,11 @@ export function ObjectLayer({ page, px }: { page: Page; px: number }) {
     } else {
       const p = at(e)
       if (Math.hypot(p[0] - drag.start[0], p[1] - drag.start[1]) * px > 2) updateObject(page.id, drag.now.id, drag.now)
+      else if (drag.kind === 'move' && drag.now.type === 'text') {
+        // While the pointer is captured, the browser's own double click may end up elsewhere.
+        if (tapped.current.id === drag.now.id && e.timeStamp - tapped.current.at < 500) set({ editing: drag.now.id })
+        tapped.current = { id: drag.now.id, at: e.timeStamp }
+      }
     }
   }
 

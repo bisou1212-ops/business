@@ -43,7 +43,7 @@ export function cropPage(leaf: PDFPageLeaf, part: Box) {
   const box = leaf.context.obj([x, y, x + part.w, y + part.h].map((n) => +n.toFixed(3)))
   leaf.set(N('CropBox'), box)
   // Printers' marks for the size after cutting no longer fit.
-  for (const key of ['TrimBox', 'BleedBox', 'ArtBox']) leaf.delete(N(key))
+  for (const key of ['TrimBox', 'BleedBox', 'ArtBox', 'PdfStudioCrop']) leaf.delete(N(key))
 }
 /** Crops pages of a finished file. */
 export async function cropFile(bytes: Uint8Array, parts: (Box | undefined)[]): Promise<Uint8Array> {

@@ -135,7 +135,7 @@ export async function runBatch(files: Waiting[], settings: BatchSettings, folder
     /** The finished file, checked by opening it again. */
     async function finish(pages: Page[], password: string | null, bookmarks?: Bookmark[]): Promise<Uint8Array> {
       say(tr('batchWriting'))
-      let bytes = await build(stamp(pages, fonts.chain), 'document', bookmarks)
+      let bytes = await build(stamp(pages, fonts.chain), 'document', bookmarks, false, true)
       check()
       if (s.shrink) {
         const r = await shrink(bytes, s.shrink, signal, (n) => say(tr('shrinking'), n))

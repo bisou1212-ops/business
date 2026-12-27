@@ -34,11 +34,19 @@ const TOTAL = /\{(?:전체|pages)\}/gi
 export const hasMarks = (m: Marks) => [...m.header, ...m.footer].some((s) => s.trim())
 
 /** Numbers follow the position in the document, counted from the first page with marks. */
-export function numberOf(pages: Page[], i: number): { n: number; total: number } {
+export function numberOf(pages: Pick<Page, 'marks'>[], i: number): { n: number; total: number } {
   const m = pages[i].marks
   const first = pages.findIndex((p) => p.marks)
   const start = m?.start ?? 1
   return { n: start + i - first, total: start + pages.length - 1 - first }
+}
+
+/** What the header and footer of a page say, with the numbers filled in. */
+export function markTexts(pages: Pick<Page, 'marks'>[], i: number): [string, string, string][] {
+  const m = pages[i].marks
+  if (!m) return []
+  const { n, total } = numberOf(pages, i)
+  return [m.header, m.footer].map((row) => row.map((s) => s.replace(NUMBER, String(n)).replace(TOTAL, String(total))) as [string, string, string])
 }
 
 /** The marks of a page as text objects, as they are drawn and written. */
@@ -48,11 +56,9 @@ export function markObjects(pages: Page[], i: number, chain: (family: FontFamily
   if (!m) return []
   const frame = totalRot(p)
   const { x: left, y: above, w, h } = shownBox(p)
-  const { n, total } = numberOf(pages, i)
   const width = Math.max(m.size * 2, w - 2 * m.side)
-  return [m.header, m.footer].flatMap((row, r) =>
-    row.flatMap((raw, k) => {
-      const text = raw.replace(NUMBER, String(n)).replace(TOTAL, String(total))
+  return markTexts(pages, i).flatMap((row, r) =>
+    row.flatMap((text, k) => {
       if (!text.trim()) return []
       const { height } = layoutText(text, m.size, width, ALIGN[k], chain(m.font, m.bold))
       // A long footer grows upwards.
