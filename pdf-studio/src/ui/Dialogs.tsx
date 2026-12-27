@@ -1,3 +1,4 @@
+import { RecentList } from './RecentList'
 import { RedactedView } from './RedactPanel'
 import { useEffect, useRef, useState } from 'react'
 import { mayReadFonts } from '../services/office'
@@ -69,6 +70,7 @@ export function Dialogs() {
       {spec.kind === 'compared' && <CompareView spec={spec} done={resolve} />}
       {spec.kind === 'pictures' && <PicturesForm spec={spec} done={resolve} />}
       {spec.kind === 'batch' && <BatchView done={resolve} />}
+      {spec.kind === 'recent' && <Recent done={resolve} />}
       {spec.kind === 'about' && <About spec={spec} done={resolve} />}
     </dialog>
   )
@@ -86,7 +88,7 @@ function Confirm({ spec, done }: Props<'confirm'>) {
   return (
     <>
       <Title>{spec.title}</Title>
-      <p className="break-words">{spec.body}</p>
+      <p className="max-h-[50vh] overflow-y-auto break-words whitespace-pre-line">{spec.body}</p>
       <Actions>
         <button className="btn" onClick={() => done(null)}>{t('cancel')}</button>
         {spec.alt && <button className="btn" onClick={() => done('alt')}>{spec.alt}</button>}
@@ -237,6 +239,17 @@ function SignaturePad({ done }: Props<'signature'>) {
         <button className="btn" onClick={() => done(null)}>{t('cancel')}</button>
         <button className="btn-main" disabled={!paths.length} onClick={place}>{t('place')}</button>
       </Actions>
+    </>
+  )
+}
+
+function Recent({ done }: { done: (v: unknown) => void }) {
+  const t = useT()
+  return (
+    <>
+      <Title>{t('recent')}</Title>
+      <div><RecentList onPick={done} /></div>
+      <Actions><button className="btn" onClick={() => done(null)}>{t('close')}</button></Actions>
     </>
   )
 }

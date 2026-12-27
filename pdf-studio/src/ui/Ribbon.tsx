@@ -1,12 +1,13 @@
 import {
-  ChevronsUpDown, ClipboardPen, Eraser, RectangleEllipsis, SquareCheck, ImageUpscale, ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, Crop, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Images, Info, Languages, Lock, LockOpen,
+  ChevronsUpDown, DatabaseBackup, History, ClipboardPen, Eraser, RectangleEllipsis, SquareCheck, ImageUpscale, ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, Crop, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Images, Info, Languages, Lock, LockOpen,
   type LucideIcon, Minimize2, Minus, Moon, MousePointer2, PenLine, Printer, Redo2, RotateCcw, RotateCw, Save, SaveAll, Search, Signature, Split, Square, SquarePlus, StickyNote,
   FileText, Files, GitCompareArrows, Presentation, Sheet, ScanText, Hash, PanelTop, Stamp, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2, BookmarkPlus, ListTree,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { MarkupObj } from '../core/types'
 import * as act from '../state/actions'
-import { type Key, useT } from '../state/i18n'
+import { isDesktop } from '../services/platform'
+import { type Key, tr, useT } from '../state/i18n'
 import { ask, isDirty, pickTool, redo, remember, set, type Tool, toast, undo, useDoc, useStore } from '../state/store'
 import { markSelection } from './markup'
 
@@ -25,7 +26,7 @@ export function Ribbon() {
   const t = useT()
   const [tab, setTab] = useState<(typeof TABS)[number]>('home')
   const doc = useDoc()
-  const { tool, theme, lang, placing, panels, side, fieldKind } = useStore()
+  const { tool, theme, lang, placing, panels, side, fieldKind, backup } = useStore()
   const ro = !doc || doc.locked
   const toolItem = (key: Tool & Key, icon: LucideIcon, keys?: string): Item => ({
     key, icon, keys, on: tool === key && !placing, off: key === 'select' || key === 'hand' ? !doc : ro, run: () => pickTool(key),
@@ -41,6 +42,7 @@ export function Ribbon() {
     home: [
       ['file', [
         { key: 'open', icon: FolderOpen, run: act.openDialog, keys: 'Ctrl+O' },
+        ...(isDesktop ? [{ key: 'recent' as const, icon: History, run: act.showRecent }] : []),
         { key: 'new', icon: FilePlus, run: act.newDocument },
         { key: 'save', icon: Save, run: () => act.save(), off: ro || (!isDirty(doc) && !!doc.target), keys: 'Ctrl+S' },
         { key: 'saveAs', icon: SaveAll, run: () => act.save(true), off: ro, keys: 'Ctrl+Shift+S' },
@@ -120,6 +122,7 @@ export function Ribbon() {
       ]],
       ['app', [
         { key: theme === 'dark' ? 'light' : 'dark', icon: theme === 'dark' ? Sun : Moon, run: () => remember('theme', theme === 'dark' ? 'light' : 'dark') },
+        { key: 'backup', icon: DatabaseBackup, on: backup === 'on', run: () => { remember('backup', backup === 'on' ? 'off' : 'on'); toast(tr(backup === 'on' ? 'backupOff' : 'backupOn')) } },
         { key: 'language', icon: Languages, run: () => remember('lang', lang === 'ko' ? 'en' : 'ko') },
         { key: 'about', icon: Info, run: () => ask({ kind: 'about' }) },
       ]],

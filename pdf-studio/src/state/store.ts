@@ -22,6 +22,8 @@ export interface Source {
   form?: FormInfo
   /** Its bookmarks as they were read. */
   bookmarks?: Bookmark[]
+  /** The file it came from was protected. */
+  secret?: boolean
 }
 // Large binary data lives outside the store; pages refer to it by id.
 export const sources = new Map<string, Source>()
@@ -99,6 +101,7 @@ export type DialogKind =
   | { kind: 'batch' }
   | { kind: 'pictures'; pages: number; current: number; selected: number[] }
   | { kind: 'redacted'; result: RedactResult; pages: number[]; left: number[] }
+  | { kind: 'recent' }
   | { kind: 'about' }
 
 interface State {
@@ -121,6 +124,10 @@ interface State {
   fontRev: number
   style: Style
   zoom: { mode: 'width' | 'page' | 'custom'; scale: number }
+  /** Paths of files used lately (desktop only). */
+  recent: string[]
+  /** Whether unsaved work is kept in case the program stops. */
+  backup: 'on' | 'off'
   theme: Theme
   lang: Lang
   panels: { thumbs: boolean; inspector: boolean }
@@ -147,6 +154,15 @@ const stored = <T extends string>(key: string, allowed: T[], fallback: T): T => 
   }
 }
 
+const storedList = (key: string): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) ?? '[]') as unknown
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 export const useStore = create<State>(() => ({
   docs: [],
   active: null,
@@ -160,6 +176,8 @@ export const useStore = create<State>(() => ({
   fontRev: 0,
   style: { highlight: '#ffd400', line: '#d92d20', stroke: 2, fill: null, text: '#111827', font: 'sans', size: 14, bold: false },
   zoom: { mode: 'width', scale: 1 },
+  recent: storedList('recent'),
+  backup: stored('backup', ['on', 'off'], 'on'),
   theme: stored('theme', ['light', 'dark'], matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
   lang: stored('lang', ['ko', 'en'], navigator.language.startsWith('ko') ? 'ko' : 'en'),
   panels: { thumbs: true, inspector: true },
@@ -176,7 +194,15 @@ export const useStore = create<State>(() => ({
 export const get = useStore.getState
 export const set = useStore.setState
 
-export function remember(key: 'theme' | 'lang', value: Theme | Lang) {
+export function keepRecent(recent: string[]) {
+  set({ recent })
+  try {
+    localStorage.setItem('recent', JSON.stringify(recent))
+  } catch {
+    // As below.
+  }
+}
+export function remember(key: 'theme' | 'lang' | 'backup', value: Theme | Lang | 'on' | 'off') {
   set({ [key]: value } as Partial<State>)
   try {
     localStorage.setItem(key, value)

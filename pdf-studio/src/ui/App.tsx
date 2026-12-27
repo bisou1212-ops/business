@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { fromFileList, guardClose, readPath, setTitle, startupFiles } from '../services/platform'
 import * as act from '../state/actions'
 import { deletePicture, nudgePicture } from './PictureLayer'
+import { settled, startBackups } from '../state/backup'
 import { useT } from '../state/i18n'
+import { RecentList } from './RecentList'
 import {
   activeDoc, dismissToast, type Doc, get, goTo, isDirty, pickTool, redo, removeObject, selectObject, set, undo, updateObject, useDoc, useStore,
 } from '../state/store'
@@ -18,11 +20,16 @@ let started = false
 function start() {
   if (started) return
   started = true
-  void guardClose(() => get().docs.some(isDirty), act.closeAll)
+  void guardClose(() => get().docs.some(isDirty), async () => {
+    const done = await act.closeAll()
+    await settled()
+    return done
+  })
   void startupFiles()
     .then((paths) => Promise.all(paths.map(readPath)))
     .then(act.openFiles)
     .catch(console.warn)
+    .then(startBackups)
 }
 
 function onKey(e: KeyboardEvent) {
@@ -201,6 +208,7 @@ function Tabs() {
 
 function Empty() {
   const t = useT()
+  const recent = useStore((s) => s.recent)
   return (
     <div className="grid flex-1 place-items-center p-6">
       <div className="max-w-lg text-center">
@@ -210,6 +218,12 @@ function Empty() {
           <button className="btn-main" onClick={act.openDialog}><FolderOpen size={16} />{t('openPdf')}</button>
           <button className="btn" onClick={act.newDocument}>{t('newBlank')}</button>
         </div>
+        {recent.length > 0 && (
+          <section className="mt-8 text-left">
+            <h2 className="mb-1 font-semibold">{t('recent')}</h2>
+            <RecentList onPick={act.openRecent} />
+          </section>
+        )}
       </div>
     </div>
   )

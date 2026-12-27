@@ -193,8 +193,13 @@ test('편집한 내용을 화면과 같게 인쇄한다', async ({ page }) => {
   await page.keyboard.type('인쇄 확인 漢字')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(400)
-  const before = await fingerprint(page, pageBox(page, 1))
+  // Once it no longer changes: on a busy computer the letters may come late.
+  let before: number[] = []
+  await expect.poll(async () => {
+    const last = before.join()
+    before = await fingerprint(page, pageBox(page, 1))
+    return before.join() === last
+  }, { intervals: [500] }).toBe(true)
   const out = await printed(page)
   expect(await sizes(out)).toEqual([[595, 840]])
   await expect(page.locator('#print')).toHaveCount(0)
@@ -818,7 +823,9 @@ test('이미지로 연 문서도 인식하고, 도중에 멈출 수 있다', asy
 async function fingerprint(page: Page, box: Locator) {
   // The page is taller than the window: always look at it from the same place.
   await box.evaluate((e) => e.scrollIntoView({ block: 'start' }))
-  const png = (await box.screenshot({ scale: 'css' })).toString('base64')
+  // Only what is in view: for the rest the browser would be scrolled while the picture is taken.
+  const b = (await box.boundingBox())!
+  const png = (await page.screenshot({ scale: 'css', clip: { ...b, height: Math.min(b.height, 820 - b.y) } })).toString('base64')
   return page.evaluate(async (data) => {
     const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())
     const c = new OffscreenCanvas(60, 80)
@@ -2140,4 +2147,126 @@ test('입력 칸을 만들어 저장하고, 다시 열어 채우고, 채운 값�
   await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
   const [a] = await fieldsIn((await save(page)).bytes)
   expect(a).toMatchObject({ 신청인: '홍길동', 동의: 'Yes', 지역: ['부산'] })
+})
+
+const restart = async (page: Page) => {
+  const next = await page.context().newPage()
+  await next.addInitScript(() => delete (window as { showSaveFilePicker?: unknown }).showSaveFilePicker)
+  await next.goto('/')
+  return next
+}
+/** How many documents and files the backup holds. */
+const kept = (page: Page) =>
+  page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('pdf-studio', 1); r.onsuccess = () => ok(r.result); r.onerror = no })
+    const n = (s: string) => new Promise<number>((ok) => { const r = db.transaction(s).objectStore(s).count(); r.onsuccess = () => ok(r.result) })
+    const all = [await n('docs'), await n('blobs')]
+    db.close()
+    return all
+  })
+
+test('저장하지 않고 꺼진 문서를 되살린다', async ({ page }) => {
+  await open(page, { name: '계약.pdf', bytes: await makePdf('A', 3) }, { name: '안 고친 문서.pdf', bytes: await makePdf('B', 1) })
+  await page.getByRole('button', { name: '계약.pdf', exact: true }).click()
+  await page.keyboard.press('t')
+  await pageBox(page, 1).click({ position: { x: 100, y: 300 } })
+  await page.keyboard.type('꺼지기 전에 쓴 글')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await tab(page, '삽입')
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), cmd(page, '이미지')])
+  await chooser.setFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG })
+  await pageBox(page, 1).click({ position: { x: 200, y: 150 } })
+  await expect(page.locator('[data-object=image]')).toHaveCount(1)
+  // The file and the picture, but not the document that was only looked at.
+  await expect.poll(() => kept(page), { timeout: 15_000 }).toEqual([1, 2])
+
+  // Another window leaves the work of this one alone.
+  const other = await restart(page)
+  await expect(other.getByRole('button', { name: '파일 열기' })).toBeVisible()
+  await other.waitForTimeout(500)
+  await expect(other.getByRole('dialog')).toHaveCount(0)
+  await other.close()
+
+  await page.close()
+  const next = await restart(page)
+  const dialog = next.getByRole('dialog')
+  await expect(dialog).toContainText('저장하지 않은 문서 1개')
+  await expect(dialog).toContainText('계약.pdf')
+  await dialog.getByRole('button', { name: '되살리기' }).click()
+  await expect(next).toHaveTitle(/● 계약/)
+  await expect(next.locator('[data-object=image]')).toHaveCount(1)
+  await expect(next.getByText('되살렸습니다', { exact: false })).toBeVisible()
+  expect(await kept(next)).toEqual([1, 2])
+  const all = await texts((await save(next)).bytes)
+  expect(all).toHaveLength(3)
+  expect(all[0]).toContain('꺼지기 전에 쓴 글')
+  // Once saved there is nothing left to bring back.
+  await expect.poll(() => kept(next)).toEqual([0, 0])
+  await next.close()
+  const last = await restart(page)
+  await last.waitForTimeout(800)
+  await expect(last.getByRole('dialog')).toHaveCount(0)
+})
+
+test('백업을 지우거나 끌 수 있고, 암호가 있는 문서는 백업하지 않는다', async ({ page }) => {
+  test.slow()
+  const change = async (p: Page) => {
+    await tab(p, '페이지')
+    await cmd(p, '오른쪽 회전')
+  }
+  await open(page, { name: '비밀.pdf', bytes: await encrypt(await makePdf('A', 1), 'pw') })
+  await page.getByRole('dialog').getByRole('textbox').fill('pw')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await change(page)
+  await page.waitForTimeout(4000)
+  expect(await kept(page)).toEqual([0, 0])
+  await open(page, { name: '보통.pdf', bytes: await makePdf('B', 1) })
+  await change(page)
+  await expect.poll(() => kept(page), { timeout: 15_000 }).toEqual([1, 1])
+  await tab(page, '도구')
+  await cmd(page, '자동 백업')
+  await expect.poll(() => kept(page)).toEqual([0, 0])
+  await cmd(page, '자동 백업')
+  await expect.poll(() => kept(page), { timeout: 15_000 }).toEqual([1, 1])
+  await page.close()
+  const next = await restart(page)
+  await next.getByRole('dialog').getByRole('button', { name: '백업 지우기' }).click()
+  await expect.poll(() => kept(next)).toEqual([0, 0])
+})
+
+test('설치 버전은 최근 파일을 기억한다', async ({ page }) => {
+  const file = [...(await makePdf('A', 2))]
+  // What the desktop shell answers, as far as this needs it.
+  await page.addInitScript((bytes) => {
+    let gone = false
+    ;(window as any).__gone = () => (gone = true)
+    ;(window as any).__TAURI_INTERNALS__ = {
+      metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
+      transformCallback: () => 1,
+      invoke: async (cmd: string) => {
+        if (cmd === 'startup_files') return []
+        if (cmd === 'plugin:dialog|open') return ['C:\\일\\견적서.pdf']
+        if (cmd === 'find_font') return new ArrayBuffer(0)
+        if (cmd === 'read_file') {
+          if (gone) throw new Error('not found')
+          return Uint8Array.from(bytes).buffer
+        }
+        return null
+      },
+    }
+  }, file)
+  await page.reload()
+  await page.getByRole('button', { name: '파일 열기' }).click()
+  await expect(page).toHaveTitle(/^견적서/)
+  await page.reload()
+  await page.getByRole('button', { name: '견적서.pdf C:\\일' }).click()
+  await expect(page).toHaveTitle(/^견적서/)
+  await page.evaluate(() => (window as any).__gone())
+  await cmd(page, '최근 파일')
+  await page.getByRole('dialog').getByRole('button', { name: '견적서.pdf C:\\일' }).click()
+  await expect(page.getByText('목록에서 뺐습니다', { exact: false })).toBeVisible()
+  await cmd(page, '최근 파일')
+  await expect(page.getByRole('dialog')).toContainText('최근에 쓴 파일이 없습니다')
 })

@@ -39,9 +39,10 @@ import { shrink } from '../services/shrink'
 import { printPages } from '../services/print'
 import { drawPictures } from '../services/pagePictures'
 import { pictureNames, type PictureSettings } from '../core/pagePictures'
-import { openOutput, type Picked, pickFiles, pickFolder, pickTarget, writeTarget } from '../services/platform'
+import type { Backup, Blob_ } from '../services/backupStore'
+import { isDesktop, openOutput, type Picked, pickFiles, pickFolder, pickTarget, readPath, writeTarget } from '../services/platform'
 import { type Key, tr } from './i18n'
-import { activeDoc, ask, assets, type Doc, edit, editBookmarks, get, goTo, isDirty, patchDoc, set, sources, toast } from './store'
+import { activeDoc, ask, assets, type Doc, edit, editBookmarks, get, goTo, isDirty, keepRecent, patchDoc, set, sources, toast } from './store'
 
 setQpdfWasm(qpdfUrl)
 
@@ -112,7 +113,7 @@ export async function openSource(file: Picked, password?: string, added: Added =
     pages = pages.map((p) => (read.has(p.index) ? { ...p, ocr: read.get(p.index) } : p))
     const form = await readForm(pdf).catch((e) => (console.warn(e), undefined))
     const bookmarks = await readBookmarks(pdf, pages, id).catch((e) => (console.warn(e), []))
-    sources.set(id, { bytes, pdf, hidden: new Set(read.keys()), form, bookmarks })
+    sources.set(id, { bytes, pdf, hidden: new Set(read.keys()), form, bookmarks, secret: info.encrypted })
     return { pages, bookmarks, password: password ?? null, locked, canCopy: info.canCopy || !locked, canPrint: info.canPrint || !locked, signed: info.signed, form: form ? 'fields' : info.xfa ? 'xfa' : null }
   } catch (e) {
     void pdf.loadingTask.destroy()
@@ -143,8 +144,8 @@ async function addAsset(file: Picked) {
   const asset = await importImage(file.bytes)
   return { id: keepAsset(asset), asset }
 }
-function keepAsset(asset: Asset): string {
-  const id = uid()
+function keepAsset({ bytes, mime, width, height }: Asset, id = uid()): string {
+  const asset = { bytes, mime, width, height }
   assets.set(id, { ...asset, url: URL.createObjectURL(new Blob([asset.bytes as Uint8Array<ArrayBuffer>], { type: asset.mime })) })
   return id
 }
@@ -198,6 +199,58 @@ export async function imagePage(file: Picked): Promise<Page> {
   return { ...blankPage(w, h), objects: [{ id: uid(), type: 'image', asset: id, frame: 0, x: 0, y: 0, w, h, opacity: 1 }] }
 }
 
+/** Brings back a document from its backup. */
+export async function restoreDoc(b: Backup, read: (id: string) => Promise<Blob_ | undefined>) {
+  const opened: string[] = []
+  try {
+    for (const id of b.sources) {
+      if (sources.has(id)) continue
+      const s = await read(id)
+      if (!s) throw new Error('part of the backup is missing')
+      const pdf = await pdfjs.openPdf(s.bytes)
+      const { hidden, bookmarks } = s as { hidden?: Set<number>; bookmarks?: Bookmark[] }
+      sources.set(id, { bytes: s.bytes, pdf, hidden, bookmarks, form: await readForm(pdf).catch(() => undefined) })
+      opened.push(id)
+    }
+    for (const id of b.assets) {
+      if (assets.has(id)) continue
+      const a = await read(id)
+      if (!a || !('mime' in a)) throw new Error('part of the backup is missing')
+      keepAsset(a, id)
+    }
+    if (b.pages.some((p) => p.marks || p.watermark || p.objects.some((o) => o.type === 'text'))) await loadFonts()
+  } catch (e) {
+    for (const id of opened) {
+      void sources.get(id)!.pdf.loadingTask.destroy()
+      sources.delete(id)
+    }
+    throw e
+  }
+  addDoc(b.name, b.pages, { saved: null, bookmarks: b.bookmarks, path: b.path, target: b.target, signed: b.signed, current: Math.min(b.current, b.pages.length - 1) })
+}
+
+/** The list of recently used files, newest first. */
+const RECENT = 12
+function noteRecent(path: string | null | undefined) {
+  if (!path || !isDesktop) return
+  keepRecent([path, ...get().recent.filter((p) => p.toLowerCase() !== path.toLowerCase())].slice(0, RECENT))
+}
+export async function openRecent(path: string) {
+  let file: Picked
+  try {
+    file = await readPath(path)
+  } catch (e) {
+    console.warn(e)
+    keepRecent(get().recent.filter((p) => p !== path))
+    return toast(tr('recentGone', path), 'error')
+  }
+  await openFiles([file])
+}
+export async function showRecent() {
+  const path = await ask<string>({ kind: 'recent' })
+  if (path) await openRecent(path)
+}
+
 function addDoc(name: string, pages: Page[], extra: Partial<Omit<Doc, 'saved'>> & { saved?: null } = {}) {
   const bookmarks = extra.bookmarks ?? []
   const doc: Doc = {
@@ -224,6 +277,7 @@ export async function openFiles(files: Picked[]) {
       if (!r) continue
       const { pages, password, form, ...flags } = r
       addDoc(f.name, pages, { ...flags, path: f.path, password, savedPassword: password })
+      noteRecent(f.path)
       if (r.locked) toast(tr('lockedOpen'))
       else if (form) toast(tr(form === 'xfa' ? 'xfaForm' : 'formFound'))
     } catch (e) {
@@ -288,18 +342,22 @@ export async function unlock() {
 }
 
 /** Frees files and pictures no open document (or its undo history) uses any more. */
-export function releaseUnused() {
-  const src = new Set<string | null>()
+/** Files and pictures that pages are made of. */
+export function usedBy(all: { pages: Page[] }[]) {
+  const src = new Set<string>()
   const pic = new Set<string>()
-  for (const d of get().docs)
-    for (const { pages } of [d, ...d.past, ...d.future])
+  for (const { pages } of all)
       for (const p of pages) {
-        src.add(p.src)
-        if (p.flow?.carry) src.add(p.flow.carry.page.src)
+        if (p.src) src.add(p.src)
+        if (p.flow?.carry?.page.src) src.add(p.flow.carry.page.src)
         for (const o of p.objects) if (o.type === 'image') pic.add(o.asset)
         for (const e of [...(p.pictures ?? []), ...(p.flow?.carry?.page.pictures ?? [])]) if (e.asset) pic.add(e.asset)
         if (p.watermark?.image) pic.add(p.watermark.image.asset)
       }
+  return { src, pic }
+}
+export function releaseUnused() {
+  const { src, pic } = usedBy(get().docs.flatMap((d) => [d, ...d.past, ...d.future]))
   for (const [id, s] of sources) {
     if (src.has(id)) continue
     void s.pdf.loadingTask.destroy()
@@ -408,6 +466,7 @@ export async function save(as = false): Promise<boolean> {
   }
   // Compared by identity, so edits made meanwhile still count as unsaved.
   patchDoc(d.id, { target: to, name: to.name, saved: { pages: d.pages, bookmarks: d.bookmarks }, savedPassword: d.password })
+  if (to.kind === 'path') noteRecent(to.path)
   toast(tr('saved', to.name))
   const waiting = d.pages.reduce((n, p) => n + p.objects.filter(isRedact).length, 0)
   if (waiting) toast(tr('redactPending', waiting))
