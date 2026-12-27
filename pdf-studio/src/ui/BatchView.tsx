@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, Check, CircleAlert, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { type BatchMark, type BatchOutput, type BatchSettings, effective, fileName, TOTAL_PAGES } from '../core/batch'
+import { type BatchMark, type BatchOutput, type BatchSettings, effective, fileName, isPicture, TOTAL_PAGES } from '../core/batch'
 import type { ShrinkLevel } from '../core/shrink'
 import type { Page } from '../core/types'
 import { hasWatermark } from '../core/watermark'
@@ -9,13 +9,14 @@ import { isDesktop, pickFolder, pickWaiting, type Waiting, waitingFrom } from '.
 import { type BatchRow, runBatch } from '../state/batch'
 import { tr, useT } from '../state/i18n'
 import { assets, useStore } from '../state/store'
+import { DpiField } from './PicturesForm'
 import { defaultWatermark, WatermarkFields } from './WatermarkForm'
 import { WatermarkLayer } from './WatermarkLayer'
 
 /** Kept until the program is closed, passwords excepted. */
 let remembered: BatchSettings | null = null
 
-const OUTPUTS: BatchOutput[] = ['pdf', 'merge', 'docx', 'xlsx', 'pptx']
+const OUTPUTS: BatchOutput[] = ['pdf', 'merge', 'docx', 'xlsx', 'pptx', 'png', 'jpg']
 const LEVELS: ShrinkLevel[] = ['lossless', 'print', 'normal', 'small']
 const SAMPLE: Page = { id: 'sample', src: null, index: 0, width: 595, height: 842, baseRotate: 0, rotate: 0, objects: [] }
 const size = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)
@@ -30,7 +31,7 @@ export function BatchView({ done }: { done: (v: unknown) => void }) {
     const w = remembered?.watermark
     return remembered
       ? { ...remembered, watermark: w?.image && !assets.has(w.image.asset) ? { ...w, image: null } : w ?? null }
-      : { ocr: null, mark: null, watermark: null, shrink: null, password: null, output: 'pdf', suffix: tr('batchSuffixValue'), merged: tr('batchMergedValue'), open: '', signed: false }
+      : { ocr: null, mark: null, watermark: null, shrink: null, password: null, output: 'pdf', dpi: 150, suffix: tr('batchSuffixValue'), merged: tr('batchMergedValue'), open: '', signed: false }
   })
   const patch = (p: Partial<BatchSettings>) => setS((old) => ({ ...old, ...p }))
   const [again, setAgain] = useState('')
@@ -41,7 +42,8 @@ export function BatchView({ done }: { done: (v: unknown) => void }) {
 
   const add = (more: Waiting[]) => setFiles((old) => [...old, ...more.filter((f) => !f.path || !old.some((o) => o.path === f.path))])
   const use = effective(s)
-  const toOffice = s.output !== 'pdf' && s.output !== 'merge'
+  const toOffice = s.output !== 'pdf' && s.output !== 'merge' && !isPicture(s.output)
+  const plain = toOffice || isPicture(s.output)
   const token = lang === 'ko' ? { number: '{쪽}', total: '{전체}', file: '{파일}' } : { number: '{page}', total: '{pages}', file: '{file}' }
 
   const idle = s.output === 'pdf' && !use.ocr && !use.mark && !use.watermark && use.shrink === null && use.password === null && !files.some((f) => isOffice(f) || !/\.pdf$/i.test(f.name))
@@ -133,6 +135,7 @@ export function BatchView({ done }: { done: (v: unknown) => void }) {
               ? <input className="field" maxLength={120} value={s.merged} onChange={(e) => patch({ merged: e.target.value })} />
               : <input className="field" maxLength={60} value={s.suffix} onChange={(e) => patch({ suffix: e.target.value })} />}
           </label>
+          {isPicture(s.output) && <DpiField value={s.dpi} change={(dpi) => patch({ dpi })} />}
           <fieldset className="grid gap-2">
             <legend className="mb-1.5 font-semibold">{t('batchDo')}</legend>
             <div>
@@ -180,8 +183,8 @@ export function BatchView({ done }: { done: (v: unknown) => void }) {
               )}
             </div>
             <div>
-              {check(t('shrink'), s.shrink !== null, (on) => patch({ shrink: on ? 'normal' : null }), toOffice)}
-              {s.shrink !== null && !toOffice && (
+              {check(t('shrink'), s.shrink !== null, (on) => patch({ shrink: on ? 'normal' : null }), plain)}
+              {s.shrink !== null && !plain && (
                 <div className={inner}>
                   <select aria-label={t('shrinkLevel')} className="field" value={s.shrink} onChange={(e) => patch({ shrink: e.target.value as ShrinkLevel })}>
                     {LEVELS.map((l) => <option key={l} value={l}>{t(`shrink_${l}`)}</option>)}
@@ -191,21 +194,21 @@ export function BatchView({ done }: { done: (v: unknown) => void }) {
               )}
             </div>
             <div>
-              {check(t('batchPassword'), s.password !== null, (on) => { patch({ password: on ? '' : null }); setAgain('') }, toOffice)}
-              {s.password !== null && !toOffice && (
+              {check(t('batchPassword'), s.password !== null, (on) => { patch({ password: on ? '' : null }); setAgain('') }, plain)}
+              {s.password !== null && !plain && (
                 <div className={`${inner} grid-cols-2`}>
                   <label className="grid gap-1">{t('password')}<input type="password" autoComplete="new-password" className="field" value={s.password} onChange={(e) => patch({ password: e.target.value })} /></label>
                   <label className="grid gap-1">{t('passwordAgain')}<input type="password" autoComplete="new-password" className="field" value={again} onChange={(e) => setAgain(e.target.value)} /></label>
                 </div>
               )}
             </div>
-            {toOffice && <p className="text-xs text-dim">{t('batchOnlyPdf')}</p>}
+            {plain && <p className="text-xs text-dim">{t(toOffice ? 'batchOnlyPdf' : 'batchOnlyPicture')}</p>}
           </fieldset>
           <label className="grid gap-1">
             <span className="text-dim">{t('batchOpen')}</span>
             <input type="password" autoComplete="off" className="field" value={s.open} onChange={(e) => patch({ open: e.target.value })} />
           </label>
-          {!toOffice && check(t('batchSignedToo'), s.signed, (signed) => patch({ signed }))}
+          {!plain && check(t('batchSignedToo'), s.signed, (signed) => patch({ signed }))}
         </div>
       </div>
       <p className="mt-3 text-xs text-dim">{t(isDesktop ? 'batchWhere' : 'batchWhereZip')}</p>

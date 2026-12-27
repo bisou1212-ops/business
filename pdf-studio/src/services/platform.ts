@@ -28,10 +28,12 @@ const OUTPUT = {
   pdf: { label: 'PDF', mime: 'application/pdf' },
   docx: { label: 'Word', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
   xlsx: { label: 'Excel', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+  png: { label: 'PNG', mime: 'image/png' },
+  jpg: { label: 'JPG', mime: 'image/jpeg' },
   pptx: { label: 'PowerPoint', mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' },
 }
 const outputOf = (name: string) => {
-  const ext = (/\.(docx|xlsx|pptx)$/i.exec(name)?.[1].toLowerCase() ?? 'pdf') as keyof typeof OUTPUT
+  const ext = (/\.(docx|xlsx|pptx|png|jpg)$/i.exec(name)?.[1].toLowerCase() ?? 'pdf') as keyof typeof OUTPUT
   return { ext, ...OUTPUT[ext] }
 }
 

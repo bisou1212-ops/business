@@ -1,10 +1,11 @@
 import type { OfficeKind } from './convert'
 import type { Marks } from './marks'
+import type { PictureKind } from './pagePictures'
 import type { OcrLang } from './ocr'
 import type { ShrinkLevel } from './shrink'
 import type { Watermark } from './watermark'
 
-export type BatchOutput = 'pdf' | 'merge' | OfficeKind
+export type BatchOutput = 'pdf' | 'merge' | OfficeKind | PictureKind
 /** One line of text at one place, on every page. */
 export interface BatchMark {
   text: string
@@ -25,6 +26,8 @@ export interface BatchSettings {
   /** To open the results with. */
   password: string | null
   output: BatchOutput
+  /** Of pictures. */
+  dpi: number
   /** Put behind the name of each file. */
   suffix: string
   /** Name of the one file everything is merged into. */
@@ -44,9 +47,11 @@ export function marksOf(m: BatchMark, file: string, start: number): Marks {
   return { header: row('header'), footer: row('footer'), font: 'sans', bold: false, size: 10, color: '#333333', top: 10 * MM, bottom: 10 * MM, side: 20 * MM, start, all: true }
 }
 
+export const isPicture = (o: BatchOutput): o is PictureKind => o === 'png' || o === 'jpg'
+
 /** Settings that make no sense for the kind of result are left aside. */
 export const effective = (s: BatchSettings): BatchSettings =>
-  s.output === 'pdf' || s.output === 'merge' ? s : { ...s, watermark: null, shrink: null, password: null }
+  s.output === 'pdf' || s.output === 'merge' ? s : { ...s, watermark: isPicture(s.output) ? s.watermark : null, shrink: null, password: null }
 
 /** A name without what file systems do not take, or null when nothing is left. */
 export function fileName(s: string): string | null {

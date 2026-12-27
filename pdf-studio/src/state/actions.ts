@@ -27,7 +27,9 @@ import { forgetSource, pageView, textNow } from '../services/pageDoc'
 import * as pdfjs from '../services/pdfjs'
 import { shrink } from '../services/shrink'
 import { printPages } from '../services/print'
-import { type Picked, pickFiles, pickFolder, pickTarget, writeMany, writeTarget } from '../services/platform'
+import { drawPictures } from '../services/pagePictures'
+import { pictureNames, type PictureSettings } from '../core/pagePictures'
+import { openOutput, type Picked, pickFiles, pickFolder, pickTarget, writeMany, writeTarget } from '../services/platform'
 import { type Key, tr } from './i18n'
 import { activeDoc, ask, assets, type Doc, edit, get, goTo, isDirty, patchDoc, set, sources, toast } from './store'
 
@@ -77,8 +79,8 @@ export async function openSource(file: Picked, password?: string): Promise<Loade
   const pdf = await pdfjs.openPdf(file.bytes, password)
   try {
     const info = await pdfjs.describe(pdf)
-    // Printing counts too: a saved copy would no longer carry that restriction.
-    const locked = info.encrypted && !(info.canEdit && info.canPrint) && !(password && (await isOwnerPassword(file.bytes, password)))
+    // Printing and copying count too: a saved copy would no longer carry those restrictions.
+    const locked = info.encrypted && !(info.canEdit && info.canPrint && info.canCopy) && !(password && (await isOwnerPassword(file.bytes, password)))
     const bytes = info.encrypted && !locked ? await decrypt(file.bytes, password) : file.bytes
     const id = uid()
     let pages = await pdfjs.readPages(pdf, id)
@@ -577,6 +579,59 @@ export async function toOffice(type: OfficeKind) {
     else if (type === 'xlsx' && !result.tables) toast(tr('convertNoTables'))
   } catch (e) {
     reportSaveError(e)
+  }
+}
+/** Pages as PNG or JPG files. */
+export async function toPictures() {
+  const d = activeDoc()
+  if (!d || !d.canCopy || get().busy || get().dialog) return
+  set({ editing: null, textEdit: null })
+  const selected = d.pages.flatMap((p, i) => (d.selection.includes(p.id) ? [i] : []))
+  const answer = await ask<{ pages: number[]; settings: PictureSettings }>({ kind: 'pictures', pages: d.pages.length, current: d.current, selected })
+  if (!answer) return
+  const { settings: s } = answer
+  // In the order of the document, each page once.
+  const numbers = [...new Set(answer.pages)].sort((a, b) => a - b)
+  const abort = new AbortController()
+  let built: pdfjs.PDFDocumentProxy | null = null
+  let made = 0
+  try {
+    const single = numbers.length === 1
+    // One picture gets a name of the user's choice, several a folder.
+    const target = single ? await pickTarget(pictureNames(stem(d.name), [numbers[0] + 1], s.kind)[0], d.path) : null
+    const folder = single ? null : await pickFolder()
+    if (!target && !folder) return
+    const out = folder ? openOutput(folder, `${stem(d.name)}_${tr('pictureFolder')}.zip`) : null
+    const lowered = await busy('drawingPictures', async () => {
+      set({ cancel: () => abort.abort() })
+      const pages = numbers.map((i) => d.pages[i])
+      // What saving would produce. A locked document has no changes and cannot be rebuilt.
+      if (!d.locked) {
+        const all = await written(d)
+        built = await pdfjs.openPdf(await build(numbers.map((i) => all[i]), 'extract'))
+      }
+      const names = pictureNames(stem(d.name), numbers.map((i) => i + 1), s.kind)
+      const low = await drawPictures(
+        pages.map((p, i) => ({ pdf: built ?? sources.get(p.src!)!.pdf, index: built ? i : p.index, rotation: totalRot(p) })), s, abort.signal,
+        (n) => set({ busy: `${tr('drawingPictures')} ${n + 1}/${pages.length}` }),
+        async (bytes, g, groups, group) => {
+          if (target) await writeTarget(target, bytes)
+          else await out!.put(!s.joined ? names[group[0]] : groups === 1 ? `${stem(d.name)}.${s.kind}` : pictureNames(stem(d.name), Array.from({ length: groups }, (_, k) => k + 1), s.kind)[g], bytes)
+          made++
+        },
+      )
+      if (made) out?.finish(true)
+      return low
+    })
+    if (!lowered) toast(made ? tr('picturesStopped', made) : tr('batchState_stopped'))
+    else {
+      toast(target ? tr('saved', target.name) : tr('picturesDone', made))
+      if (lowered.length) toast(tr('picturesLowered', lowered.map((i) => numbers[i] + 1).slice(0, 8).join(', ') + (lowered.length > 8 ? '…' : '')))
+    }
+  } catch (e) {
+    reportSaveError(e)
+  } finally {
+    void (built as pdfjs.PDFDocumentProxy | null)?.loadingTask.destroy()
   }
 }
 export async function print() {

@@ -16,7 +16,7 @@ test('글은 고른 자리에만 들어가고 파일 이름이 채워진다', ()
 })
 
 test('Office로 바꿀 때 맞지 않는 설정은 빼고 넘긴다', () => {
-  const s: BatchSettings = { ocr: 'kor', mark: null, watermark: null, shrink: 'small', password: 'x', output: 'docx', suffix: '', merged: '', open: '', signed: false }
+  const s: BatchSettings = { ocr: 'kor', mark: null, watermark: null, shrink: 'small', password: 'x', output: 'docx', dpi: 150, suffix: '', merged: '', open: '', signed: false }
   expect(effective(s)).toMatchObject({ ocr: 'kor', shrink: null, password: null })
   expect(effective({ ...s, output: 'merge' })).toMatchObject({ shrink: 'small', password: 'x' })
 })

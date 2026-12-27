@@ -82,6 +82,7 @@ export type DialogKind =
   | { kind: 'compareWith'; name: string; others: { id: string; name: string }[] }
   | { kind: 'compared'; result: Compared; names: [string, string]; canSave: boolean }
   | { kind: 'batch' }
+  | { kind: 'pictures'; pages: number; current: number; selected: number[] }
   | { kind: 'about' }
 
 interface State {

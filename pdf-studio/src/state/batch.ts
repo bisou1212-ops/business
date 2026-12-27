@@ -1,14 +1,16 @@
-import { type BatchSettings, effective, marksOf, stemOf } from '../core/batch'
+import { type BatchSettings, effective, isPicture, marksOf, stemOf } from '../core/batch'
+import { pictureNames } from '../core/pagePictures'
 import { applyMarks, stamp } from '../core/marks'
 import { OfficeError } from '../core/office'
 import { encrypt } from '../core/qpdf'
-import type { Page } from '../core/types'
+import { type Page, totalRot } from '../core/types'
 import { applyWatermark } from '../core/watermark'
 import { convert } from '../services/convert'
 import { loadFonts } from '../services/fonts'
 import { lacksText, recognizePages } from '../services/ocr'
 import { isOffice, officeFileToPdf } from '../services/office'
 import { scanMarks } from '../services/oldMarks'
+import { drawPictures } from '../services/pagePictures'
 import { forgetSource } from '../services/pageDoc'
 import * as pdfjs from '../services/pdfjs'
 import { openOutput, type Waiting } from '../services/platform'
@@ -21,7 +23,7 @@ export interface BatchRow {
   state: 'waiting' | 'working' | 'done' | 'failed' | 'stopped'
   /** What is being done, why it failed, or what to look at. */
   note: string
-  /** Name of the file that was made. */
+  /** Name of the file that was made, or how many there are. */
   made?: string
   before?: number
   after?: number
@@ -187,7 +189,30 @@ export async function runBatch(files: Waiting[], settings: BatchSettings, folder
           made++
           return { made: name, before, after: bytes.length }
         }
-        const kind = s.output as Exclude<typeof s.output, 'pdf' | 'merge'>
+        if (isPicture(s.output)) {
+          const kind = s.output
+          const pdf = await pdfjs.openPdf(await build(stamp(done, fonts.chain), 'extract'))
+          try {
+            const names = done.length === 1 ? [`${stem}${s.suffix}.${kind}`] : pictureNames(`${stem}${s.suffix}`, done.map((_, k) => k + 1), kind)
+            const written: string[] = []
+            let after = 0
+            const low = await drawPictures(
+              done.map((p, index) => ({ pdf, index, rotation: totalRot(p) })), { kind, dpi: s.dpi, quality: 0.95, joined: false }, signal,
+              (n) => say(`${tr('drawingPictures')} ${n + 1}/${done.length}`),
+              async (bytes, _g, _n, [k]) => {
+                written.push(await put(names[k], bytes))
+                made++
+                after += bytes.length
+              },
+            )
+            if (!low) throw new Stopped()
+            if (low.length) notes.push(tr('picturesLowered', low.map((n) => n + 1).slice(0, 8).join(', ') + (low.length > 8 ? '…' : '')))
+            return { made: written.length === 1 ? written[0] : tr('batchPictures', written.length), before, after }
+          } finally {
+            void pdf.loadingTask.destroy()
+          }
+        }
+        const kind = s.output as Exclude<typeof s.output, 'pdf' | 'merge' | 'png' | 'jpg'>
         const r = await convert(await build(stamp(done, fonts.chain), 'extract'), { kind, joined: false }, (n) => tr('sheetName', n + 1), signal, (n) => say(tr('converting'), n))
         if (!r) throw new Stopped()
         if (r.scans.length) notes.push(tr(kind === 'xlsx' ? 'batchScansSkipped' : 'batchScans', r.scans.map((n) => n + 1).slice(0, 8).join(', ') + (r.scans.length > 8 ? '…' : '')))

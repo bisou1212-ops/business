@@ -1138,6 +1138,7 @@ test('Word, Excel, PowerPoint 파일로 변환한다', async ({ page }) => {
   await tab(page, '삽입')
   await cmd(page, '텍스트')
   await pageBox(page, 1).click({ position: { x: 90, y: 420 } })
+  await expect(page.locator('foreignObject textarea')).toBeFocused()
   await page.keyboard.type('새로 넣은 글')
   await page.keyboard.press('Escape')
   await tab(page, '변환')
@@ -1543,4 +1544,98 @@ test('일괄 변환을 중지하면 끝난 파일은 남고 Esc로는 닫히지 
   expect(strFromU8(unzipSync(files['가_처리.docx'])['word/document.xml'])).toContain('G-1')
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
+})
+
+/** Size, resolution and some pixels of a picture. */
+const look = (page: Page, bytes: Uint8Array, at: [number, number][] = []) =>
+  page.evaluate(async ({ b, at }) => {
+    const bytes = new Uint8Array(b)
+    const png = bytes[0] === 0x89
+    const bmp = await createImageBitmap(new Blob([bytes], { type: png ? 'image/png' : 'image/jpeg' }))
+    const c = new OffscreenCanvas(bmp.width, bmp.height)
+    const g = c.getContext('2d')!
+    g.drawImage(bmp, 0, 0)
+    const dpi = png ? Math.round(new DataView(bytes.buffer).getUint32(41) * 0.0254) : bytes[14] * 256 + bytes[15]
+    return { w: bmp.width, h: bmp.height, dpi, at: at.map(([x, y]) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3).map((v) => (v > 200 ? 1 : v < 60 ? 0 : 0.5))) }
+  }, { b: [...bytes], at })
+
+test('쪽을 이미지로 내보낸다', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  for (const [i, color] of [rgb(1, 0, 0), rgb(0, 1, 0), rgb(0, 0, 1)].entries()) {
+    const p = doc.addPage(i === 1 ? [216, 144] : [144, 288])
+    p.drawRectangle({ x: 0, y: 0, width: 72, height: 72, color })
+    if (i === 2) p.setRotation(degrees(90))
+  }
+  await tab(page, '변환')
+  await expect(page.getByRole('button', { name: 'PNG·JPG' })).toBeDisabled()
+  await open(page, { name: '도면.pdf', bytes: await doc.save() })
+  // Unsaved changes are included.
+  await tab(page, '주석')
+  await cmd(page, '사각형')
+  await drag(page, pageBox(page, 1), [60, 20], [110, 70])
+  await tab(page, '변환')
+  await cmd(page, 'PNG·JPG')
+  const form = page.getByRole('dialog', { name: '이미지로 내보내기' })
+  const go = () => download(page, () => form.getByRole('button', { name: '내보내기', exact: true }).click())
+  await expect(form.getByRole('status')).toHaveText('3쪽을 내보냅니다. 첫 쪽은 300×600픽셀입니다.')
+  await form.getByLabel('해상도').selectOption('300')
+  const zip = await go()
+  expect(zip.name).toBe('도면_이미지.zip')
+  const files = unzip(zip.bytes)
+  expect(Object.keys(files)).toEqual(['도면_1.png', '도면_2.png', '도면_3.png'])
+  expect(await look(page, files['도면_1.png'], [[100, 1100], [500, 1100]])).toEqual({ w: 600, h: 1200, dpi: 300, at: [[1, 0, 0], [1, 1, 1]] })
+  expect(await look(page, files['도면_2.png'], [[100, 500]])).toEqual({ w: 900, h: 600, dpi: 300, at: [[0, 1, 0]] })
+  // Turned, its lower left corner is at the upper left.
+  expect(await look(page, files['도면_3.png'], [[100, 100], [1100, 500]])).toEqual({ w: 1200, h: 600, dpi: 300, at: [[0, 0, 1], [1, 1, 1]] })
+  const plain = await page.evaluate(async (b) => {
+    const bmp = await createImageBitmap(new Blob([new Uint8Array(b)]))
+    const c = new OffscreenCanvas(600, 1200)
+    c.getContext('2d')!.drawImage(bmp, 0, 0)
+    const d = c.getContext('2d')!.getImageData(0, 0, 600, 800).data
+    return d.every((v) => v === 255)
+  }, [...files['도면_1.png']])
+  expect(plain).toBe(false)
+  await expect(page.getByText('이미지 3개를 만들었습니다.')).toBeVisible()
+
+  // A single page keeps its number; the settings are offered again.
+  await cmd(page, 'PNG·JPG')
+  await expect(form.getByLabel('해상도')).toHaveValue('300')
+  await form.getByLabel('형식').selectOption('jpg')
+  await form.getByRole('textbox', { name: '내보낼 페이지' }).fill('2')
+  const one = await go()
+  expect(one.name).toBe('도면_2.jpg')
+  expect(await look(page, one.bytes, [[100, 500]])).toEqual({ w: 900, h: 600, dpi: 300, at: [[0, 1, 0]] })
+
+  await cmd(page, 'PNG·JPG')
+  await form.getByRole('checkbox', { name: /세로로 이어/ }).check()
+  const long = await go()
+  expect(long.name).toBe('도면.jpg')
+  // Narrower pages stand in the middle.
+  expect(await look(page, long.bytes, [[400, 1100], [100, 1100], [100, 1700], [100, 1900]])).toEqual({ w: 1200, h: 2400, dpi: 300, at: [[1, 0, 0], [1, 1, 1], [1, 1, 1], [0, 0, 1]] })
+})
+
+test('편집이 제한돼도 복사가 허용된 문서는 이미지로 내보내고, 복사가 금지되면 막는다', async ({ page }) => {
+  await open(page, { name: '제한.pdf', bytes: await restricted(await makePdf('R', 1, { size: [144, 144] })) })
+  await tab(page, '변환')
+  await cmd(page, 'PNG·JPG')
+  const out = await download(page, () => page.getByRole('dialog').getByRole('button', { name: '내보내기', exact: true }).click())
+  expect(await look(page, out.bytes)).toMatchObject({ w: 300, h: 300, dpi: 150 })
+  await open(page, { name: '금지.pdf', bytes: await restricted(await makePdf('N', 1), '--extract=n') })
+  await tab(page, '변환')
+  await expect(page.getByRole('button', { name: 'PNG·JPG' })).toBeDisabled()
+})
+
+test('여러 파일을 쪽마다 이미지로 한꺼번에 만든다', async ({ page }) => {
+  await tab(page, '도구')
+  await cmd(page, '일괄 처리')
+  const dialog = batchDialog(page)
+  await choose(page, dialog.getByRole('button', { name: '파일 추가…' }), { name: 'a.pdf', bytes: await makePdf('A', 2, { size: [144, 144] }) }, { name: 'b.pdf', bytes: await makePdf('B', 1, { size: [144, 144] }) })
+  await dialog.getByLabel('결과').selectOption('jpg')
+  await dialog.getByLabel('해상도').selectOption('96')
+  await dialog.getByRole('checkbox', { name: '워터마크' }).check()
+  await expect(dialog.getByRole('checkbox', { name: '용량 줄이기' })).toBeDisabled()
+  const files = unzip((await download(page, () => dialog.getByRole('button', { name: '처리 시작' }).click())).bytes)
+  expect(Object.keys(files).sort()).toEqual(['a_처리_1.jpg', 'a_처리_2.jpg', 'b_처리.jpg'])
+  expect(await look(page, files['b_처리.jpg'])).toMatchObject({ w: 192, h: 192, dpi: 96 })
+  await expect(rowsOf(page).nth(0)).toContainText('이미지 2개')
 })

@@ -1,5 +1,5 @@
 import {
-  ClipboardPen, ImageUpscale, ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Info, Languages, Lock, LockOpen,
+  ClipboardPen, ImageUpscale, ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Images, Info, Languages, Lock, LockOpen,
   type LucideIcon, Minimize2, Minus, Moon, MousePointer2, PenLine, Printer, Redo2, RotateCcw, RotateCw, Save, SaveAll, Search, Signature, Split, Square, SquarePlus, StickyNote,
   FileText, Files, GitCompareArrows, Presentation, Sheet, ScanText, Hash, PanelTop, Stamp, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2,
 } from 'lucide-react'
@@ -95,6 +95,7 @@ export function Ribbon() {
         { key: 'toExcel', icon: Sheet, off: ro, run: () => act.toOffice('xlsx') },
         { key: 'toPowerPoint', icon: Presentation, off: ro, run: () => act.toOffice('pptx') },
       ]],
+      ['pictureGroup', [{ key: 'toPictures', icon: Images, off: !doc?.canCopy, run: act.toPictures }]],
     ],
     tools: [
       ['ocrGroup', [

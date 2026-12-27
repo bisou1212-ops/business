@@ -9,6 +9,7 @@ import { type DialogKind, useStore } from '../state/store'
 import { OcrForm, OcrResult } from './OcrForms'
 import { BatchView } from './BatchView'
 import { CompareForm, CompareView } from './CompareForms'
+import { PicturesForm } from './PicturesForm'
 import { MarksForm } from './MarksForm'
 import { WatermarkForm } from './WatermarkForm'
 import { usePageChoice } from './PageChoice'
@@ -62,6 +63,7 @@ export function Dialogs() {
       {spec.kind === 'shrunk' && <ShrinkResultView spec={spec} done={resolve} />}
       {spec.kind === 'compareWith' && <CompareForm spec={spec} done={resolve} />}
       {spec.kind === 'compared' && <CompareView spec={spec} done={resolve} />}
+      {spec.kind === 'pictures' && <PicturesForm spec={spec} done={resolve} />}
       {spec.kind === 'batch' && <BatchView done={resolve} />}
       {spec.kind === 'about' && <About spec={spec} done={resolve} />}
     </dialog>
