@@ -3,7 +3,8 @@ import type { FontFamily, Obj, TextObj } from '../core/types'
 import { isRead, totalRot } from '../core/types'
 import { rotatedSize } from '../core/geometry'
 import { type Key, useT } from '../state/i18n'
-import { type Doc, removeObject, selectObject, set, sources, type Style, updateObject, useStore } from '../state/store'
+import { type Doc, pickTool, removeObject, selectObject, set, sources, type Style, updateObject, useStore } from '../state/store'
+import { RedactPanel } from './RedactPanel'
 import { fitText, measure } from './Shape'
 
 const PALETTE = ['#111827', '#d92d20', '#e8590c', '#ffd400', '#2f9e44', '#1971c2', '#7a5195', '#ffffff']
@@ -116,6 +117,7 @@ function ObjectPanel({ o, page }: { o: Obj; page: string }) {
           <Trash2 size={16} />
         </button>
       </div>
+      {o.type === 'redact' && <><p className="text-dim">{t('redactMark')}</p>{o.text && <p className="break-all">{o.text}</p>}<button className="btn" onClick={() => pickTool('redact')}>{t('redactBack')}</button></>}
       {o.type === 'note' && (
         <textarea
           autoFocus
@@ -204,6 +206,7 @@ function ToolPanel({ doc }: { doc: Doc }) {
   const t = useT()
   const { tool, style, placing } = useStore()
   const put = (p: Partial<Style>) => set((s) => ({ style: { ...s.style, ...p } }))
+  if (tool === 'redact' && !placing) return <RedactPanel doc={doc} />
   const hint = placing ? 'hintPlace' : HINTS[tool]
   if (hint) {
     const name = placing ? placing.type : (tool as Key)

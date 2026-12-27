@@ -79,7 +79,7 @@ function shownSizes(doc: PDFDocument): Map<PDFRef, [number, number]> {
 }
 
 /** Pictures in patterns, glyphs, soft masks and annotations. */
-function elsewhere(ctx: PDFContext): Set<PDFRef> {
+export function elsewhere(ctx: PDFContext): Set<PDFRef> {
   const found = new Set<PDFRef>()
   const seen = new Set<PDFObject>()
   const under = (o: PDFObject | undefined) => {
@@ -147,7 +147,7 @@ function unpredict(b: Uint8Array, p: PDFDict | null, w: number, comps: number): 
 }
 
 interface Space { comps: 1 | 3; /** Colours by number. */ palette?: Uint8Array; base: PDFObject }
-function spaceOf(ctx: PDFContext, raw: PDFObject | undefined): Space | null {
+export function spaceOf(ctx: PDFContext, raw: PDFObject | undefined): Space | null {
   const o = ctx.lookup(raw)
   if (!raw || !o) return null
   const name = nameOf(o)
@@ -172,7 +172,7 @@ function spaceOf(ctx: PDFContext, raw: PDFObject | undefined): Space | null {
 }
 
 /** The picture as bytes per pixel, or null for kinds that are left as they are. */
-async function pixels(s: PDFRawStream, space: Space, readJpeg: (b: Uint8Array) => Promise<Pixels | null>): Promise<Pixels | null> {
+export async function pixels(s: PDFRawStream, space: Space, readJpeg: (b: Uint8Array) => Promise<Pixels | null>): Promise<Pixels | null> {
   const d = s.dict
   const [w, h] = [num(d, 'Width'), num(d, 'Height')]
   const list = filters(d)

@@ -1,7 +1,8 @@
 import { applyMarks, inheritMarks, stamp } from '../core/marks'
 import { reflow } from '../core/reflow'
 import type { OfficeKind, OfficeResult } from '../core/convert'
-import { rotatedSize } from '../core/geometry'
+import { frameToView, rotatedSize, transformBox } from '../core/geometry'
+import type { Bounds } from '../core/pageText'
 import { PDFDocument } from 'pdf-lib'
 import type { Ocr, OcrLang } from '../core/ocr'
 import { mayHaveHidden, readHidden } from '../core/ocrWrite'
@@ -10,7 +11,7 @@ import { type Paper, sheetFor } from '../core/paper'
 import { moveItems } from '../core/ranges'
 import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
 import { findInItems, type TextItem } from '../core/search'
-import { type FieldValue, type Page, type Rot, totalRot, uid } from '../core/types'
+import { type FieldValue, isRedact, type Obj, type Page, type Rot, totalRot, uid } from '../core/types'
 import { buildPdf } from '../core/writer'
 import qpdfUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
 import { currentFonts, loadFonts } from '../services/fonts'
@@ -25,6 +26,7 @@ import { readForm } from '../services/forms'
 import { importImage } from '../services/images'
 import { forgetSource, pageView, textNow } from '../services/pageDoc'
 import * as pdfjs from '../services/pdfjs'
+import { redactFile, searchPages } from '../services/redact'
 import { shrink } from '../services/shrink'
 import { printPages } from '../services/print'
 import { drawPictures } from '../services/pagePictures'
@@ -369,6 +371,8 @@ export async function save(as = false): Promise<boolean> {
   // Compared by identity, so edits made meanwhile still count as unsaved.
   patchDoc(d.id, { target: to, name: to.name, saved: d.pages, savedPassword: d.password })
   toast(tr('saved', to.name))
+  const waiting = d.pages.reduce((n, p) => n + p.objects.filter(isRedact).length, 0)
+  if (waiting) toast(tr('redactPending', waiting))
   return true
 }
 
@@ -399,7 +403,90 @@ export async function extract() {
   }
 }
 
-/** Makes a smaller copy. The open document stays as it is. */
+/** Looks for personal data and words, and marks where they are. */
+export async function findToRedact() {
+  const d = activeDoc()
+  if (!d || d.locked || get().busy) return
+  const { kinds, words } = get().redact
+  const list = words.split(/[,\n]/).map((w) => w.trim()).filter(Boolean)
+  if (!kinds.length && !list.length) return
+  const abort = new AbortController()
+  const note = (text: string) => set((s) => ({ redact: { ...s.redact, note: text } }))
+  note('')
+  try {
+    const r = await busy('redactSearching', async () => {
+      set({ cancel: () => abort.abort() })
+      return searchPages(await build(await written(d)), kinds, list, abort.signal, (n) => !abort.signal.aborted && set({ busy: `${tr('redactSearching')} ${n}%` }))
+    })
+    if (!r) return
+    let fresh = 0
+    const pages = d.pages.map((p, i) => {
+      const had = p.objects.filter(isRedact).map((o) => transformBox(frameToView(o.frame, 0, p.width, p.height), o))
+      const add = r.found.filter((f) => f.page === i).flatMap((f) => f.boxes.flatMap(([x1, y1, x2, y2]): Obj[] => {
+        if (had.some((b) => x1 > b.x - 1.5 && y1 > b.y - 1.5 && x2 < b.x + b.w + 1.5 && y2 < b.y + b.h + 1.5)) return []
+        return [{ id: uid(), type: 'redact', frame: 0, opacity: 1, x: x1, y: y1, w: x2 - x1, h: y2 - y1, text: f.text }]
+      }))
+      fresh += add.length
+      return add.length ? { ...p, objects: [...p.objects, ...add] } : p
+    })
+    // Not onto a document that has changed since.
+    if (activeDoc()?.pages !== d.pages) return
+    if (fresh) edit(() => pages)
+    note([fresh ? tr('redactFound', fresh) : tr('redactNone'), r.scans ? tr('redactScans', r.scans) : ''].filter(Boolean).join(' '))
+  } catch (e) {
+    console.warn(e)
+    toast(tr('failed', message(e)), 'error')
+  }
+}
+
+/** Makes a copy without anything that was under the marks. The open document stays as it is. */
+export async function redact() {
+  const d = activeDoc()
+  if (!d || d.locked || get().busy || get().dialog) return
+  const marks = d.pages.flatMap((p, page) => {
+    const boxes = p.objects.filter(isRedact).map((o): Bounds => {
+      const b = transformBox(frameToView(o.frame, 0, p.width, p.height), o)
+      return [Math.max(0, b.x), Math.max(0, b.y), Math.min(p.width, b.x + b.w), Math.min(p.height, b.y + b.h)]
+    }).filter((b) => b[2] > b[0] && b[3] > b[1])
+    return boxes.length ? [{ page, boxes }] : []
+  })
+  if (!marks.length || !(await confirmSigned(d))) return
+  const words = [...new Set(d.pages.flatMap((p) => p.objects.flatMap((o) => (isRedact(o) && o.text ? [o.text] : []))))]
+  const abort = new AbortController()
+  try {
+    const made = await busy('redacting', async () => {
+      set({ cancel: () => abort.abort() })
+      const r = await redactFile(await build(await written(d)), { marks, words, color: get().redact.color }, abort.signal, (n) => !abort.signal.aborted && set({ busy: `${tr('redacting')} ${n}%` }))
+      if (!r) return null
+      await pdfjs.verify(r.result.bytes, d.pages)
+      return abort.signal.aborted ? null : r
+    })
+    if (!made) return
+    if (!(await ask({ kind: 'redacted', result: made.result, pages: marks.map((m) => m.page), left: made.left }))) return
+    const { bytes } = made.result
+    await saveCopy(d, tr('redactSuffix'), async () => (d.password ? encrypt(bytes, d.password) : bytes))
+  } catch (e) {
+    console.warn(e)
+    toast(tr('redactFailed', message(e)), 'error')
+  }
+}
+
+/** Never over the opened file without asking. */
+async function saveCopy(d: Doc, suffix: string, bytes: () => Promise<Uint8Array>) {
+  try {
+    const target = await pickTarget(`${stem(d.name)}${suffix}.pdf`, d.path)
+    if (!target) return
+    if (target.kind === 'path' && (target.path === d.path || (d.target?.kind === 'path' && target.path === d.target.path))) {
+      const yes = await ask({ kind: 'confirm', title: tr('overwriteTitle'), body: tr('overwriteBody', target.name), ok: tr('overwrite'), danger: true })
+      if (yes === null) return
+    }
+    await busy('saving', async () => writeTarget(target, await bytes()))
+    toast(tr('saved', target.name))
+  } catch (e) {
+    reportSaveError(e)
+  }
+}
+
 /** The document as it stands, readable without a password. Only for looking at: a locked one must not be saved this way. */
 const plainBytes = async (d: Pick<Doc, 'locked' | 'pages' | 'password'>) =>
   d.locked ? decrypt(sources.get(d.pages[0].src!)!.bytes, d.password ?? undefined) : build(d.pages.some((p) => p.marks) ? await stamp(d.pages, (await loadFonts()).chain) : d.pages)
@@ -501,19 +588,8 @@ export async function shrinkCopy() {
     const next = await ask<'save' | 'again'>({ kind: 'shrunk', before: before!, result, page: d.current, pages: d.pages.length })
     if (!next) return
     if (next === 'again') continue
-    try {
-      const target = await pickTarget(`${stem(d.name)}${tr('shrinkSuffix')}.pdf`, d.path)
-      if (!target) return
-      if (target.kind === 'path' && (target.path === d.path || (d.target?.kind === 'path' && target.path === d.target.path))) {
-        const yes = await ask({ kind: 'confirm', title: tr('overwriteTitle'), body: tr('overwriteBody', target.name), ok: tr('overwrite'), danger: true })
-        if (yes === null) return
-      }
-      const { bytes } = result
-      await busy('saving', async () => writeTarget(target, d.password ? await encrypt(bytes, d.password) : bytes))
-      toast(tr('saved', target.name))
-    } catch (e) {
-      reportSaveError(e)
-    }
+    const { bytes } = result
+    await saveCopy(d, tr('shrinkSuffix'), async () => (d.password ? encrypt(bytes, d.password) : bytes))
     return
   }
 }

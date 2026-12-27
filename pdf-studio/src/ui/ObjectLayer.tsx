@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { applyVec, apply, type Box, frameToView, invert, rotatedSize } from '../core/geometry'
 import { LINE_HEIGHT } from '../core/textLayout'
-import { type InkObj, isRead, layerOf, type LineObj, type Obj, type Page, type Point, type ShapeObj, type TextObj, totalRot, uid, zOrder } from '../core/types'
+import { type InkObj, isRead, layerOf, type LineObj, type Obj, isRedact, type Page, type Point, type RedactObj, type ShapeObj, type TextObj, totalRot, uid, zOrder } from '../core/types'
 import { NOTE_SIZE } from '../core/writer'
 import { loadFonts } from '../services/fonts'
 import { tr } from '../state/i18n'
@@ -60,7 +60,7 @@ const lineBox = (a: Point, b: Point): Box & Pick<LineObj, 'from'> => ({
 })
 
 /** Builds the object being drawn from the pointer's path, in view coordinates. */
-function drawn(page: Page, points: Point[], square: boolean): ShapeObj | LineObj | InkObj | null {
+function drawn(page: Page, points: Point[], square: boolean): ShapeObj | LineObj | InkObj | RedactObj | null {
   const { tool, style } = get()
   const base = { id: uid(), frame: totalRot(page), opacity: 1, color: style.line, stroke: style.stroke }
   const a = points[0]
@@ -79,6 +79,10 @@ function drawn(page: Page, points: Point[], square: boolean): ShapeObj | LineObj
     if (square) Math.abs(dx) > Math.abs(dy) ? (dy = 0) : (dx = 0)
     b = [a[0] + dx, a[1] + dy]
     return Math.hypot(dx, dy) < 4 ? null : { ...base, type: tool, ...lineBox(a, b) }
+  }
+  if (tool === 'redact') {
+    const { from: _, ...box } = lineBox(a, b)
+    return box.w < 3 || box.h < 3 ? null : { id: base.id, frame: base.frame, opacity: 1, type: 'redact', ...box }
   }
   if (tool !== 'rect' && tool !== 'ellipse') return null
   if (square) {
@@ -99,7 +103,7 @@ export function ObjectLayer({ page, px }: { page: Page; px: number }) {
   const placing = useStore((s) => s.placing)
   const editing = useStore((s) => s.editing)
   const selected = doc.object?.page === page.id ? doc.object.id : null
-  const drawing = ['rect', 'ellipse', 'line', 'arrow', 'ink'].includes(tool)
+  const drawing = ['rect', 'ellipse', 'line', 'arrow', 'ink', 'redact'].includes(tool)
   const capturing = !doc.locked && (drawing || tool === 'text' || tool === 'note' || !!placing)
   const interactive = !doc.locked && tool === 'select' && !placing
 
@@ -171,8 +175,18 @@ export function ObjectLayer({ page, px }: { page: Page; px: number }) {
     if (drag.kind === 'draw') {
       const o = drawn(page, drag.points, e.shiftKey)
       // Keep the pen active for the next stroke; other tools return to selecting.
-      if (o) addObject(page.id, o, o.type !== 'ink')
-      if (o && o.type !== 'ink') set({ tool: 'select' })
+      const again = tool === 'ink' || tool === 'redact'
+      if (o) addObject(page.id, o, !again)
+      if (o && !again) set({ tool: 'select' })
+      // A click on a mark picks it, to be moved or taken away.
+      const hit = !o && tool === 'redact' && page.objects.findLast((m) => {
+        const [x, y] = apply(toFrame(m), drag.start)
+        return isRedact(m) && x >= m.x && y >= m.y && x <= m.x + m.w && y <= m.y + m.h
+      })
+      if (hit) {
+        set({ tool: 'select' })
+        selectObject({ page: page.id, id: hit.id })
+      }
     } else {
       const p = at(e)
       if (Math.hypot(p[0] - drag.start[0], p[1] - drag.start[1]) * px > 2) updateObject(page.id, drag.now.id, drag.now)

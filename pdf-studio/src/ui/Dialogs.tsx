@@ -1,3 +1,4 @@
+import { RedactedView } from './RedactPanel'
 import { useEffect, useRef, useState } from 'react'
 import { mayReadFonts } from '../services/office'
 import { askForFonts, canAskForFonts, isDesktop } from '../services/platform'
@@ -45,7 +46,7 @@ export function Dialogs() {
         // The browser's own print would print the window itself.
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') e.preventDefault()
       }}
-      className={`m-auto ${spec.kind === 'compared' ? 'h-[94vh] max-h-none w-[97vw] max-w-none' : spec.kind === 'marks' || spec.kind === 'watermark' ? 'w-[min(94vw,760px)]' : spec.kind === 'batch' ? 'w-[min(94vw,900px)]' : spec.kind === 'ocrText' || spec.kind === 'shrunk' ? 'w-[min(94vw,860px)]' : 'w-[min(92vw,440px)]'} rounded-lg border border-edge bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40`}
+      className={`m-auto ${spec.kind === 'compared' ? 'h-[94vh] max-h-none w-[97vw] max-w-none' : spec.kind === 'marks' || spec.kind === 'watermark' ? 'w-[min(94vw,760px)]' : spec.kind === 'batch' ? 'w-[min(94vw,900px)]' : spec.kind === 'ocrText' || spec.kind === 'redacted' || spec.kind === 'shrunk' ? 'w-[min(94vw,860px)]' : 'w-[min(92vw,440px)]'} rounded-lg border border-edge bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40`}
     >
       {spec.kind === 'confirm' && <Confirm spec={spec} done={resolve} />}
       {spec.kind === 'password' && <Password spec={spec} done={resolve} />}
@@ -60,6 +61,7 @@ export function Dialogs() {
       {spec.kind === 'ocr' && <OcrForm spec={spec} done={resolve} />}
       {spec.kind === 'ocrText' && <OcrResult spec={spec} done={resolve} />}
       {spec.kind === 'shrink' && <ShrinkForm spec={spec} done={resolve} />}
+      {spec.kind === 'redacted' && <RedactedView spec={spec} done={resolve} />}
       {spec.kind === 'shrunk' && <ShrinkResultView spec={spec} done={resolve} />}
       {spec.kind === 'compareWith' && <CompareForm spec={spec} done={resolve} />}
       {spec.kind === 'compared' && <CompareView spec={spec} done={resolve} />}

@@ -1639,3 +1639,78 @@ test('여러 파일을 쪽마다 이미지로 한꺼번에 만든다', async ({ 
   expect(await look(page, files['b_처리.jpg'])).toMatchObject({ w: 192, h: 192, dpi: 96 })
   await expect(rowsOf(page).nth(0)).toContainText('이미지 2개')
 })
+
+test('개인정보를 찾아 표시하고 영구 삭제한 사본을 저장한다', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  for (let i = 0; i < 2; i++) {
+    const p = doc.addPage([595, 842])
+    p.drawText(i ? 'Contact 010-1234-5678 again' : 'ID 900101-1234567', { x: 50, y: 700, size: 16 })
+    p.drawText(`Public line ${i + 1}`, { x: 50, y: 600, size: 16 })
+    p.drawText('Private words', { x: 50, y: 500, size: 16 })
+  }
+  doc.setTitle('900101-1234567')
+  await open(page, { name: '신청서.pdf', bytes: Buffer.from(await doc.save()) })
+  await tab(page, '도구')
+  await cmd(page, '영구 삭제')
+  const side = page.getByRole('complementary', { name: '속성' })
+  await side.getByRole('button', { name: '찾기', exact: true }).click()
+  await expect(side.getByText('2곳을 새로 표시했습니다', { exact: false })).toBeVisible()
+  // Searching again does not mark the same places twice.
+  await side.getByRole('button', { name: '찾기', exact: true }).click()
+  await expect(side.getByText('새로 찾은 곳이 없습니다.')).toBeVisible()
+  await expect(side.getByRole('listitem')).toHaveCount(2)
+  // One more by hand, on the first page.
+  const first = page.locator('[data-page]').first()
+  const k = (await first.boundingBox())!.width / 595
+  await drag(page, first, [40 * k, 325 * k], [200 * k, 350 * k])
+  await expect(side.getByRole('listitem')).toHaveCount(3)
+  await expect(side.getByText('직접 표시')).toBeVisible()
+  // Undone and done again, like any other change.
+  await page.keyboard.press('Control+z')
+  await expect(side.getByRole('listitem')).toHaveCount(2)
+  await page.keyboard.press('Control+y')
+  await expect(side.getByRole('listitem')).toHaveCount(3)
+
+  // Saving the ordinary way keeps everything and says so.
+  const plain = await save(page)
+  expect((await texts(plain.bytes))[0]).toContain('900101-1234567')
+  await expect(page.getByText('3곳은 아직 지워지지 않았습니다', { exact: false })).toBeVisible()
+
+  await side.getByRole('button', { name: '영구 삭제한 사본 만들기' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('글자 40자', { exact: false })).toBeVisible()
+  const out = await download(page, () => dialog.getByRole('button', { name: '사본 저장' }).click())
+  expect(out.name).toMatch(/_삭제본\.pdf$/)
+  const [a, b] = await texts(out.bytes)
+  expect(a.replace(/\s+/g, ' ')).toContain('Public line 1')
+  expect(a).not.toMatch(/900101|Private/)
+  expect(b).not.toContain('5678')
+  expect(b).toContain('Private words')
+  expect((await PDFDocument.load(out.bytes)).getTitle()).toBeUndefined()
+  // The open document still has its marks.
+  await expect(side.getByRole('listitem')).toHaveCount(3)
+})
+
+test('스캔 그림에서 표시한 곳을 지우고 남은 같은 글을 알려 준다', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  const img = await doc.embedPng(PNG)
+  const p = doc.addPage([400, 300])
+  p.drawImage(img, { x: 0, y: 0, width: 400, height: 300 })
+  p.drawText('Kim', { x: 50, y: 200, size: 16 })
+  p.drawText('Kim', { x: 250, y: 200, size: 16 })
+  await open(page, { name: '스캔.pdf', bytes: Buffer.from(await doc.save()) })
+  await tab(page, '도구')
+  await cmd(page, '영구 삭제')
+  const side = page.getByRole('complementary', { name: '속성' })
+  await side.getByLabel('이름이나 낱말', { exact: false }).fill('kim')
+  await page.keyboard.press('Enter')
+  await expect(side.getByRole('listitem')).toHaveCount(2)
+  await side.getByRole('button', { name: '삭제 Kim' }).first().click()
+  await side.getByLabel('흰색').check()
+  await side.getByRole('button', { name: '영구 삭제한 사본 만들기' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('그림 1개', { exact: false })).toBeVisible()
+  await expect(dialog.getByText('같은 글이 1쪽에 남아 있습니다', { exact: false })).toBeVisible()
+  const out = await download(page, () => dialog.getByRole('button', { name: '사본 저장' }).click())
+  expect((await texts(out.bytes))[0].match(/Kim/g)).toHaveLength(1)
+})

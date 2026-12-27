@@ -11,7 +11,7 @@ import { unlist } from './pictures'
 import { applyTextEdits } from './textWrite'
 import type { Ttf } from './ttf'
 import { bodyOf, spots, type Watermark } from './watermark'
-import { type Asset, type Carry, type FontFamily, isContent, type MarkupObj, type Obj, type Page, totalRot, zOrder } from './types'
+import { type Asset, type Carry, type FontFamily, isContent, isRedact, type MarkupObj, type Obj, type Page, totalRot, zOrder } from './types'
 
 export interface FontSet {
   /** Fonts to try for each character, in order. */
@@ -161,7 +161,8 @@ class Overlay {
     }
   }
 
-  async draw(leaf: PDFPageLeaf, ref: PDFRef, objects: Obj[]) {
+  async draw(leaf: PDFPageLeaf, ref: PDFRef, all: Obj[]) {
+    const objects = all.filter((o) => !isRedact(o))
     const crop = visibleBox(leaf)
     const content = objects.filter(isContent)
     if (content.length) await this.drawContent(leaf, crop, content)

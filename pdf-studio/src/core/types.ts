@@ -78,7 +78,13 @@ export interface InkObj extends Base {
   /** Points relative to the box, 0..1. */
   paths: Point[][]
 }
-export type Obj = TextObj | ImageObj | MarkupObj | NoteObj | ShapeObj | LineObj | InkObj
+/** A place to be deleted for good. Only a mark: never written into a file. */
+export interface RedactObj extends Base {
+  type: 'redact'
+  /** What was found there, if it was found by searching. */
+  text?: string
+}
+export type Obj = TextObj | ImageObj | MarkupObj | NoteObj | ShapeObj | LineObj | InkObj | RedactObj
 export type ObjType = Obj['type']
 
 /** Written into the page content; everything else becomes a standard PDF annotation. */
@@ -145,6 +151,7 @@ export interface Asset {
 
 export const totalRot = (p: Page) => ((p.baseRotate + p.rotate) % 360) as Rot
 
+export const isRedact = (o: Obj): o is RedactObj => o.type === 'redact'
 export const isRead = (o: Obj) => o.type === 'image' && !!o.read
 
 let n = 0

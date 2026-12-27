@@ -37,6 +37,8 @@ export interface PathArt {
   color: string | null
   /** The operator that ends it. */
   paint: number
+  /** What it is filled with, as written. */
+  fill?: string
 }
 /** Images, shadings and forms: things that move as a whole. */
 export interface Unit {
@@ -243,7 +245,7 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf, hidden = false)
         art.box = art.subs.reduce((b, s) => around(b, s.box), NOWHERE)
         art.painted = painted
         art.paint = i
-        if (filled) Object.assign(art, { cover: within(st.clip, art.box), color: st.color })
+        if (filled) Object.assign(art, { cover: within(st.clip, art.box), color: st.color, fill: st.fill.paint })
         if (clips) st = { ...st, clip: within(st.clip, art.box) }
         if (painted || clips) paths.push(art)
       }

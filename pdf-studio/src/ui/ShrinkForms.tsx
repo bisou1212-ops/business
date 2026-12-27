@@ -90,7 +90,7 @@ export function ShrinkResultView({ spec, done }: Props<'shrunk'>) {
 }
 
 /** A page at about its real size, so that differences show. */
-function PagePicture({ pdf, index }: { pdf: PDFDocumentProxy; index: number }) {
+export function PagePicture({ pdf, index }: { pdf: PDFDocumentProxy; index: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     let task: { cancel: () => void } | null = null

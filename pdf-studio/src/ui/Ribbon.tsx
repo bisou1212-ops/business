@@ -1,5 +1,5 @@
 import {
-  ClipboardPen, ImageUpscale, ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Images, Info, Languages, Lock, LockOpen,
+  ClipboardPen, Eraser, ImageUpscale, ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Images, Info, Languages, Lock, LockOpen,
   type LucideIcon, Minimize2, Minus, Moon, MousePointer2, PenLine, Printer, Redo2, RotateCcw, RotateCw, Save, SaveAll, Search, Signature, Split, Square, SquarePlus, StickyNote,
   FileText, Files, GitCompareArrows, Presentation, Sheet, ScanText, Hash, PanelTop, Stamp, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2,
 } from 'lucide-react'
@@ -106,6 +106,7 @@ export function Ribbon() {
       ['batchGroup', [{ key: 'batch', icon: Files, run: act.batch }]],
       ['shrinkGroup', [{ key: 'shrink', icon: Minimize2, off: ro, run: act.shrinkCopy }]],
       ['protection', [
+        toolItem('redact', Eraser),
         { key: 'protect', icon: Lock, off: ro, on: !!doc?.password, run: act.protect },
         ...(doc?.locked ? [{ key: 'unlock' as const, icon: LockOpen, run: act.unlock }] : []),
       ]],

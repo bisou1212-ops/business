@@ -39,6 +39,13 @@ export const Shape = memo(function Shape({ o, hideText }: { o: Obj; hideText?: b
       )
     case 'image':
       return <image href={assets.get(o.asset)?.url} x={o.x} y={o.y} width={o.w} height={o.h} preserveAspectRatio="none" opacity={o.opacity} />
+    case 'redact':
+      return (
+        <g className="redact-mark">
+          <title>{o.text}</title>
+          <rect x={o.x} y={o.y} width={o.w} height={o.h} fill="#d92d20" fillOpacity={0.22} stroke="#d92d20" strokeWidth={1} />
+        </g>
+      )
     case 'highlight':
       return (
         <g fill={o.color} opacity={o.opacity}>

@@ -1,3 +1,5 @@
+import type { Kind } from '../core/findPrivate'
+import type { RedactResult } from '../core/redact'
 import type { OfficeKind } from '../core/convert'
 import type { OfficeSettings } from '../services/office'
 import { create } from 'zustand'
@@ -83,6 +85,7 @@ export type DialogKind =
   | { kind: 'compared'; result: Compared; names: [string, string]; canSave: boolean }
   | { kind: 'batch' }
   | { kind: 'pictures'; pages: number; current: number; selected: number[] }
+  | { kind: 'redacted'; result: RedactResult; pages: number[]; left: number[] }
   | { kind: 'about' }
 
 interface State {
@@ -97,6 +100,8 @@ interface State {
   textEdit: { page: string; line: string; lines?: string[] } | null
   /** Picture of the file that is selected, with the page it belongs to. */
   picture: { page: string; id: string } | null
+  /** What to look for when deleting for good, and how the places will look. */
+  redact: { kinds: Kind[]; words: string; color: 'black' | 'white'; note: string }
   /** Goes up when a newly found font may change how edited text looks. */
   fontRev: number
   style: Style
@@ -131,6 +136,7 @@ export const useStore = create<State>(() => ({
   editing: null,
   textEdit: null,
   picture: null,
+  redact: { kinds: ['resident', 'phone', 'email', 'card', 'account', 'license'], words: '', color: 'black', note: '' },
   fontRev: 0,
   style: { highlight: '#ffd400', line: '#d92d20', stroke: 2, fill: null, text: '#111827', font: 'sans', size: 14, bold: false },
   zoom: { mode: 'width', scale: 1 },
