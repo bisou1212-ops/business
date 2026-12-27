@@ -5,7 +5,7 @@ import { viewPlace } from '../services/viewPlace'
 import { applyMarks, inheritMarks, stamp } from '../core/marks'
 import { reflow } from '../core/reflow'
 import type { OfficeKind, OfficeResult } from '../core/convert'
-import { frameToView, rotatedSize, transformBox } from '../core/geometry'
+import { type Box, frameToView, rotatedSize, transformBox } from '../core/geometry'
 import type { Bounds } from '../core/pageText'
 import { PDFDocument } from 'pdf-lib'
 import type { Ocr, OcrLang } from '../core/ocr'
@@ -30,7 +30,7 @@ import { convert } from '../services/convert'
 import { OfficeError } from '../core/office'
 import { isOffice, officeFileToPdf, type OfficeSettings } from '../services/office'
 import { recognizePages } from '../services/ocr'
-import { readForm } from '../services/forms'
+import { hasForm, pageFields, readForm } from '../services/forms'
 import { importImage } from '../services/images'
 import { forgetSource, pageView, textNow } from '../services/pageDoc'
 import * as pdfjs from '../services/pdfjs'
@@ -1216,6 +1216,28 @@ function wholeText(p: Page): Promise<TextItem[]> {
 }
 
 let searchRun = 0
+/** What was typed into fields and added as text, by where it stands on the page as displayed. It comes after the matches in the page's own text. */
+export async function boxesWith(page: Page, query: string): Promise<Box[]> {
+  if (!query.trim()) return []
+  const has = (str: string) => findInItems([{ str, hasEOL: false }], query).length > 0
+  const [rot, w, h] = [totalRot(page), page.width, page.height]
+  const found: { box: Box; frame: Rot }[] = []
+  if (hasForm(page))
+    for (const f of await pageFields(page)) {
+      if (f.password || f.kind === 'check' || f.kind === 'radio') continue
+      const value = page.form?.[f.name] ?? page.flow?.carry?.page.form?.[f.name] ?? f.value
+      const shown = (Array.isArray(value) ? value : [value]).map((v) => f.options.find((o) => o.value === v)?.label ?? v)
+      if (shown.some(has)) found.push({ box: { x: f.x, y: f.y, w: f.w, h: f.h }, frame: rot })
+    }
+  for (const o of page.objects)
+    if ((o.type === 'text' && has(o.text)) || (o.type === 'field' && o.kind !== 'check' && has(o.value))) found.push({ box: { x: o.x, y: o.y, w: o.w, h: o.h }, frame: o.frame })
+  return found.flatMap(({ box, frame }) => {
+    const flat = transformBox(frameToView(frame, 0, w, h), box)
+    const [cx, cy, trim] = [flat.x + flat.w / 2, flat.y + flat.h / 2, page.trim]
+    if (trim && (cx < trim.x || cy < trim.y || cx > trim.x + trim.w || cy > trim.y + trim.h)) return []
+    return [transformBox(frameToView(frame, rot, w, h), box)]
+  })
+}
 export async function runSearch(query: string) {
   const run = ++searchRun
   const d = activeDoc()
@@ -1226,7 +1248,8 @@ export async function runSearch(query: string) {
   for (const [i, p] of d.pages.entries()) {
     const items = await pageText(p).catch(() => [])
     if (later()) return
-    const found = findInItems(items, query)
+    const found = [...findInItems(items, query), ...(await boxesWith(p, query).catch(() => []))]
+    if (later()) return
     if (!found.length) continue
     const firstHit = !hits.length
     found.forEach((_, n) => hits.push({ page: p.id, n }))

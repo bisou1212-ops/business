@@ -85,7 +85,20 @@ export interface RedactObj extends Base {
   /** What was found there, if it was found by searching. */
   text?: string
 }
-export type Obj = TextObj | ImageObj | MarkupObj | NoteObj | ShapeObj | LineObj | InkObj | RedactObj
+/** A new field of a form. Once saved, it is one like any other in the file. */
+export interface FieldObj extends Base {
+  type: 'field'
+  kind: 'text' | 'check' | 'list'
+  name: string
+  multiline: boolean
+  required: boolean
+  /** 0 = as large as fits. */
+  size: number
+  options: string[]
+  value: string
+  border: boolean
+}
+export type Obj = FieldObj | TextObj | ImageObj | MarkupObj | NoteObj | ShapeObj | LineObj | InkObj | RedactObj
 export type ObjType = Obj['type']
 
 /** Written into the page content; everything else becomes a standard PDF annotation. */

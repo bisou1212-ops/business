@@ -6,7 +6,7 @@ import { apply, arrowHead, type Box, frameToPdf, lineEnds, type Matrix, transfor
 import { looks, noteLine, rememberCrop, withHead } from './keep'
 import type { Ocr } from './ocr'
 import { clonePage, collectGarbage, cropPage, detachPage, dropPages, graftPages, setPages, visibleBox } from './pageTree'
-import { adoptForms, fillForms, linkFields, matchFields, stashForm } from './formWrite'
+import { addFields, adoptForms, fillForms, linkFields, matchFields, stashForm } from './formWrite'
 import { hiddenFont, hiddenText, removeHidden } from './ocrWrite'
 import { cleanText, layoutText } from './textLayout'
 import { shiftAnnotation } from './pushWrite'
@@ -150,6 +150,13 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
     if (page.objects.length) await overlay.draw(leaf, refs[i], page)
     if (page.watermark) await overlay.watermark(leaf, page, page.watermark)
   }
+  const fresh = input.pages.flatMap((p, i) => p.objects.flatMap((o) => {
+    if (o.type !== 'field') return []
+    const leaf = leafOf(i)
+    const r = transformBox(frameToPdf(o.frame, visibleBox(leaf)), o)
+    return [{ ...o, leaf, page: refs[i], rect: [r.x, r.y, r.x + r.w, r.y + r.h].map((n) => +n.toFixed(3)), turn: o.frame }]
+  }))
+  if (fresh.length) overlay.fill(addFields(doc, fresh), refs.slice(0, real).map((_, i) => leafOf(i)))
   for (const ref of refs.slice(real)) ctx.delete(ref)
   overlay.finish()
   if (input.bookmarks) {
@@ -183,7 +190,7 @@ class Overlay {
   private constructor(private doc: PDFDocument, private ctx: PDFContext, private input: BuildInput, private fonts: FontSet | null) {}
 
   static async create(doc: PDFDocument, input: BuildInput) {
-    const needsFonts = input.pages.some((p) => p.edits?.length || p.form || p.flow || p.watermark?.kind === 'text' || p.objects.some((o) => o.type === 'text'))
+    const needsFonts = input.pages.some((p) => p.edits?.length || p.form || p.flow || p.watermark?.kind === 'text' || p.objects.some((o) => o.type === 'text' || o.type === 'field'))
     return new Overlay(doc, doc.context, input, needsFonts ? await input.fonts() : null)
   }
 
@@ -196,7 +203,7 @@ class Overlay {
   }
 
   async draw(leaf: PDFPageLeaf, ref: PDFRef, page: Page) {
-    const objects = page.objects.filter((o) => !isRedact(o))
+    const objects = page.objects.filter((o) => !isRedact(o) && o.type !== 'field')
     const crop = visibleBox(leaf)
     const content = objects.filter(isContent)
     // Numbers, signatures and the rest go into forms of their own, as they are not taken off alike.

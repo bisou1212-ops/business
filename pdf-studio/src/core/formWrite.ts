@@ -173,6 +173,46 @@ export const matchFields = (pages: { leaf: PDFPageLeaf; values: FieldValues }[])
     return Object.hasOwn(values, name) ? [{ dict, value: values[name] }] : []
   }))
 
+export interface NewField { leaf: PDFPageLeaf; page: PDFRef; rect: number[]; turn: number; kind: 'text' | 'check' | 'list'; name: string; multiline: boolean; required: boolean; size: number; options: string[]; value: string; border: boolean }
+/** Puts new fields on pages. They still have to be drawn, with `fillForms`. */
+export function addFields(doc: PDFDocument, list: NewField[]): ReturnType<typeof matchFields> {
+  const ctx = doc.context
+  let form = formOf(doc)
+  if (!form) doc.catalog.set(N('AcroForm'), ctx.register((form = ctx.obj({}) as PDFDict)))
+  let fields = form.lookup(N('Fields'))
+  if (!(fields instanceof PDFArray)) form.set(N('Fields'), (fields = PDFArray.withContext(ctx)))
+  // What other programs write with when someone types there.
+  let dr = dictOf(form.lookup(N('DR')))
+  if (!dr) form.set(N('DR'), (dr = ctx.obj({}) as PDFDict))
+  let table = dictOf(dr.lookup(N('Font')))
+  if (!table) dr.set(N('Font'), (table = ctx.obj({}) as PDFDict))
+  if (!table.has(N('Helv'))) table.set(N('Helv'), ctx.register(ctx.obj({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica', Encoding: 'WinAnsiEncoding' })))
+  if (!form.has(N('DA'))) form.set(N('DA'), PDFString.of('/Helv 0 Tf 0 g'))
+  const top = fields as PDFArray
+  const taken = new Set(top.asArray().map((x) => textOf(dictOf(ctx.lookup(x))?.lookup(N('T')))))
+  return list.map((o) => {
+    // A dot would make it a part of another field.
+    const base = cleanText(o.name).replace(/[.\s]+/g, ' ').trim() || o.kind
+    let name = base
+    for (let i = 2; taken.has(name); i++) name = `${base}_${i}`
+    taken.add(name)
+    const options = o.options.filter((x) => x.trim())
+    const flags = (o.required ? 2 : 0) | (o.kind === 'text' && o.multiline ? FLAG.multiline : 0) | (o.kind === 'list' ? FLAG.combo : 0)
+    const dict = ctx.obj({
+      Type: 'Annot', Subtype: 'Widget', FT: { text: 'Tx', check: 'Btn', list: 'Ch' }[o.kind], T: PDFHexString.fromText(name), Rect: o.rect, P: o.page, F: 4, Ff: flags,
+      DA: PDFString.of(`/Helv ${f(o.size)} Tf 0 g`), MK: { ...(o.turn ? { R: o.turn } : {}), ...(o.border ? { BC: [0.4, 0.4, 0.4] } : {}) }, BS: { W: o.border ? 0.75 : 0, S: 'S' },
+      ...(o.kind === 'list' ? { Opt: options.map((x) => PDFHexString.fromText(x)) } : {}),
+    } as never) as unknown as PDFDict
+    const ref = ctx.register(dict)
+    top.push(ref)
+    const annots = PDFArray.withContext(ctx)
+    for (const a of entries(o.leaf.lookup(N('Annots')))) annots.push(a)
+    annots.push(ref)
+    o.leaf.set(N('Annots'), annots)
+    return { dict, value: o.kind === 'list' && !options.includes(o.value) ? '' : o.value }
+  })
+}
+
 /** Writes values into the fields and draws them, so that every program shows the same. */
 export function fillForms(doc: PDFDocument, wanted: ReturnType<typeof matchFields>, all: PDFPageLeaf[], fonts: EditFonts, useFont: UseFont) {
   const { context: ctx } = doc

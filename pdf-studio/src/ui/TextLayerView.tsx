@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { apply, applyVec, frameToView } from '../core/geometry'
+import { apply, applyVec, frameToView, rotatedSize } from '../core/geometry'
 import { findInItems, type TextItem } from '../core/search'
 import { type Page, totalRot } from '../core/types'
 import { TextLayer } from '../services/pdfjs'
 import { pageView } from '../services/pageDoc'
-import { pageText } from '../state/actions'
+import { boxesWith, pageText } from '../state/actions'
 import { useStore } from '../state/store'
 
 interface Mark {
@@ -79,13 +79,16 @@ export function TextLayerView({ page, pxPerPt, selectable }: { page: Page; pxPer
   }, [src, index, rotation, page.edits, page.flow, page.ocr])
 
   useEffect(() => {
-    if (!layer || !query.trim()) return setMarks([])
+    if (!query.trim()) return setMarks([])
+    // A page with text of its own is searched when that has been read.
+    if (!layer && (src || page.flow || page.ocr)) return setMarks([])
+    let gone = false
     const box = host.current!.parentElement!.getBoundingClientRect()
-    setMarks(
-      findInItems(layer.items, query).map((hit, n) => ({
+    const items = layer?.items ?? []
+    const own = findInItems(items, query).map((hit, n) => ({
         n,
         rects: hit.flatMap(([i, from, to]) => {
-          const node = layer.divs[i]?.firstChild
+          const node = layer!.divs[i]?.firstChild
           if (!node) return []
           const range = document.createRange()
           range.setStart(node, Math.min(from, node.textContent!.length))
@@ -94,9 +97,14 @@ export function TextLayerView({ page, pxPerPt, selectable }: { page: Page; pxPer
             x: (r.left - box.left) / box.width, y: (r.top - box.top) / box.height, w: r.width / box.width, h: r.height / box.height,
           }))
         }),
-      })),
-    )
-  }, [layer, query])
+      }))
+    setMarks(own)
+    const [w, h] = rotatedSize(rotation, page.width, page.height)
+    boxesWith(page, query).then((extra) => {
+      if (!gone && extra.length) setMarks([...own, ...extra.map((b, i) => ({ n: own.length + i, rects: [{ x: b.x / w, y: b.y / h, w: b.w / w, h: b.h / h }] }))])
+    }, () => {})
+    return () => void (gone = true)
+  }, [layer, query, page])
 
   useEffect(() => {
     if (active >= 0) host.current?.parentElement?.querySelector('[data-hit=active]')?.scrollIntoView({ block: 'center', inline: 'nearest' })

@@ -7,7 +7,7 @@ import type { Start } from '../core/chapters'
 import { create } from 'zustand'
 import type { Compared } from '../services/compare'
 import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
-import type { Asset, FontFamily, Obj, ObjType, Page } from '../core/types'
+import type { Asset, FieldObj, FontFamily, Obj, ObjType, Page } from '../core/types'
 import type { FormInfo } from '../services/forms'
 import type { PDFDocumentProxy } from '../services/pdfjs'
 import type { Target } from '../services/platform'
@@ -108,6 +108,8 @@ interface State {
   placing: Placing | null
   /** Text or note whose content is being typed. */
   editing: string | null
+  /** What the tool for form fields makes. */
+  fieldKind: FieldObj['kind']
   /** Line of the original text being edited. */
   /** `lines` when a whole paragraph is open rather than one line. */
   textEdit: { page: string; line: string; lines?: string[] } | null
@@ -151,6 +153,7 @@ export const useStore = create<State>(() => ({
   tool: 'select',
   placing: null,
   editing: null,
+  fieldKind: 'text',
   textEdit: null,
   picture: null,
   redact: { kinds: ['resident', 'phone', 'email', 'card', 'account', 'license'], words: '', color: 'black', note: '' },

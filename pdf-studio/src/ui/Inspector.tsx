@@ -1,6 +1,6 @@
 import { shownSize } from '../core/trim'
 import { AlignCenter, AlignLeft, AlignRight, Trash2 } from 'lucide-react'
-import type { FontFamily, Obj, TextObj } from '../core/types'
+import type { FieldObj, FontFamily, Obj, TextObj } from '../core/types'
 import { isRead } from '../core/types'
 import { type Key, useT } from '../state/i18n'
 import { type Doc, pickTool, removeObject, selectObject, set, sources, type Style, updateObject, useStore } from '../state/store'
@@ -118,6 +118,7 @@ function ObjectPanel({ o, page }: { o: Obj; page: string }) {
         </button>
       </div>
       {o.type === 'redact' && <><p className="text-dim">{t('redactMark')}</p>{o.text && <p className="break-all">{o.text}</p>}<button className="btn" onClick={() => pickTool('redact')}>{t('redactBack')}</button></>}
+      {o.type === 'field' && <FieldControls o={o} patch={patch} />}
       {o.type === 'note' && (
         <textarea
           autoFocus
@@ -159,9 +160,9 @@ function ObjectPanel({ o, page }: { o: Obj; page: string }) {
           <Range label={t('thickness')} min={0.5} max={12} step={0.5} unit="" value={o.stroke} onChange={(stroke) => patch({ stroke }, 'stroke')} />
         </Row>
       )}
-      <Row label={t('opacity')}>
+      {o.type !== 'field' && <Row label={t('opacity')}>
         <Range label={t('opacity')} min={10} max={100} step={5} unit="%" value={Math.round(o.opacity * 100)} onChange={(n) => patch({ opacity: n / 100 }, 'opacity')} />
-      </Row>
+      </Row>}
       {!('rects' in o) && o.type !== 'note' && (
         <>
           <h3 className="border-t border-edge pt-3 text-dim">{t('position')}</h3>
@@ -183,6 +184,48 @@ function ObjectPanel({ o, page }: { o: Obj; page: string }) {
   )
 }
 
+function FieldControls({ o, patch }: { o: FieldObj; patch: (p: Partial<FieldObj>, merge?: string) => void }) {
+  const t = useT()
+  const box = (k: 'multiline' | 'required' | 'border', label: string) => (
+    <label className="flex items-center gap-1.5"><input type="checkbox" className="accent-accent" checked={o[k]} onChange={(e) => patch({ [k]: e.target.checked })} />{label}</label>
+  )
+  return (
+    <>
+      <p className="text-dim">{t(`field_${o.kind}`)}</p>
+      <label className="grid gap-1"><span className="text-dim">{t('fieldName')}</span>
+        <input className="field" value={o.name} onChange={(e) => patch({ name: e.target.value }, 'name')} /></label>
+      {o.kind === 'list' && (
+        <label className="grid gap-1"><span className="text-dim">{t('fieldOptions')}</span>
+          <textarea className="field min-h-24 resize-y" value={o.options.join('\n')} onChange={(e) => patch({ options: e.target.value.split('\n') }, 'options')} /></label>
+      )}
+      {o.kind === 'check' ? (
+        <label className="flex items-center gap-1.5"><input type="checkbox" className="accent-accent" checked={!!o.value} onChange={(e) => patch({ value: e.target.checked ? 'Yes' : '' })} />{t('fieldChecked')}</label>
+      ) : (
+        <label className="grid gap-1"><span className="text-dim">{t('fieldValue')}</span>
+          {o.kind === 'list' ? (
+            <select className="field" value={o.options.includes(o.value) ? o.value : ''} onChange={(e) => patch({ value: e.target.value })}>
+              <option value="">{t('none')}</option>
+              {[...new Set(o.options.filter((x) => x.trim()))].map((x) => <option key={x}>{x}</option>)}
+            </select>
+          ) : o.multiline ? (
+            <textarea className="field min-h-16 resize-y" value={o.value} onChange={(e) => patch({ value: e.target.value }, 'value')} />
+          ) : (
+            <input className="field" value={o.value} onChange={(e) => patch({ value: e.target.value }, 'value')} />
+          )}
+        </label>
+      )}
+      {o.kind !== 'check' && <Row label={t('size')}><div className="flex items-center gap-2">
+        <label className="flex shrink-0 items-center gap-1"><input type="checkbox" className="accent-accent" checked={!o.size} onChange={(e) => patch({ size: e.target.checked ? 0 : 11 })} />{t('fieldAuto')}</label>
+        {o.size > 0 && <NumberField label={t('size')} value={o.size} min={4} max={100} onChange={(size) => patch({ size })} />}
+      </div></Row>}
+      {o.kind === 'text' && box('multiline', t('fieldMultiline'))}
+      {box('required', t('requiredField'))}
+      {box('border', t('fieldBorder'))}
+      <button className="btn" onClick={() => { pickTool('field'); set({ fieldKind: o.kind }) }}>{t('fieldMore')}</button>
+    </>
+  )
+}
+
 /** What there is to fill in, and what the form would do by itself elsewhere. */
 function FormFacts({ doc }: { doc: Doc }) {
   const t = useT()
@@ -198,7 +241,7 @@ function FormFacts({ doc }: { doc: Doc }) {
 
 const HINTS: Record<string, Key> = {
   highlight: 'hintMarkup', underline: 'hintMarkup', strikeout: 'hintMarkup', text: 'hintText', editText: 'hintEditText', editImage: 'hintEditImage', fillIn: 'hintFill', note: 'hintNote',
-  rect: 'hintDraw', ellipse: 'hintDraw', line: 'hintDraw', arrow: 'hintDraw', ink: 'hintDraw',
+  rect: 'hintDraw', ellipse: 'hintDraw', line: 'hintDraw', arrow: 'hintDraw', ink: 'hintDraw', field: 'hintField',
 }
 
 /** Defaults for the active tool, or facts about the document when just selecting. */

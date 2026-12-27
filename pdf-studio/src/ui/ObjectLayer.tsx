@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { applyVec, apply, type Box, frameToView, invert, rotatedSize } from '../core/geometry'
 import { LINE_HEIGHT } from '../core/textLayout'
-import { type InkObj, isRead, layerOf, type LineObj, type Obj, isRedact, type Page, type Point, type RedactObj, type ShapeObj, type TextObj, totalRot, uid, zOrder } from '../core/types'
+import { type FieldObj, type InkObj, isRead, layerOf, type LineObj, type Obj, isRedact, type Page, type Point, type RedactObj, type ShapeObj, type TextObj, totalRot, uid, zOrder } from '../core/types'
 import { NOTE_SIZE } from '../core/writer'
 import { loadFonts } from '../services/fonts'
 import { tr } from '../state/i18n'
-import { addObject, assets, get, patchDoc, removeObject, selectObject, set, toast, updateObject, useDoc, useStore } from '../state/store'
+import { activeDoc, addObject, assets, get, patchDoc, removeObject, selectObject, set, sources, toast, updateObject, useDoc, useStore } from '../state/store'
 import { fitText, fontNames, frameTransform, Shape } from './Shape'
 
 const MIN = 6
@@ -59,8 +59,14 @@ const lineBox = (a: Point, b: Point): Box & Pick<LineObj, 'from'> => ({
   from: [a[0] > b[0] ? 1 : 0, a[1] > b[1] ? 1 : 0],
 })
 
+/** "Name 3": the first number that no field here has yet. */
+function freeName(kind: FieldObj['kind']): string {
+  const taken = new Set(activeDoc()?.pages.flatMap((p) => [...p.objects.flatMap((o) => (o.type === 'field' ? [o.name] : [])), ...((p.src && sources.get(p.src)?.form?.fields.keys()) || [])]))
+  for (let i = 1; ; i++) if (!taken.has(`${tr(`field_${kind}`)} ${i}`)) return `${tr(`field_${kind}`)} ${i}`
+}
+
 /** Builds the object being drawn from the pointer's path, in view coordinates. */
-function drawn(page: Page, points: Point[], square: boolean): ShapeObj | LineObj | InkObj | RedactObj | null {
+function drawn(page: Page, points: Point[], square: boolean): ShapeObj | LineObj | InkObj | RedactObj | FieldObj | null {
   const { tool, style } = get()
   const base = { id: uid(), frame: totalRot(page), opacity: 1, color: style.line, stroke: style.stroke }
   const a = points[0]
@@ -84,6 +90,14 @@ function drawn(page: Page, points: Point[], square: boolean): ShapeObj | LineObj
     const { from: _, ...box } = lineBox(a, b)
     return box.w < 3 || box.h < 3 ? null : { id: base.id, frame: base.frame, opacity: 1, type: 'redact', ...box }
   }
+  if (tool === 'field') {
+    const { from: _, ...box } = lineBox(a, b)
+    const kind = get().fieldKind
+    // A click is enough for one of the usual size.
+    const [W, H] = kind === 'check' ? [14, 14] : [kind === 'text' ? 160 : 120, 20]
+    const place = box.w < 6 || box.h < 6 ? { x: a[0], y: a[1] - H / 2, w: W, h: H } : box
+    return { id: base.id, frame: base.frame, opacity: 1, type: 'field', kind, name: freeName(kind), multiline: kind === 'text' && place.h > 44, required: false, size: 0, options: kind === 'list' ? [`${tr('fieldOption')} 1`, `${tr('fieldOption')} 2`] : [], value: '', border: true, ...place }
+  }
   if (tool !== 'rect' && tool !== 'ellipse') return null
   if (square) {
     const s = Math.max(Math.abs(dx), Math.abs(dy))
@@ -103,7 +117,7 @@ export function ObjectLayer({ page, px }: { page: Page; px: number }) {
   const placing = useStore((s) => s.placing)
   const editing = useStore((s) => s.editing)
   const selected = doc.object?.page === page.id ? doc.object.id : null
-  const drawing = ['rect', 'ellipse', 'line', 'arrow', 'ink', 'redact'].includes(tool)
+  const drawing = ['rect', 'ellipse', 'line', 'arrow', 'ink', 'redact', 'field'].includes(tool)
   const capturing = !doc.locked && (drawing || tool === 'text' || tool === 'note' || !!placing)
   const interactive = !doc.locked && tool === 'select' && !placing
 

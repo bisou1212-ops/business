@@ -39,6 +39,21 @@ export const Shape = memo(function Shape({ o, hideText }: { o: Obj; hideText?: b
       )
     case 'image':
       return <image href={assets.get(o.asset)?.url} x={o.x} y={o.y} width={o.w} height={o.h} preserveAspectRatio="none" opacity={o.opacity} />
+    case 'field': {
+      const label = o.kind === 'check' ? '' : o.value || o.name
+      const size = Math.min(o.size || 12, o.h * 0.75, 14)
+      return (
+        <g data-field={o.name}>
+          <title>{o.name}</title>
+          <rect x={o.x} y={o.y} width={o.w} height={o.h} fill="#1971c2" fillOpacity={0.13} stroke="#1971c2" strokeWidth={0.75} strokeDasharray={o.border ? undefined : '3 2'} />
+          {o.kind === 'check' && o.value && <path d={`M ${o.x + o.w * 0.22} ${o.y + o.h * 0.5} L ${o.x + o.w * 0.42} ${o.y + o.h * 0.72} L ${o.x + o.w * 0.78} ${o.y + o.h * 0.26}`} fill="none" stroke="#111" strokeWidth={Math.min(o.w, o.h) * 0.11} />}
+          <svg x={o.x} y={o.y} width={o.w} height={o.h}>
+            <text x={3} y={o.multiline ? size : o.h / 2 + size * 0.36} fontSize={size} fill={o.value ? '#111' : '#1864ab'} opacity={o.value ? 1 : 0.8}>{label}</text>
+          </svg>
+          {o.kind === 'list' && <path d={`M ${o.x + o.w - 11} ${o.y + o.h / 2 - 2} h 7 l -3.5 4 z`} fill="#1864ab" />}
+        </g>
+      )
+    }
     case 'redact':
       return (
         <g className="redact-mark">
