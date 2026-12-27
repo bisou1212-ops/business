@@ -1,7 +1,9 @@
 import { PDFArray, PDFContext, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, type PDFObject, PDFPageLeaf, PDFRef, PDFStream, PDFString } from 'pdf-lib'
 import { embedFont, glyphHex, type Subsetter } from './fontEmbed'
 import { apply, arrowHead, type Box, frameToPdf, lineEnds, type Matrix, transformBox } from './geometry'
+import type { Ocr } from './ocr'
 import { clonePage, collectGarbage, detachPage, dropPages, graftPages, setPages, visibleBox } from './pageTree'
+import { hiddenFont, hiddenText } from './ocrWrite'
 import { cleanText, layoutText } from './textLayout'
 import { shiftAnnotation } from './pushWrite'
 import { applyTextEdits } from './textWrite'
@@ -99,6 +101,7 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
     leaf.set(N('Rotate'), PDFNumber.of(totalRot(page)))
     const carry = page.flow?.carry
     if (carry) overlay.carry(leaf, refs[i], leafOf(extra++), carry, away.get(carry.from)?.get(carry.part))
+    if (page.ocr?.lines.length) overlay.hidden(leaf, page.ocr)
     if (page.objects.length) await overlay.draw(leaf, refs[i], page.objects)
   }
   for (const ref of refs.slice(real)) ctx.delete(ref)
@@ -173,6 +176,14 @@ class Overlay {
       }
       leaf.set(N('Annots'), all)
     }
+  }
+
+  private hiddenFont: PDFRef | null = null
+  /** Recognised text: found and copied, but never seen. */
+  hidden(leaf: PDFPageLeaf, ocr: Ocr) {
+    const crop = visibleBox(leaf)
+    const T = (this.hiddenFont ??= hiddenFont(this.ctx))
+    this.place(leaf, this.form(crop, `${cm(frameToPdf(ocr.frame, crop))}\n${hiddenText(ocr, 'T')}`, { Font: { T } }))
   }
 
   private form(box: Box, body: string, resources: Record<string, unknown>) {

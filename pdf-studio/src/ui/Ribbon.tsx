@@ -1,7 +1,7 @@
 import {
   ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Info, Languages, Lock, LockOpen,
   type LucideIcon, Minus, Moon, MousePointer2, PenLine, Printer, Redo2, RotateCcw, RotateCw, Save, SaveAll, Search, Signature, Split, Square, SquarePlus, StickyNote,
-  Hash, PanelTop, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2,
+  FileText, ScanText, Hash, PanelTop, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { MarkupObj } from '../core/types'
@@ -88,6 +88,10 @@ export function Ribbon() {
       ]],
     ],
     tools: [
+      ['ocrGroup', [
+        { key: 'ocr', icon: ScanText, off: ro, run: act.recognize },
+        { key: 'ocrText', icon: FileText, off: !doc?.pages.some((p) => p.ocr), run: act.showRecognized },
+      ]],
       ['protection', [
         { key: 'protect', icon: Lock, off: ro, on: !!doc?.password, run: act.protect },
         ...(doc?.locked ? [{ key: 'unlock' as const, icon: LockOpen, run: act.unlock }] : []),

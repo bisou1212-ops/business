@@ -18,6 +18,7 @@ for (const [path, p] of Object.entries(lock.packages)) {
   add(path.split('node_modules/').pop(), p.version, p.license, [path, join(path, 'wasm'), join(path, 'standard_fonts'), join(path, 'cmaps')])
 }
 add('qpdf (inside qpdf-wasm)', '12.2.0', 'Apache-2.0; https://github.com/qpdf/qpdf', [])
+add('Tesseract, Leptonica, trained data for Korean and English, glyphless font (inside tesseract.js-core, @tesseract.js-data)', '', 'Apache-2.0; Leptonica: BSD-2-Clause; https://github.com/tesseract-ocr', [])
 add('zlib and libjpeg-turbo (inside qpdf-wasm)', '', 'Zlib; IJG and BSD-3-Clause', [])
 for (const [font, file] of [['Noto Sans KR (static instances, layout tables removed)', 'OFL-NotoSansKR.txt'], ['Nanum Myeongjo', 'OFL-NanumMyeongjo.txt']]) {
   texts.set(readFileSync(`src/assets/fonts/${file}`, 'utf8').trim(), [`${font} (OFL-1.1)`])

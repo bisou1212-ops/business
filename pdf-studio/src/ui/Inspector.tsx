@@ -1,6 +1,6 @@
 import { AlignCenter, AlignLeft, AlignRight, Trash2 } from 'lucide-react'
 import type { FontFamily, Obj, TextObj } from '../core/types'
-import { totalRot } from '../core/types'
+import { isRead, totalRot } from '../core/types'
 import { rotatedSize } from '../core/geometry'
 import { type Key, useT } from '../state/i18n'
 import { type Doc, removeObject, selectObject, set, type Style, updateObject, useStore } from '../state/store'
@@ -228,9 +228,9 @@ function ToolPanel({ doc }: { doc: Doc }) {
       {!doc.locked && page && (
         <>
           <h3 className="border-t border-edge pt-3 font-semibold">{t('objectsOnPage')}</h3>
-          {page.objects.length ? (
+          {page.objects.some((o) => !isRead(o)) ? (
             <ul className="-mx-1">
-              {page.objects.map((o) => (
+              {page.objects.filter((o) => !isRead(o)).map((o) => (
                 <li key={o.id}>
                   <button className="w-full truncate rounded px-1 py-1 text-left hover:bg-hover" onClick={() => selectObject({ page: page.id, id: o.id })}>
                     {t(o.type)}

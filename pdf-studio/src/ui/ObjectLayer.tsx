@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { applyVec, apply, type Box, frameToView, invert, rotatedSize } from '../core/geometry'
 import { LINE_HEIGHT } from '../core/textLayout'
-import { type InkObj, layerOf, type LineObj, type Obj, type Page, type Point, type ShapeObj, type TextObj, totalRot, uid, zOrder } from '../core/types'
+import { type InkObj, isRead, layerOf, type LineObj, type Obj, type Page, type Point, type ShapeObj, type TextObj, totalRot, uid, zOrder } from '../core/types'
 import { NOTE_SIZE } from '../core/writer'
 import { loadFonts } from '../services/fonts'
 import { tr } from '../state/i18n'
@@ -113,7 +113,7 @@ export function ObjectLayer({ page, px }: { page: Page; px: number }) {
     return [((e.clientX - r.left) * w) / r.width, ((e.clientY - r.top) * h) / r.height]
   }
   const toFrame = (o: Obj) => invert(frameToView(o.frame, totalRot(page), page.width, page.height))
-  const objs = page.objects.map((o) => (drag && drag.kind !== 'draw' && drag.now.id === o.id ? drag.now : o))
+  const objs = page.objects.filter((o) => !isRead(o)).map((o) => (drag && drag.kind !== 'draw' && drag.now.id === o.id ? drag.now : o))
 
   const click = async (p: Point) => {
     const frame = totalRot(page)

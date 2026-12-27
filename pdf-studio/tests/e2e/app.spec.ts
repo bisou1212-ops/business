@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { encrypt } from '../../src/core/qpdf'
-import { PDFDocument } from 'pdf-lib'
+import { degrees, PDFDocument } from 'pdf-lib'
 import { readPageText } from '../../src/core/pageText'
 import { buildPdf } from '../../src/core/writer'
 import { fonts, makePdf, openPdf, page as docPage, textObj } from '../unit/helpers'
@@ -644,6 +644,73 @@ test('쪽 번호 범위와 시작 번호, 추출한 쪽의 번호', async ({ pag
   await page.keyboard.press('Control+z')
   await page.keyboard.press('Control+z')
   expect(await texts((await save(page)).bytes)).toEqual(['A-1', 'A-2', 'A-3', 'A-4'])
+})
+
+/** A scan as scanners make it: a picture that fills the page, here lying on its side in the file. */
+async function scanned() {
+  const doc = await PDFDocument.create()
+  const text = doc.addPage([595, 842])
+  text.drawText('This page has text of its own and does not need to be read again.', { x: 50, y: 700, size: 12 })
+  const jpg = await doc.embedJpg(readFileSync('tests/fixtures/contract.jpg'))
+  const p = doc.addPage([595, 300])
+  p.drawImage(jpg, { x: 0, y: 0, width: 595, height: 300 })
+  p.setRotation(degrees(90))
+  return Buffer.from(await doc.save())
+}
+
+test('스캔한 쪽의 글자를 인식해 검색하고 저장한다', async ({ page }) => {
+  test.setTimeout(120000)
+  await open(page, { name: '스캔.pdf', bytes: await scanned() })
+  await tab(page, '도구')
+  await expect(page.getByRole('button', { name: '인식한 글자' })).toBeDisabled()
+  await cmd(page, '글자 인식(OCR)')
+  const form = page.getByRole('dialog')
+  // Only the scan is offered.
+  await expect(form.getByText('글자 정보가 없는 쪽 모두 (1쪽)')).toBeVisible()
+  await form.getByRole('button', { name: '인식 시작' }).click()
+  const text = form.getByLabel('인식한 글자')
+  await expect(text).toHaveValue(/공급하는 유압 실린더/, { timeout: 90000 })
+  await expect(text).toHaveValue(/공급 계약을 체결한다/)
+  await expect(form.getByText('1쪽을 인식했습니다.')).toBeVisible()
+  await form.getByRole('button', { name: '닫기' }).click()
+
+  await page.keyboard.press('Control+f')
+  await page.getByPlaceholder('문서에서 찾기').fill('유압 실린더')
+  const hit = page.locator('[data-hit=active]').first()
+  await expect(hit).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  const { bytes } = await save(page)
+  expect((await texts(bytes))[1]).toMatch(/유압 실린더/)
+  // Once saved, the page counts as one with text; undo takes it off again.
+  await page.keyboard.press('Control+z')
+  expect((await texts((await save(page)).bytes))[1]).toBe('')
+})
+
+test('이미지로 연 문서도 인식하고, 도중에 멈출 수 있다', async ({ page }) => {
+  test.setTimeout(120000)
+  await choose(page, page.getByRole('button', { name: '열기', exact: true }), { name: '사진.jpg', bytes: readFileSync('tests/fixtures/contract.jpg') })
+  await expect(page.getByRole('button', { name: '닫기 사진.pdf' })).toBeVisible()
+  await tab(page, '도구')
+  await cmd(page, '글자 인식(OCR)')
+  const form = page.getByRole('dialog')
+  await form.getByRole('button', { name: '인식 시작' }).click()
+  await page.getByRole('button', { name: '취소' }).click()
+  await expect(page.getByText('글자를 인식하는 중')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '인식한 글자' })).toBeDisabled()
+  await cmd(page, '글자 인식(OCR)')
+  await form.getByRole('button', { name: '인식 시작' }).click()
+  await expect(form.getByLabel('인식한 글자')).toHaveValue(/유압 실린더/, { timeout: 90000 })
+  await form.getByRole('button', { name: '닫기' }).click()
+  // The picture no longer covers matches, and its text can be selected.
+  await page.keyboard.press('Control+f')
+  await page.getByPlaceholder('문서에서 찾기').fill('실린더')
+  const hit = page.locator('[data-hit=active]').first()
+  await expect(hit).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.locator('.textLayer span', { hasText: '실린더' }).first().dblclick()
+  expect(await page.evaluate(() => getSelection()!.toString())).toContain('실린더')
+  expect((await texts((await save(page)).bytes))[0]).toMatch(/유압 실린더/)
 })
 
 /** Average colour of the page in a coarse grid: enough to notice anything moved, missing or recoloured. */

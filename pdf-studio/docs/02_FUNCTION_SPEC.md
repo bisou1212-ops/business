@@ -15,7 +15,7 @@
 | Content Edit | 넘치는 내용을 다음 쪽으로 넘기기 | 0.6.0 |
 | Page | 쪽 번호, 머리말, 꼬리말 넣기·바꾸기·지우기 | 0.7.0 |
 | Content Edit | 기존 이미지 수정 | 후속 |
-| OCR | 한국어·영어 OCR, 검색 가능 PDF | 후속 |
+| OCR | 한국어·영어 OCR, 검색 가능 PDF | 0.8.0 |
 | Convert | 이미지·Office 형식 변환 | 후속 |
 | Security | 암호, 권한, 영구 삭제 | 후속 |
 

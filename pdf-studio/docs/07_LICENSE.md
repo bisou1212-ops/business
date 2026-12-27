@@ -9,6 +9,9 @@
 | PDF.js | 6.5.438 | Apache-2.0 (내장 글꼴·디코더는 개별 고지) |
 | pdf-lib | 1.17.1 | MIT |
 | qpdf (`@neslinesli93/qpdf-wasm`) | qpdf 12.2.0 / 0.3.1 | Apache-2.0 / ISC |
+| Tesseract (`tesseract.js-core`) | 7.0.0 | Apache-2.0 (Leptonica는 BSD-2-Clause) |
+| Tesseract 한국어·영어 학습 데이터 (`@tesseract.js-data`, best_int) | 1.0.0 | 데이터 Apache-2.0, 패키지 MIT |
+| 투명 글꼴 (Tesseract `pdf.ttf`) | - | Apache-2.0 |
 | HarfBuzz (`harfbuzzjs`) | 1.6.4 | MIT |
 | fontdb (설치된 글꼴 찾기) | 0.23 | MIT |
 | zustand, fflate | 5.1.1, 0.8.4 | MIT |

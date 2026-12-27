@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { applyMarks, coversText, hasMarks, type Marks, numberOf, type OldMarks, type Taken } from '../core/marks'
 import { rotatedSize } from '../core/geometry'
 import { parseRanges } from '../core/ranges'
@@ -108,11 +109,10 @@ export function MarksForm({ spec, done }: { spec: Extract<DialogKind, { kind: 'm
   const insert = (what: string) => {
     const el = inputs.current[cell.current.join()]!
     const [a, b] = [el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length]
-    setCell(cell.current, el.value.slice(0, a) + what + el.value.slice(b))
-    requestAnimationFrame(() => {
-      el.focus()
-      el.setSelectionRange(a + what.length, a + what.length)
-    })
+    // At once, so that whatever is typed next goes in the right place.
+    flushSync(() => setCell(cell.current, el.value.slice(0, a) + what + el.value.slice(b)))
+    el.focus()
+    el.setSelectionRange(a + what.length, a + what.length)
   }
   const today = new Date()
   const date = [today.getFullYear(), today.getMonth() + 1, today.getDate()].map((n) => String(n).padStart(2, '0')).join('-')

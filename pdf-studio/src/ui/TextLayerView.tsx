@@ -26,7 +26,7 @@ export function TextLayerView({ page, pxPerPt, selectable }: { page: Page; pxPer
 
   useEffect(() => {
     const el = host.current!
-    if (!src && !page.flow) return
+    if (!src && !page.flow && !page.ocr) return
     let stopped = false
     let tl: TextLayer | null = null
     const load = async () => {
@@ -48,7 +48,7 @@ export function TextLayerView({ page, pxPerPt, selectable }: { page: Page; pxPer
       setLayer(null)
     }
     // Text depends only on the source page and rotation, not on added objects.
-  }, [src, index, rotation, page.edits, page.flow])
+  }, [src, index, rotation, page.edits, page.flow, page.ocr])
 
   useEffect(() => {
     if (!layer || !query.trim()) return setMarks([])

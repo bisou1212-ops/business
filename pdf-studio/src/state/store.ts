@@ -61,6 +61,8 @@ export type DialogKind =
   | { kind: 'signature' }
   | { kind: 'print'; pages: number; current: number; selected: number[] }
   | { kind: 'marks'; mode: 'number' | 'text' }
+  | { kind: 'ocr'; current: number; selected: number[] }
+  | { kind: 'ocrText'; page: number; note?: string }
   | { kind: 'about' }
 
 interface State {

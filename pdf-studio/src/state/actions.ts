@@ -1,6 +1,7 @@
 import { applyMarks, inheritMarks, stamp } from '../core/marks'
 import { reflow } from '../core/reflow'
 import { rotatedSize } from '../core/geometry'
+import type { OcrLang } from '../core/ocr'
 import { decrypt, encrypt, isOwnerPassword, setQpdfWasm } from '../core/qpdf'
 import { type Paper, sheetFor } from '../core/paper'
 import { moveItems } from '../core/ranges'
@@ -9,6 +10,7 @@ import { type Page, type Rot, totalRot, uid } from '../core/types'
 import { buildPdf } from '../core/writer'
 import qpdfUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
 import { currentFonts, loadFonts } from '../services/fonts'
+import { recognizePages } from '../services/ocr'
 import { importImage } from '../services/images'
 import { forgetSource, pageView, textNow } from '../services/pageDoc'
 import * as pdfjs from '../services/pdfjs'
@@ -429,6 +431,42 @@ export async function editMarks(mode: 'number' | 'text') {
 
 export const insertDialog = async () => insertFiles(await pickFiles(['pdf', 'image'], true))
 
+// ---------------------------------------------------------------- text recognition
+
+/** Reads scanned pages and lays the text invisibly over them. */
+export async function recognize() {
+  const d = activeDoc()
+  if (!d || d.locked || get().busy || get().dialog) return
+  set({ editing: null, textEdit: null })
+  const selected = d.pages.flatMap((p, i) => (d.selection.includes(p.id) ? [i] : []))
+  const answer = await ask<{ pages: number[]; lang: OcrLang }>({ kind: 'ocr', current: d.current, selected })
+  if (!answer) return
+  const pages = answer.pages.map((i) => d.pages[i])
+  const abort = new AbortController()
+  try {
+    const run = await busy('ocrBusy', () => {
+      const show = (n: number) => set({ busy: `${tr('ocrBusy')} ${n}/${pages.length}` })
+      set({ cancel: () => abort.abort() })
+      show(0)
+      return recognizePages(pages, answer.lang, abort.signal, (n) => !abort.signal.aborted && show(n))
+    })
+    if (activeDoc()?.id !== d.id) return
+    if (run.failed.length) toast(tr('ocrFailed', run.failed.map((id) => d.pages.findIndex((p) => p.id === id) + 1).join(', ')), 'error')
+    if (!run.done.size) return
+    patchDoc(d.id, { object: null })
+    edit((all) => all.map((p) => (run.done.has(p.id) ? { ...p, ocr: run.done.get(p.id)!, objects: p.objects.map((o) => (o.type === 'image' ? { ...o, read: true } : o)) } : p)))
+    const first = d.pages.findIndex((p) => run.done.has(p.id))
+    await ask({ kind: 'ocrText', page: first, note: tr(abort.signal.aborted ? 'ocrStopped' : 'ocrDone', run.done.size) })
+  } catch (e) {
+    console.warn(e)
+    toast(tr('ocrError', message(e)), 'error')
+  }
+}
+export const showRecognized = () => {
+  const d = activeDoc()
+  if (d?.pages.some((p) => p.ocr) && !get().dialog) void ask({ kind: 'ocrText', page: d.current })
+}
+
 // ---------------------------------------------------------------- objects that are placed with a click
 
 export async function placeImage(file?: Picked) {
@@ -450,12 +488,12 @@ export async function placeSignature() {
 const textCache = new Map<string, Promise<TextItem[]>>()
 /** Text of a source page, in the same order as the text layer's elements. */
 export function pageText(p: Page): Promise<TextItem[]> {
-  if (!p.src && !p.flow) return Promise.resolve([])
+  if (!p.src && !p.flow && !p.ocr) return Promise.resolve([])
   const read = async () => {
     const { pdf, index } = await pageView(p)
     return ((await (await pdf.getPage(index + 1)).getTextContent()).items as TextItem[]).filter((i) => i.str !== undefined)
   }
-  if (p.edits || p.flow) return read()
+  if (p.edits || p.flow || p.ocr) return read()
   const key = `${p.src}/${p.index}`
   let t = textCache.get(key)
   if (!t) {

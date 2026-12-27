@@ -1,4 +1,5 @@
 import type { Marks } from './marks'
+import type { Ocr } from './ocr'
 import type { FlowIn } from './push'
 import type { TextEdit } from './textEdit'
 
@@ -38,6 +39,8 @@ export interface TextObj extends Base {
 export interface ImageObj extends Base {
   type: 'image'
   asset: string
+  /** Its text has been recognised: it stays in place under that text. */
+  read?: boolean
 }
 export interface MarkupObj extends Base {
   type: 'highlight' | 'underline' | 'strikeout'
@@ -97,6 +100,8 @@ export interface Page {
   flow?: PageFlow
   /** Headers, footers and page numbers added here. */
   marks?: Marks
+  /** Text recognised on a scan, kept invisible over it. */
+  ocr?: Ocr
 }
 
 export interface PageFlow extends FlowIn {
@@ -125,6 +130,8 @@ export interface Asset {
 }
 
 export const totalRot = (p: Page) => ((p.baseRotate + p.rotate) % 360) as Rot
+
+export const isRead = (o: Obj) => o.type === 'image' && !!o.read
 
 let n = 0
 export const uid = () => `${Date.now().toString(36)}${(n++).toString(36)}${Math.random().toString(36).slice(2, 6)}`

@@ -25,7 +25,7 @@ function singlePage(page: Page) {
   let made = single.get(key)
   if (!made) {
     made = buildPdf({
-      pages: [{ ...page, rotate: 0, objects: [], edits: undefined, flow: undefined }],
+      pages: [{ ...page, rotate: 0, objects: [], edits: undefined, flow: undefined, ocr: undefined }],
       source: (id) => sources.get(id)!.bytes,
       asset: () => { throw new Error('unused') },
       fonts: loadFonts,
@@ -58,6 +58,7 @@ interface Preview {
   key: string
   edits: Page['edits']
   flow: Page['flow']
+  ocr: Page['ocr']
   rev: number
   pdf: Promise<PDFDocumentProxy>
 }
@@ -70,11 +71,11 @@ export const fontsChanged = () => fontRev++
 /** Where to render a page from: the source file, or a freshly edited copy of the page. */
 export async function pageView(page: Page): Promise<PageView> {
   const src = page.src && sources.get(page.src)
-  if (!src && !page.flow) throw new Error('No source')
-  if (src && !page.edits?.length && !page.flow) return { pdf: src.pdf, index: page.index }
+  if (!src && !page.flow && !page.ocr) throw new Error('No source')
+  if (src && !page.edits?.length && !page.flow && !page.ocr) return { pdf: src.pdf, index: page.index }
   // Pages put in for an overflow have no source of their own to tell them apart.
   const key = src ? keyOf(page) : `/${page.id}`
-  let hit = previews.find((p) => p.edits === page.edits && p.flow === page.flow && p.key === key && p.rev === fontRev)
+  let hit = previews.find((p) => p.edits === page.edits && p.flow === page.flow && p.ocr === page.ocr && p.key === key && p.rev === fontRev)
   if (!hit) {
     const carry = page.flow?.carry
     const pdf = Promise.all([src ? singlePage(page) : null, carry ? singlePage(carry.page) : null]).then(async ([own, other]) =>
@@ -89,7 +90,7 @@ export async function pageView(page: Page): Promise<PageView> {
         mode: 'extract',
       })),
     )
-    hit = { key, edits: page.edits, flow: page.flow, rev: fontRev, pdf }
+    hit = { key, edits: page.edits, flow: page.flow, ocr: page.ocr, rev: fontRev, pdf }
     const same = [...previews.filter((p) => p.key === key), hit]
     close(same.slice(0, -KEEP))
     previews.push(hit)
