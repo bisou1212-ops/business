@@ -85,22 +85,37 @@ export const startupFiles = async () => (isDesktop ? (await core()).invoke<strin
 export const fromFileList = (files: Iterable<File>): Promise<Picked[]> =>
   Promise.all([...files].map(async (f) => ({ name: f.name, path: null, bytes: new Uint8Array(await f.arrayBuffer()) })))
 
-export async function pickFiles(kinds: (keyof typeof TYPES)[], multiple: boolean): Promise<Picked[]> {
-  if (isDesktop) {
-    const extensions = kinds.flatMap((k) => TYPES[k].ext)
-    const picked = await (await dialog()).open({ multiple, filters: [{ name: kinds.map((k) => TYPES[k].label).join(', '), extensions }] })
-    const paths = picked === null ? [] : Array.isArray(picked) ? picked : [picked]
-    return Promise.all(paths.map(readPath))
-  }
-  return new Promise((resolve) => {
+/** A chosen file that is read only when its turn comes. */
+export interface Waiting {
+  name: string
+  path: string | null
+  read(): Promise<Picked>
+}
+const waiting = (f: File): Waiting => ({ name: f.name, path: null, read: async () => (await fromFileList([f]))[0] })
+export const waitingFrom = (files: Iterable<File>) => [...files].map(waiting)
+/** Like `pickFiles`, for many files. */
+export async function pickWaiting(kinds: (keyof typeof TYPES)[]): Promise<Waiting[]> {
+  if (!isDesktop) return waitingFrom(await browse(kinds, true))
+  return (await pickPaths(kinds, true)).map((path) => ({ name: baseName(path), path, read: () => readPath(path) }))
+}
+async function pickPaths(kinds: (keyof typeof TYPES)[], multiple: boolean): Promise<string[]> {
+  const extensions = kinds.flatMap((k) => TYPES[k].ext)
+  const picked = await (await dialog()).open({ multiple, filters: [{ name: kinds.map((k) => TYPES[k].label).join(', '), extensions }] })
+  return picked === null ? [] : Array.isArray(picked) ? picked : [picked]
+}
+const browse = (kinds: (keyof typeof TYPES)[], multiple: boolean) =>
+  new Promise<File[]>((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
     input.multiple = multiple
     input.accept = kinds.flatMap((k) => TYPES[k].ext.map((e) => `.${e}`)).join(',')
-    input.onchange = () => resolve(fromFileList(input.files ?? []))
+    input.onchange = () => resolve([...(input.files ?? [])])
     input.oncancel = () => resolve([])
     input.click()
   })
+
+export async function pickFiles(kinds: (keyof typeof TYPES)[], multiple: boolean): Promise<Picked[]> {
+  return isDesktop ? Promise.all((await pickPaths(kinds, multiple)).map(readPath)) : fromFileList(await browse(kinds, multiple))
 }
 
 /** Asks where to save a file of the kind the name tells. The system dialog itself confirms replacing an existing file. */
@@ -152,16 +167,45 @@ function download(name: string, bytes: Uint8Array, type: string) {
 export async function pickFolder(): Promise<string | null | 'zip'> {
   return isDesktop ? (await dialog()).open({ directory: true }) : 'zip'
 }
-export async function writeMany(folder: string, zipName: string, files: { name: string; bytes: Uint8Array }[]) {
-  if (folder === 'zip') return download(zipName, zipSync(Object.fromEntries(files.map((f) => [f.name, f.bytes])), { level: 0 }), 'application/zip')
-  const { invoke } = await core()
-  const sep = folder.includes('\\') ? '\\' : '/'
-  for (const f of files) {
-    const stem = `${folder.replace(/[\\/]$/, '')}${sep}${f.name.replace(/\.pdf$/i, '')}`
-    let path = `${stem}.pdf`
-    for (let i = 2; await invoke<boolean>('path_exists', { path }); i++) path = `${stem} (${i}).pdf`
-    await writePath(path, f.bytes, false)
+/** Takes files one by one. None replaces another; `put` answers with the name a file got. */
+export function openOutput(folder: string, zipName: string) {
+  const parts = (name: string) => /^(.*?)(\.[^.]*)?$/s.exec(name)!.slice(1).map((x) => x ?? '')
+  if (folder === 'zip') {
+    const files = new Map<string, { name: string; bytes: Uint8Array }>()
+    return {
+      async put(name: string, bytes: Uint8Array) {
+        const [stem, ext] = parts(name)
+        let free = name
+        for (let i = 2; files.has(free.toLowerCase()); i++) free = `${stem} (${i})${ext}`
+        files.set(free.toLowerCase(), { name: free, bytes })
+        return free
+      },
+      /** One file needs no archive around it. */
+      finish(single = false) {
+        const all = [...files.values()]
+        if (single && all.length === 1) download(all[0].name, all[0].bytes, outputOf(all[0].name).mime)
+        else if (all.length) download(zipName, zipSync(Object.fromEntries(all.map((f) => [f.name, f.bytes])), { level: 0 }), 'application/zip')
+      },
+    }
   }
+  const sep = folder.includes('\\') ? '\\' : '/'
+  return {
+    async put(name: string, bytes: Uint8Array) {
+      const { invoke } = await core()
+      const [stem, ext] = parts(name)
+      const at = (n: string) => `${folder.replace(/[\\/]$/, '')}${sep}${n}`
+      let free = name
+      for (let i = 2; await invoke<boolean>('path_exists', { path: at(free) }); i++) free = `${stem} (${i})${ext}`
+      await writePath(at(free), bytes, false)
+      return free
+    },
+    finish() {},
+  }
+}
+export async function writeMany(folder: string, zipName: string, files: { name: string; bytes: Uint8Array }[]) {
+  const out = openOutput(folder, zipName)
+  for (const f of files) await out.put(f.name, f.bytes)
+  out.finish()
 }
 
 export async function setTitle(title: string) {

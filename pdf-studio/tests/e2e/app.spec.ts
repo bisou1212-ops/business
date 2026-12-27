@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { encrypt } from '../../src/core/qpdf'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
-import { degrees, PDFDocument, rgb } from 'pdf-lib'
+import { degrees, PDFDocument, PDFName, PDFString, rgb } from 'pdf-lib'
 import { readPageText } from '../../src/core/pageText'
 import { buildPdf } from '../../src/core/writer'
 import { findPictures } from '../../src/core/pictures'
@@ -201,11 +201,14 @@ test('편집한 내용을 화면과 같게 인쇄한다', async ({ page }) => {
   await open(page, { name: 'printed.pdf', bytes: out })
   await expect(page).toHaveTitle(/^printed/)
   await expect(pageBox(page, 1).locator('canvas')).toHaveCount(1)
-  await page.waitForTimeout(400)
-  const after = await fingerprint(page, pageBox(page, 1))
-  const diff = before.map((v, i) => Math.abs(v - after[i]))
   expect(before.filter((v) => v < 230).length).toBeGreaterThan(50)
-  expect(diff.reduce((a, b) => a + b) / diff.length).toBeLessThan(0.4)
+  let diff: number[] = []
+  // Drawing may take a while on a busy computer.
+  await expect.poll(async () => {
+    const after = await fingerprint(page, pageBox(page, 1))
+    diff = before.map((v, i) => Math.abs(v - after[i]))
+    return diff.reduce((a, b) => a + b) / diff.length
+  }).toBeLessThan(0.4)
   expect(Math.max(...diff)).toBeLessThan(60)
 })
 
@@ -1396,4 +1399,148 @@ test('두 문서를 비교하고 달라진 곳을 차례로 본 뒤 결과를 �
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: /^닫기 / })).toHaveCount(2)
   await expect(page).toHaveTitle('계약 후.pdf - PDF Studio')
+})
+
+const batchDialog = (page: Page) => page.getByRole('dialog', { name: '여러 파일 일괄 처리' })
+const rowsOf = (page: Page) => batchDialog(page).locator('[data-state]')
+const unzip = (b: Uint8Array) => Object.fromEntries(Object.entries(unzipSync(b)).map(([k, v]) => [k.normalize('NFC'), v]))
+
+test('여러 파일에 쪽 번호, 워터마크, 암호를 한꺼번에 넣고 실패한 파일은 이유를 알려 준다', async ({ page }) => {
+  await tab(page, '도구')
+  await cmd(page, '일괄 처리')
+  const dialog = batchDialog(page)
+  const start = dialog.getByRole('button', { name: '처리 시작' })
+  await expect(start).toBeDisabled()
+  const photo = await page.evaluate(async () => {
+    const c = new OffscreenCanvas(800, 600)
+    c.getContext('2d')!.fillRect(100, 100, 300, 200)
+    return [...new Uint8Array(await (await c.convertToBlob()).arrayBuffer())]
+  }).then((b) => new Uint8Array(b))
+  const secret = await encrypt(await makePdf('S', 1), 'pw')
+  await choose(page, dialog.getByRole('button', { name: '파일 추가…' }),
+    { name: '견적.pdf', bytes: await makePdf('A', 2) }, { name: '견적.pdf', bytes: await makePdf('B', 1) }, { name: '깨짐.pdf', bytes: strToU8('no pdf') },
+    { name: '비밀.pdf', bytes: secret }, { name: '제한.pdf', bytes: await restricted(await makePdf('R', 1)) }, { name: '사진.png', bytes: photo }, { name: '공문.docx', bytes: docx('문서 본문') })
+  await dialog.getByRole('checkbox', { name: '쪽 번호나 머리말·꼬리말' }).check()
+  await dialog.getByRole('textbox', { name: '넣을 글' }).fill('{파일} {쪽}')
+  await dialog.getByRole('checkbox', { name: '다음 파일로 번호 이어 가기' }).check()
+  await dialog.getByRole('checkbox', { name: '워터마크' }).check()
+  await dialog.getByRole('button', { name: '사본', exact: true }).click()
+  await dialog.getByLabel('암호가 걸린 PDF를 열 암호(있으면)').fill('틀림')
+  const run = await download(page, () => start.click())
+  expect(run.name).toBe('일괄 처리 결과.zip')
+  await expect(dialog.getByRole('status')).toContainText('7개 가운데 4개를 처리했습니다. 3개는')
+  await expect(rowsOf(page).nth(2)).toContainText('처리하지 못했습니다')
+  await expect(rowsOf(page).nth(3)).toContainText('암호로 열리지 않습니다')
+  await expect(rowsOf(page).nth(4)).toContainText('편집이 제한된')
+  const files = unzip(run.bytes)
+  expect(Object.keys(files).sort()).toEqual(['견적_처리 (2).pdf', '견적_처리.pdf', '공문_처리.pdf', '사진_처리.pdf'].sort())
+  const said = async (n: string, pw?: string) => (await texts(files[n], pw)).map((t) => t.replace(/\s/g, ''))
+  const a = await said('견적_처리.pdf')
+  expect(a[0]).toContain('A-1')
+  expect(a[1]).toContain('견적2')
+  expect(a[1]).toContain('사본')
+  expect((await said('견적_처리 (2).pdf'))[0]).toContain('견적3')
+  expect((await said('사진_처리.pdf'))[0]).toContain('사진4')
+  expect((await said('공문_처리.pdf'))[0]).toContain('문서본문')
+
+  // The same list again with the right password; protected files stay protected, others get none.
+  await dialog.getByRole('button', { name: '설정으로 돌아가기' }).click()
+  await expect(dialog.getByText('파일 7개')).toBeVisible()
+  for (const f of ['깨짐.pdf', '제한.pdf', '사진.png', '공문.docx']) await dialog.getByRole('button', { name: `${f} 빼기` }).click()
+  await dialog.getByLabel('암호가 걸린 PDF를 열 암호(있으면)').fill('pw')
+  const second = unzip((await download(page, () => start.click())).bytes)
+  await expect(openPdf(second['비밀_처리.pdf'])).rejects.toThrow()
+  expect((await texts(second['비밀_처리.pdf'], 'pw'))[0]).toContain('S-1')
+  await openPdf(second['견적_처리.pdf'])
+  await dialog.getByRole('button', { name: '닫기' }).click()
+  await expect(page.getByRole('button', { name: /^닫기 / })).toHaveCount(0)
+
+  // What was chosen is offered again, without passwords. A new password goes on everything.
+  await cmd(page, '일괄 처리')
+  await expect(dialog.getByRole('checkbox', { name: '워터마크' })).toBeChecked()
+  await expect(dialog.getByLabel('암호가 걸린 PDF를 열 암호(있으면)')).toHaveValue('')
+  await dialog.getByRole('checkbox', { name: '워터마크' }).uncheck()
+  await choose(page, dialog.getByRole('button', { name: '파일 추가…' }), { name: '하나.pdf', bytes: await makePdf('H', 1) })
+  await dialog.getByRole('checkbox', { name: '열기 암호 설정' }).check()
+  await dialog.getByLabel('암호', { exact: true }).fill('새암호')
+  await expect(start).toBeDisabled()
+  await dialog.getByLabel('암호 확인').fill('새암호')
+  const one = await download(page, () => start.click())
+  expect(one.name).toBe('하나_처리.pdf')
+  expect((await texts(one.bytes, '새암호'))[0]).toContain('H-1')
+})
+
+test('여러 파일을 순서대로 합치고, 하나라도 못 열면 합치지 않는다', async ({ page }) => {
+  await open(page, { name: '열린 문서.pdf', bytes: await makePdf('O', 1) })
+  await tab(page, '도구')
+  await cmd(page, '일괄 처리')
+  const dialog = batchDialog(page)
+  await choose(page, dialog.getByRole('button', { name: '파일 추가…' }), { name: '10.pdf', bytes: await makePdf('T', 1) }, { name: '2.pdf', bytes: await makePdf('Z', 2) }, { name: '깨짐.pdf', bytes: strToU8('no pdf') })
+  await dialog.getByRole('button', { name: '이름순' }).click()
+  await dialog.getByLabel('결과').selectOption('merge')
+  await dialog.getByLabel('합친 파일 이름').fill('a/b')
+  await dialog.getByLabel('합친 파일 이름').fill('묶음')
+  await dialog.getByRole('checkbox', { name: '쪽 번호나 머리말·꼬리말' }).check()
+  await dialog.getByRole('textbox', { name: '넣을 글' }).fill('{쪽}/{전체}')
+  await dialog.getByRole('button', { name: '처리 시작' }).click()
+  await expect(dialog.getByRole('status')).toContainText('합친 파일을 만들지 않았습니다')
+  await dialog.getByRole('button', { name: '설정으로 돌아가기' }).click()
+  await dialog.getByRole('button', { name: '깨짐.pdf 빼기' }).click()
+  const out = await download(page, () => dialog.getByRole('button', { name: '처리 시작' }).click())
+  expect(out.name).toBe('묶음.pdf')
+  const said = (await texts(out.bytes)).map((t) => t.replace(/\s/g, ''))
+  expect(said.map((t) => t.replace(/\d\/\d/, ''))).toEqual(['Z-1', 'Z-2', 'T-1'])
+  expect(said[2]).toContain('3/3')
+  await dialog.getByRole('button', { name: '닫기' }).click()
+  // The open document is as it was.
+  await expect(page).toHaveTitle('열린 문서.pdf - PDF Studio')
+  await expect(pageBox(page, 1).locator('canvas')).toBeVisible()
+})
+
+test('일괄 처리로 스캔 쪽만 글자를 인식하고 서명된 문서는 고를 때만 처리한다', async ({ page }) => {
+  test.setTimeout(120000)
+  const signed = await PDFDocument.create()
+  signed.addPage([300, 300])
+  const { context, catalog } = signed
+  const field = context.register(context.obj({ FT: 'Sig', T: PDFString.of('s'), V: context.obj({ Type: 'Sig', Filter: 'Adobe.PPKLite' }), Type: 'Annot', Subtype: 'Widget', Rect: [0, 0, 0, 0] }))
+  signed.getPage(0).node.set(PDFName.of('Annots'), context.obj([field]))
+  catalog.set(PDFName.of('AcroForm'), context.obj({ Fields: [field], SigFlags: 3 }))
+  await tab(page, '도구')
+  await cmd(page, '일괄 처리')
+  const dialog = batchDialog(page)
+  await choose(page, dialog.getByRole('button', { name: '파일 추가…' }), { name: '스캔.pdf', bytes: await scanned() }, { name: '서명.pdf', bytes: await signed.save() })
+  await dialog.getByRole('checkbox', { name: '스캔한 쪽의 글자 인식(OCR)' }).check()
+  const [d] = await Promise.all([page.waitForEvent('download', { timeout: 100000 }), dialog.getByRole('button', { name: '처리 시작' }).click()])
+  const out = new Uint8Array(readFileSync(await d.path()))
+  await expect(rowsOf(page).nth(1)).toContainText('전자서명이 있어')
+  const said = await texts(unzip(out)['스캔_처리.pdf'])
+  expect(said[0]).toMatch(/^This page has text of its own/)
+  expect(said[1]).toMatch(/유압 실린더/)
+  await dialog.getByRole('button', { name: '설정으로 돌아가기' }).click()
+  await dialog.getByRole('button', { name: '스캔.pdf 빼기' }).click()
+  await dialog.getByRole('checkbox', { name: /전자서명된 PDF도/ }).check()
+  expect((await download(page, () => dialog.getByRole('button', { name: '처리 시작' }).click())).name).toBe('서명_처리.pdf')
+})
+
+test('일괄 변환을 중지하면 끝난 파일은 남고 Esc로는 닫히지 않는다', async ({ page }) => {
+  await tab(page, '도구')
+  await cmd(page, '일괄 처리')
+  const dialog = batchDialog(page)
+  await choose(page, dialog.getByRole('button', { name: '파일 추가…' }), { name: '가.pdf', bytes: await makePdf('G', 1) }, ...(await Promise.all([1, 2, 3].map(async (n) => ({ name: `긴 문서${n}.pdf`, bytes: await makePdf('L', 400) })))))
+  await dialog.getByLabel('결과').selectOption('docx')
+  await expect(dialog.getByRole('checkbox', { name: '워터마크' })).toBeDisabled()
+  const zip = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: '처리 시작' }).click()
+  await expect(rowsOf(page).nth(0)).toHaveAttribute('data-state', 'done')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: '중지' }).click()
+  await expect(dialog.getByRole('status')).toContainText('중지했습니다')
+  await expect(rowsOf(page).nth(3)).toHaveAttribute('data-state', 'stopped')
+  const files = unzip(new Uint8Array(readFileSync(await (await zip).path())))
+  expect(Object.keys(files)).toContain('가_처리.docx')
+  expect(strFromU8(unzipSync(files['가_처리.docx'])['word/document.xml'])).toContain('G-1')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
 })

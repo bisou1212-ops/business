@@ -81,6 +81,7 @@ export type DialogKind =
   | { kind: 'shrunk'; before: Uint8Array; result: ShrinkResult; page: number; pages: number }
   | { kind: 'compareWith'; name: string; others: { id: string; name: string }[] }
   | { kind: 'compared'; result: Compared; names: [string, string]; canSave: boolean }
+  | { kind: 'batch' }
   | { kind: 'about' }
 
 interface State {

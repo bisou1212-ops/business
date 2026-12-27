@@ -33,7 +33,7 @@ import { activeDoc, ask, assets, type Doc, edit, get, goTo, isDirty, patchDoc, s
 
 setQpdfWasm(qpdfUrl)
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).split('\n')[0].slice(0, 160)
+export const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).split('\n')[0].slice(0, 160)
 const stem = (name: string) => name.replace(/\.pdf$/i, '')
 
 async function busy<T>(key: Key, work: () => Promise<T>): Promise<T> {
@@ -59,12 +59,10 @@ interface Loaded {
 
 /** Opens one PDF as a source, asking for its password if needed. null = the user cancelled. */
 async function loadSource(file: Picked): Promise<Loaded | null> {
-  let pdf: pdfjs.PDFDocumentProxy
   let password: string | undefined
   for (;;) {
     try {
-      pdf = await busy('loading', () => pdfjs.openPdf(file.bytes, password))
-      break
+      return await busy('loading', () => openSource(file, password))
     } catch (e) {
       if (!pdfjs.isPasswordError(e)) throw e
       const answer = await ask<string>({ kind: 'password', file: file.name, wrong: password !== undefined })
@@ -72,7 +70,12 @@ async function loadSource(file: Picked): Promise<Loaded | null> {
       password = answer
     }
   }
-  return busy('loading', async () => {
+}
+
+/** Opens one PDF as a source; fails with PDF.js's password error when that is missing or wrong. */
+export async function openSource(file: Picked, password?: string): Promise<Loaded> {
+  const pdf = await pdfjs.openPdf(file.bytes, password)
+  try {
     const info = await pdfjs.describe(pdf)
     // Printing counts too: a saved copy would no longer carry that restriction.
     const locked = info.encrypted && !(info.canEdit && info.canPrint) && !(password && (await isOwnerPassword(file.bytes, password)))
@@ -84,7 +87,10 @@ async function loadSource(file: Picked): Promise<Loaded | null> {
     const form = await readForm(pdf).catch((e) => (console.warn(e), undefined))
     sources.set(id, { bytes, pdf, hidden: new Set(read.keys()), form })
     return { pages, password: password ?? null, locked, canCopy: info.canCopy || !locked, canPrint: info.canPrint || !locked, signed: info.signed, form: form ? 'fields' : info.xfa ? 'xfa' : null }
-  })
+  } catch (e) {
+    void pdf.loadingTask.destroy()
+    throw e
+  }
 }
 
 /** Text recognised here and saved with the file can be corrected further. By page, from 0. */
@@ -104,7 +110,7 @@ async function recognizedBefore(bytes: Uint8Array): Promise<Map<number, Ocr>> {
   return out
 }
 
-const isPdf = (f: Picked) => /\.pdf$/i.test(f.name) || String.fromCharCode(...f.bytes.subarray(0, 5)) === '%PDF-'
+export const isPdf = (f: Picked) => /\.pdf$/i.test(f.name) || String.fromCharCode(...f.bytes.subarray(0, 5)) === '%PDF-'
 
 async function addAsset(file: Picked) {
   const asset = await importImage(file.bytes)
@@ -117,7 +123,7 @@ async function addAsset(file: Picked) {
 
 /** Fonts already said to be missing. */
 const missed = new Set<string>()
-let officeSettings: OfficeSettings = { fitWidth: true, installed: true }
+export let officeSettings: OfficeSettings = { fitWidth: true, installed: true }
 
 /** Turns a Word, Excel or PowerPoint file into a PDF; null when that failed or was stopped. */
 async function fromOffice(file: Picked): Promise<Picked | null> {
@@ -155,7 +161,7 @@ const blankPage = (width = 595.28, height = 841.89): Page => ({
 })
 
 /** A picture as a page of its own: A4-sized on the long side, or smaller if the picture is. */
-async function imagePage(file: Picked): Promise<Page> {
+export async function imagePage(file: Picked): Promise<Page> {
   const { id, asset } = await addAsset(file)
   const k = Math.min(0.75, 841.89 / Math.max(asset.width, asset.height))
   const [w, h] = [asset.width * k, asset.height * k]
@@ -251,7 +257,7 @@ export async function unlock() {
 }
 
 /** Frees files and pictures no open document (or its undo history) uses any more. */
-function releaseUnused() {
+export function releaseUnused() {
   const src = new Set<string | null>()
   const pic = new Set<string>()
   for (const d of get().docs)
@@ -299,7 +305,7 @@ export async function closeAll() {
 
 // ---------------------------------------------------------------- saving
 
-const build = (pages: Page[], mode: 'document' | 'extract' = 'document') =>
+export const build = (pages: Page[], mode: 'document' | 'extract' = 'document') =>
   buildPdf({ pages, mode, source: (id) => sources.get(id)!.bytes, asset: (id) => assets.get(id)!, fonts: loadFonts })
 
 /** Pages as they are written, with their headers, footers and numbers as the whole document has them. */
@@ -729,6 +735,13 @@ export async function pickMarkImage(): Promise<Watermark['image']> {
   }
 }
 
+export async function batch() {
+  if (get().busy || get().dialog) return
+  await busy('working', loadFonts)
+  set({ editing: null, textEdit: null })
+  await ask({ kind: 'batch' })
+  releaseUnused()
+}
 export const insertDialog = async () => insertFiles(await pickFiles(['pdf', 'image', 'office'], true))
 
 // ---------------------------------------------------------------- text recognition
