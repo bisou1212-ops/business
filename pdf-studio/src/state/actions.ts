@@ -1,3 +1,5 @@
+import { applyMarks, inheritMarks, stamp } from '../core/marks'
+import { reflow } from '../core/reflow'
 import { rotatedSize } from '../core/geometry'
 import { decrypt, encrypt, isOwnerPassword, setQpdfWasm } from '../core/qpdf'
 import { type Paper, sheetFor } from '../core/paper'
@@ -6,9 +8,9 @@ import { findInItems, type TextItem } from '../core/search'
 import { type Page, type Rot, totalRot, uid } from '../core/types'
 import { buildPdf } from '../core/writer'
 import qpdfUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
-import { loadFonts } from '../services/fonts'
+import { currentFonts, loadFonts } from '../services/fonts'
 import { importImage } from '../services/images'
-import { forgetSource, pageView } from '../services/pageDoc'
+import { forgetSource, pageView, textNow } from '../services/pageDoc'
 import * as pdfjs from '../services/pdfjs'
 import { printPages } from '../services/print'
 import { type Picked, pickFiles, pickFolder, pickTarget, writeMany, writeTarget } from '../services/platform'
@@ -183,6 +185,12 @@ export async function closeAll() {
 const build = (pages: Page[], mode: 'document' | 'extract' = 'document') =>
   buildPdf({ pages, mode, source: (id) => sources.get(id)!.bytes, asset: (id) => assets.get(id)!, fonts: loadFonts })
 
+/** Pages as they are written, with their headers, footers and numbers as the whole document has them. */
+async function written(d: Doc): Promise<Page[]> {
+  if (!d.pages.some((p) => p.marks)) return d.pages
+  return stamp(d.pages, (await loadFonts()).chain)
+}
+
 /** Builds, protects and re-reads the file. Nothing is written until this succeeds. */
 async function produce(pages: Page[], password: string | null, mode?: 'document' | 'extract') {
   let bytes = await build(pages, mode)
@@ -228,7 +236,7 @@ export async function save(as = false): Promise<boolean> {
   }
   const to = target
   try {
-    await busy('saving', async () => writeTarget(to, await produce(d.pages, d.password)))
+    await busy('saving', async () => writeTarget(to, await produce(await written(d), d.password)))
   } catch (e) {
     reportSaveError(e)
     return false
@@ -251,7 +259,7 @@ export async function protect() {
 export async function extract() {
   const d = activeDoc()
   if (!d || d.locked) return
-  const pages = selectedPages(d)
+  const ids = new Set(selectedPages(d).map((p) => p.id))
   try {
     const target = await pickTarget(`${stem(d.name)}${tr('extractSuffix')}.pdf`, d.path)
     if (!target) return
@@ -259,7 +267,7 @@ export async function extract() {
       const yes = await ask({ kind: 'confirm', title: tr('overwriteTitle'), body: tr('overwriteBody', target.name), ok: tr('overwrite'), danger: true })
       if (yes === null) return
     }
-    await busy('saving', async () => writeTarget(target, await produce(pages, d.password, 'extract')))
+    await busy('saving', async () => writeTarget(target, await produce((await written(d)).filter((p) => ids.has(p.id)), d.password, 'extract')))
     toast(tr('saved', target.name))
   } catch (e) {
     reportSaveError(e)
@@ -277,9 +285,10 @@ export async function split() {
     await busy('saving', async () => {
       const width = String(groups.length).length
       const files = []
+      const pages = await written(d)
       for (const [i, g] of groups.entries()) {
         const name = `${stem(d.name)}_${String(i + 1).padStart(width, '0')}.pdf`
-        files.push({ name, bytes: await produce(g.map((n) => d.pages[n]), d.password, 'extract') })
+        files.push({ name, bytes: await produce(g.map((n) => pages[n]), d.password, 'extract') })
         set({ busy: `${tr('saving')} ${i + 1}/${groups.length}` })
       }
       await writeMany(folder, `${stem(d.name)}.zip`, files)
@@ -306,7 +315,7 @@ export async function print() {
     await busy('preparingPrint', async () => {
       set({ cancel: () => abort.abort() })
       // Print what saving would produce. A locked document has no changes and cannot be rebuilt.
-      if (!d.locked) built = await pdfjs.openPdf(await build(pages, 'extract'))
+      if (!d.locked) built = await pdfjs.openPdf(await build(await written(d).then((all) => answer.pages.map((i) => all[i])), 'extract'))
       await printPages(
         pages.map((p, i) => ({ pdf: built ?? sources.get(p.src!)!.pdf, index: built ? i : p.index, rotation: totalRot(p), sheet: sheetFor(p, answer.paper) })),
         abort.signal,
@@ -362,7 +371,7 @@ export const nudgePages = (dir: -1 | 1) =>
 
 function insertAfter(d: Doc, fresh: Page[], at = d.pages.findLastIndex((p) => selectedPages(d).includes(p)) + 1) {
   if (!fresh.length) return
-  edit((pages) => [...pages.slice(0, at), ...fresh, ...pages.slice(at)])
+  edit((pages) => [...pages.slice(0, at), ...inheritMarks(pages, fresh), ...pages.slice(at)])
   patchDoc(d.id, { selection: fresh.map((p) => p.id), current: at })
   goTo(at)
 }
@@ -398,6 +407,26 @@ export async function insertFiles(files: Picked[], at?: number) {
   set({ active: d.id })
   insertAfter(activeDoc()!, fresh, at)
 }
+/** Page numbers, headers and footers. */
+export async function editMarks(mode: 'number' | 'text') {
+  const d = activeDoc()
+  if (!d || d.locked || get().dialog) return
+  await busy('working', loadFonts)
+  set({ editing: null, textEdit: null })
+  const answer = await ask<Page[] | 'remove'>({ kind: 'marks', mode })
+  const before = activeDoc()
+  if (!answer || before?.id !== d.id || !before) return
+  edit((pages) => {
+    let next = answer === 'remove' ? applyMarks(pages, null, () => false) : answer
+    // Where text runs over, the room between header and footer has changed.
+    for (const p of next.filter((x) => x.flow?.spill)) {
+      const r = reflow(next, next, p.id, textNow, currentFonts()!)
+      if (!r.missing) next = r.pages
+    }
+    return next
+  })
+}
+
 export const insertDialog = async () => insertFiles(await pickFiles(['pdf', 'image'], true))
 
 // ---------------------------------------------------------------- objects that are placed with a click

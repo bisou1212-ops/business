@@ -1,7 +1,7 @@
 import {
   ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Info, Languages, Lock, LockOpen,
   type LucideIcon, Minus, Moon, MousePointer2, PenLine, Printer, Redo2, RotateCcw, RotateCw, Save, SaveAll, Search, Signature, Split, Square, SquarePlus, StickyNote,
-  TextCursorInput,  Strikethrough, Sun, Trash2, Type, Underline, Undo2,
+  Hash, PanelTop, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { MarkupObj } from '../core/types'
@@ -58,6 +58,10 @@ export function Ribbon() {
         toolItem('text', Type, 'T'),
         { key: 'image', icon: Image, off: ro, on: placing?.type === 'image', run: () => act.placeImage() },
         { key: 'signature', icon: Signature, off: ro, on: placing?.type === 'signature', run: act.placeSignature },
+      ]],
+      ['marksGroup', [
+        { key: 'pageNumber', icon: Hash, off: ro, run: () => act.editMarks('number') },
+        { key: 'headerFooter', icon: PanelTop, off: ro, run: () => act.editMarks('text') },
       ]],
     ],
     annotate: [

@@ -65,6 +65,9 @@ export interface FlowIn {
   foot?: number
   /** What does not fit may go to the next page. */
   spill?: boolean
+  /** Added headers and footers, between which text that is moved has to stay. */
+  roof?: number
+  floor?: number
 }
 
 const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1]
@@ -139,9 +142,10 @@ export function planPush(text: PageText, edits: TextEdit[] | undefined, fonts: E
   const inBody = upright.filter((a) => !a.frame && a.top < foot - 0.3 && a.top >= (flow.head ?? -Infinity) - 0.3)
   const body = Math.min(...inBody.map((a) => a.top), text.crop.h)
   const usual = Math.max(...text.lines.map((l) => l.size), 0) && median(text.lines.map((l) => l.size))
-  const limit = Math.max(foot < Infinity ? foot - Math.max(6, usual * 1.2) : text.crop.h - MARGIN, ...inBody.map((a) => Math.min(a.bottom, text.crop.h)))
+  const floor = flow.floor ?? Infinity
+  const limit = Math.max(Math.min(foot < Infinity ? foot - Math.max(6, usual * 1.2) : text.crop.h - MARGIN, floor), ...inBody.map((a) => Math.min(a.bottom, text.crop.h)))
   // Not closer to the edge than anyone would begin a page.
-  const top = body < text.crop.h * 0.2 ? Math.max(body, text.crop.h * 0.025) : Math.max(text.crop.h * 0.1, (flow.head ?? 0) + usual * 1.5)
+  const top = Math.max(flow.roof ? flow.roof + usual * 0.2 : 0, body < text.crop.h * 0.2 ? Math.max(body, text.crop.h * 0.025) : Math.max(text.crop.h * 0.1, (flow.head ?? 0) + usual * 1.5))
   let failed = false
   let spilled = false
 
@@ -178,7 +182,7 @@ export function planPush(text: PageText, edits: TextEdit[] | undefined, fonts: E
       if (a.bottom + s > lastNow) [last, lastNow] = [a.bottom, a.bottom + s]
     }
     const hidden = Math.min(...list.map((a) => a.clip).filter((c) => c > last + 0.5), Infinity)
-    const end = wall < Infinity ? wall - (plain && wall === foot ? Math.max(6, size * 1.2) : least) : Math.min(page - MARGIN, hidden)
+    const end = wall < Infinity ? wall - (plain && wall === foot ? Math.max(6, size * 1.2) : least) : Math.min(page - MARGIN, hidden, plain ? floor : Infinity)
     if (end > lastNow) bands.push({ at: (last + Math.min(end, wall)) / 2 + 0.01, room: end - lastNow })
     // The largest gaps first: usually the free end of the page, above its footer.
     const used: { at: number; take: number }[] = []
@@ -326,8 +330,8 @@ const same = (x: typeof e) => Math.abs(x.a - e.a) < 3 && Math.abs(x.b - e.b) < 3
 }
 
 const median = (n: number[]) => [...n].sort((a, b) => a - b)[n.length >> 1] ?? 0
-const PAGE_NUMBER = /^[\s\-–—·|.()[\]]*(?:page|p\.?|쪽|제)?\s*\d+(?:\s*(?:\/|of|쪽|페이지)\s*\d*)?[\s\-–—·|.()[\]]*$/i
-const said = (l: TextLine) => l.chars.map((c) => c.ch).join('')
+export const PAGE_NUMBER = /^[\s\-–—·|.()[\]]*(?:page|p\.?|쪽|제)?\s*\d+(?:\s*(?:\/|of|쪽|페이지)\s*\d*)?[\s\-–—·|.()[\]]*$/i
+export const said = (l: TextLine) => l.chars.map((c) => c.ch).join('')
 
 /** Page numbers and the like at the bottom of a page, when there is no other page to compare with. */
 function guessFoot(atoms: Atom[], text: PageText): number {

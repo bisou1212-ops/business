@@ -1,3 +1,4 @@
+import type { Marks } from './marks'
 import type { FlowIn } from './push'
 import type { TextEdit } from './textEdit'
 
@@ -31,6 +32,8 @@ export interface TextObj extends Base {
   size: number
   color: string
   align: 'left' | 'center' | 'right'
+  /** Header, footer or page number: not part of the text itself. */
+  pagination?: boolean
 }
 export interface ImageObj extends Base {
   type: 'image'
@@ -92,6 +95,8 @@ export interface Page {
   edits?: TextEdit[]
   /** Set where text runs over from one page to the next. */
   flow?: PageFlow
+  /** Headers, footers and page numbers added here. */
+  marks?: Marks
 }
 
 export interface PageFlow extends FlowIn {

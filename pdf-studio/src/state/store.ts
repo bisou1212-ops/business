@@ -60,6 +60,7 @@ export type DialogKind =
   | { kind: 'split'; pages: number }
   | { kind: 'signature' }
   | { kind: 'print'; pages: number; current: number; selected: number[] }
+  | { kind: 'marks'; mode: 'number' | 'text' }
   | { kind: 'about' }
 
 interface State {

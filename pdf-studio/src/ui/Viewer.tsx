@@ -3,8 +3,9 @@ import { rotatedSize } from '../core/geometry'
 import type { MarkupObj, Page } from '../core/types'
 import { totalRot } from '../core/types'
 import { useT } from '../state/i18n'
-import { type Doc, get, patchDoc, selectObject, set, useStore } from '../state/store'
+import { type Doc, get, patchDoc, selectObject, set, useDoc, useStore } from '../state/store'
 import { markSelection } from './markup'
+import { MarkLayer } from './MarkLayer'
 import { ObjectLayer } from './ObjectLayer'
 import { PageCanvas } from './PageCanvas'
 import { TextEditLayer } from './TextEditLayer'
@@ -198,6 +199,12 @@ function pageAt(tops: number[], y: number) {
   return lo
 }
 
+/** Numbers change with the document even where the page itself stays the same. */
+function PageMarks({ page }: { page: Page }) {
+  const pages = useDoc()!.pages
+  return page.marks ? <MarkLayer page={page} pages={pages} active /> : null
+}
+
 const PageView = memo(function PageView({ page, px, index, selectable }: { page: Page; px: number; index: number; selectable: boolean }) {
   const t = useT()
   const [failed, setFailed] = useState(false)
@@ -207,6 +214,7 @@ const PageView = memo(function PageView({ page, px, index, selectable }: { page:
       <PageCanvas page={page} pxPerPt={px} onError={setFailed} />
       {failed && <p className="absolute inset-0 grid place-items-center text-[#b42318]">{t('renderFailed')}</p>}
       {(page.src || page.flow) && <TextLayerView page={page} pxPerPt={px} selectable={selectable} />}
+      <PageMarks page={page} />
       <ObjectLayer page={page} px={px} />
       {editingText && (page.src || page.flow) && <TextEditLayer page={page} px={px} />}
     </section>

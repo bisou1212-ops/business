@@ -6,6 +6,7 @@ import { deletePages, insertFiles, movePages, selectedPages } from '../state/act
 import { useT } from '../state/i18n'
 import { type Doc, goTo, patchDoc } from '../state/store'
 import { PageCanvas } from './PageCanvas'
+import { MarkLayer } from './MarkLayer'
 import { StaticObjects } from './Shape'
 
 const ROW = 184
@@ -126,6 +127,7 @@ export function Thumbs({ doc }: { doc: Doc }) {
                 <div className={`relative isolate bg-white shadow-sm ${i === doc.current ? 'outline-2 outline-accent' : 'outline outline-edge'}`} style={{ width: w * s, height: h * s }}>
                   <PageCanvas page={p} pxPerPt={s} />
                   <StaticObjects page={p} w={w} h={h} />
+                  <MarkLayer page={p} pages={doc.pages} />
                 </div>
               </div>
               <span className={on ? 'font-semibold' : 'text-dim'}>{i + 1}</span>

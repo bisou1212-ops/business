@@ -202,6 +202,7 @@ class Overlay {
       }
       if (o.type === 'text') {
         const { runs } = layoutText(o.text, o.size, o.w, o.align, this.fonts!.chain(o.font, o.bold))
+        if (o.pagination) out.push('/Artifact <</Type /Pagination>> BDC')
         out.push('BT', rgb(o.color, 'rg'))
         for (const run of runs) {
           let name = names.get(run.font)
@@ -209,7 +210,7 @@ class Overlay {
           Font[name] = this.useFont(run.font, run.glyphs, run.text)
           out.push(`/${name} ${f(o.size)} Tf`, `1 0 0 -1 ${f(o.x + run.x)} ${f(o.y + run.baseline)} Tm`, `${glyphHex(run.glyphs)} Tj`)
         }
-        out.push('ET')
+        out.push(o.pagination ? 'ET EMC' : 'ET')
       } else if (o.type === 'image') {
         const name = `I${o.asset}`
         XObject[name] = await this.image(o.asset)

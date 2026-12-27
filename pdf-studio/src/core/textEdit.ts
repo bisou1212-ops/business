@@ -42,6 +42,8 @@ export interface TextEdit {
   /** The edge that stays put when the length changes, or how a paragraph is set. */
   anchor: Align
   flow?: Flow
+  /** Taken out to make way for page numbers, headers and footers. */
+  marks?: boolean
 }
 
 export interface EditFonts {
