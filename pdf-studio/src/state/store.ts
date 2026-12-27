@@ -1,4 +1,5 @@
 import type { OfficeKind } from '../core/convert'
+import type { OfficeSettings } from '../services/office'
 import { create } from 'zustand'
 import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
 import type { Asset, FontFamily, Obj, ObjType, Page } from '../core/types'
@@ -70,6 +71,7 @@ export type DialogKind =
   | { kind: 'signature' }
   | { kind: 'print'; pages: number; current: number; selected: number[] }
   | { kind: 'convert'; type: OfficeKind; pages: number; current: number; selected: number[] }
+  | { kind: 'fromOffice'; settings: OfficeSettings }
   | { kind: 'marks'; mode: 'number' | 'text' }
   | { kind: 'ocr'; current: number; selected: number[] }
   | { kind: 'ocrText'; page: number; line?: number; note?: string }

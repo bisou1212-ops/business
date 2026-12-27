@@ -2,6 +2,7 @@
 
 mod files;
 mod fonts;
+mod office;
 
 fn main() {
     tauri::Builder::default()
@@ -11,7 +12,8 @@ fn main() {
             files::read_file,
             files::save_file,
             files::path_exists,
-            fonts::find_font
+            fonts::find_font,
+            office::office_to_pdf
         ])
         .run(tauri::generate_context!())
         .expect("failed to start PDF Studio");

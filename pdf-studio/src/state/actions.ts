@@ -15,6 +15,8 @@ import { buildPdf } from '../core/writer'
 import qpdfUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
 import { currentFonts, loadFonts } from '../services/fonts'
 import { convert } from '../services/convert'
+import { OfficeError } from '../core/office'
+import { isOffice, officeFileToPdf, type OfficeSettings } from '../services/office'
 import { recognizePages } from '../services/ocr'
 import { readForm } from '../services/forms'
 import { importImage } from '../services/images'
@@ -108,6 +110,43 @@ async function addAsset(file: Picked) {
   return { id, asset }
 }
 
+// ---------------------------------------------------------------- Office files
+
+/** Fonts already said to be missing. */
+const missed = new Set<string>()
+let officeSettings: OfficeSettings = { fitWidth: true, installed: true }
+
+/** Turns a Word, Excel or PowerPoint file into a PDF; null when that failed or was stopped. */
+async function fromOffice(file: Picked): Promise<Picked | null> {
+  const abort = new AbortController()
+  try {
+    const r = await busy('fromOfficeBusy', () => {
+      set({ cancel: () => abort.abort() })
+      const title = `${file.name} ${tr('fromOfficeBusy')}`
+      return officeFileToPdf(file, officeSettings, abort.signal, (n) => !abort.signal.aborted && set({ busy: n === null ? title : `${title} ${n}%` }))
+    })
+    if (!r) return null
+    if (r.lost.length) toast(tr('officeLost', file.name, r.lost.map((l) => tr(`lost_${l}`)).join(', ')))
+    const fresh = r.replaced.filter((f) => !missed.has(f))
+    fresh.forEach((f) => missed.add(f))
+    if (fresh.length) toast(tr('officeFonts', fresh.slice(0, 3).join(', ') + (fresh.length > 3 ? '…' : '')))
+    return { name: `${file.name.replace(/\.[^.]+$/, '')}.pdf`, path: null, bytes: r.pdf }
+  } catch (e) {
+    console.warn(e)
+    const why = e instanceof OfficeError ? e.reason : null
+    toast(why === 'legacy' ? tr('officeLegacy', file.name) : why === 'password' ? tr('officePassword', file.name) : why === 'empty' ? tr('officeEmpty', file.name) : tr('officeFailed', file.name), 'error')
+    return null
+  }
+}
+/** Asks how, then for the files; each becomes a new document. */
+export async function officeDialog() {
+  if (get().busy || get().dialog) return
+  const answer = await ask<OfficeSettings>({ kind: 'fromOffice', settings: officeSettings })
+  if (!answer) return
+  officeSettings = answer
+  await openFiles(await pickFiles(['office'], true))
+}
+
 const blankPage = (width = 595.28, height = 841.89): Page => ({
   id: uid(), src: null, index: 0, width, height, baseRotate: 0, rotate: 0, objects: [],
 })
@@ -131,6 +170,12 @@ function addDoc(name: string, pages: Page[], extra: Partial<Doc> = {}) {
 export async function openFiles(files: Picked[]) {
   for (const f of files) {
     try {
+      if (isOffice(f)) {
+        const made = await fromOffice(f)
+        const r = made && (await loadSource(made))
+        if (r) addDoc(made.name, r.pages, { saved: null })
+        continue
+      }
       if (!isPdf(f)) {
         addDoc(`${f.name.replace(/\.[^.]+$/, '')}.pdf`, [await imagePage(f)], { saved: null })
         continue
@@ -147,7 +192,7 @@ export async function openFiles(files: Picked[]) {
     }
   }
 }
-export const openDialog = async () => openFiles(await pickFiles(['pdf', 'image'], true))
+export const openDialog = async () => openFiles(await pickFiles(['pdf', 'image', 'office'], true))
 export const newDocument = () => addDoc(`${tr('untitled')}.pdf`, [blankPage()], { saved: null })
 
 /**
@@ -541,8 +586,14 @@ export async function insertFiles(files: Picked[], at?: number) {
   const d = activeDoc()
   if (!d || d.locked) return
   const fresh: Page[] = []
-  for (const f of files) {
+  for (const file of files) {
+    let f = file
     try {
+      if (isOffice(f)) {
+        const made = await fromOffice(f)
+        if (!made) continue
+        f = made
+      }
       if (!isPdf(f)) {
         fresh.push(await imagePage(f))
         continue
@@ -580,7 +631,7 @@ export async function editMarks(mode: 'number' | 'text') {
   })
 }
 
-export const insertDialog = async () => insertFiles(await pickFiles(['pdf', 'image'], true))
+export const insertDialog = async () => insertFiles(await pickFiles(['pdf', 'image', 'office'], true))
 
 // ---------------------------------------------------------------- text recognition
 

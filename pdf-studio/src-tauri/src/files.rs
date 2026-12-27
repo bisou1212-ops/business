@@ -10,18 +10,27 @@ use tauri::ipc::{InvokeBody, Request, Response};
 
 const EXTENSIONS: [&str; 8] = ["pdf", "png", "jpg", "jpeg", "zip", "docx", "xlsx", "pptx"];
 
-/// PDFs passed on the command line ("Open with" / file association).
+/// Read, but never written.
+const READ_ONLY: [&str; 18] = [
+    "doc", "dot", "docm", "dotx", "dotm", "xls", "xlt", "xlsm", "xltx", "xltm", "ppt", "pps", "pot", "pptm", "potx",
+    "potm", "ppsx", "ppsm",
+];
+
+/// PDFs and Office files passed on the command line ("Open with" / file association).
 #[tauri::command]
 pub fn startup_files() -> Vec<String> {
     std::env::args()
         .skip(1)
-        .filter(|a| a.to_lowercase().ends_with(".pdf") && Path::new(a).is_file())
+        .filter(|a| {
+            let ext = Path::new(a).extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+            (ext == "pdf" || crate::office::kind(&ext).is_some()) && Path::new(a).is_file()
+        })
         .collect()
 }
 
 #[tauri::command]
 pub async fn read_file(path: String) -> Result<Response, String> {
-    let path = checked(&path)?;
+    let path = with_ending(&path, |e| EXTENSIONS.contains(&e) || READ_ONLY.contains(&e))?;
     fs::read(&path).map(Response::new).map_err(|e| e.to_string())
 }
 
@@ -49,11 +58,15 @@ fn header<'a>(headers: &'a HeaderMap, name: &str) -> Result<&'a str, String> {
 }
 
 fn checked(path: &str) -> Result<PathBuf, String> {
+    with_ending(path, |e| EXTENSIONS.contains(&e))
+}
+
+fn with_ending(path: &str, known: impl Fn(&str) -> bool) -> Result<PathBuf, String> {
     let path = PathBuf::from(path);
     let ok = path
         .extension()
         .and_then(|e| e.to_str())
-        .is_some_and(|e| EXTENSIONS.contains(&e.to_lowercase().as_str()));
+        .is_some_and(|e| known(e.to_lowercase().as_str()));
     if !path.is_absolute() || !ok {
         return Err("unsupported path".into());
     }

@@ -19,6 +19,7 @@ const baseName = (p: string) => p.split(/[\\/]/).pop()!
 
 const TYPES = {
   pdf: { label: 'PDF', ext: ['pdf'], mime: 'application/pdf' },
+  office: { label: 'Word, Excel, PowerPoint', ext: ['docx', 'xlsx', 'pptx', 'docm', 'xlsm', 'pptm', 'dotx', 'xltx', 'potx', 'ppsx', 'doc', 'xls', 'ppt', 'pps'], mime: '' },
   image: { label: 'Image', ext: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'], mime: 'image/*' },
 }
 
@@ -37,6 +38,23 @@ const outputOf = (name: string) => {
 export async function readPath(path: string): Promise<Picked> {
   const { invoke } = await core()
   return { name: baseName(path), path, bytes: new Uint8Array(await invoke<ArrayBuffer>('read_file', { path })) }
+}
+
+/** Has Microsoft Office or LibreOffice make a PDF; null when neither is there or could. */
+export async function officeProgram(file: Picked, fit: boolean): Promise<{ pdf: Uint8Array; by: 'microsoft' | 'libreoffice' } | null> {
+  try {
+    const ext = file.name.split('.').pop()!.toLowerCase()
+    const out = new Uint8Array(await (await core()).invoke<ArrayBuffer>('office_to_pdf', file.bytes, { headers: { ext, fit: fit ? '1' : '0' } }))
+    return out.length > 1 ? { pdf: out.slice(1), by: out[0] === 1 ? 'microsoft' : 'libreoffice' } : null
+  } catch (e) {
+    console.warn(e)
+    return null
+  }
+}
+/** Asks to be allowed to use the fonts of this computer. Must follow a click. */
+export async function askForFonts(): Promise<boolean> {
+  const list = await (window as FontWindow).queryLocalFonts?.().catch(() => [])
+  return !!list?.length
 }
 
 /** Compares font names the way src-tauri/src/fonts.rs does. */

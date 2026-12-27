@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { mayReadFonts } from '../services/office'
+import { askForFonts, canAskForFonts, isDesktop } from '../services/platform'
 import type { Paper } from '../core/paper'
 import { chunk, parseRanges } from '../core/ranges'
 import type { Point } from '../core/types'
@@ -45,6 +47,7 @@ export function Dialogs() {
       {spec.kind === 'signature' && <SignaturePad spec={spec} done={resolve} />}
       {spec.kind === 'print' && <PrintForm spec={spec} done={resolve} />}
       {spec.kind === 'convert' && <ConvertForm spec={spec} done={resolve} />}
+      {spec.kind === 'fromOffice' && <OfficeForm spec={spec} done={resolve} />}
       {spec.kind === 'marks' && <MarksForm spec={spec} done={resolve} />}
       {spec.kind === 'ocr' && <OcrForm spec={spec} done={resolve} />}
       {spec.kind === 'ocrText' && <OcrResult spec={spec} done={resolve} />}
@@ -169,6 +172,34 @@ function ConvertForm({ spec, done }: Props<'convert'>) {
       <Actions>
         <button type="button" className="btn" onClick={() => done(null)}>{t('cancel')}</button>
         <button autoFocus className="btn-main" disabled={!pages}>{t('convertStart')}</button>
+      </Actions>
+    </form>
+  )
+}
+
+/** How Word, Excel and PowerPoint files become PDF. */
+function OfficeForm({ spec, done }: Props<'fromOffice'>) {
+  const t = useT()
+  const [fitWidth, setFit] = useState(spec.settings.fitWidth)
+  const [installed, setInstalled] = useState(spec.settings.installed)
+  const [fonts, setFonts] = useState(false)
+  useEffect(() => void mayReadFonts().then(setFonts), [])
+  const box = (label: string, note: string, value: boolean, change: (v: boolean) => void) => (
+    <label className="mt-3 flex items-start gap-2">
+      <input type="checkbox" checked={value} onChange={(e) => change(e.target.checked)} className="mt-1 accent-accent" />
+      <span>{label}<span className="block text-dim">{note}</span></span>
+    </label>
+  )
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); done({ fitWidth, installed }) }}>
+      <Title>{t('fromOfficeTitle')}</Title>
+      <p>{t('fromOfficeIs')}</p>
+      {box(t('officeFit'), t('officeFitNote'), fitWidth, setFit)}
+      {isDesktop && box(t('officeInstalled'), t('officeInstalledNote'), installed, setInstalled)}
+      {canAskForFonts && box(t('officeUseFonts'), t('officeUseFontsNote'), fonts, (v) => (v && !fonts ? void askForFonts().then(setFonts) : undefined))}
+      <Actions>
+        <button type="button" className="btn" onClick={() => done(null)}>{t('cancel')}</button>
+        <button autoFocus className="btn-main">{t('officePick')}</button>
       </Actions>
     </form>
   )

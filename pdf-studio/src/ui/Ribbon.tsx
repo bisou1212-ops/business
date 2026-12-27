@@ -88,6 +88,7 @@ export function Ribbon() {
       ]],
     ],
     convertTab: [
+      ['fromOfficeGroup', [{ key: 'fromOffice', icon: FileInput, run: act.officeDialog }]],
       ['officeGroup', [
         { key: 'toWord', icon: FileText, off: ro, run: () => act.toOffice('docx') },
         { key: 'toExcel', icon: Sheet, off: ro, run: () => act.toOffice('xlsx') },

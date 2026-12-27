@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { encrypt } from '../../src/core/qpdf'
-import { strFromU8, unzipSync } from 'fflate'
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { degrees, PDFDocument, rgb } from 'pdf-lib'
 import { readPageText } from '../../src/core/pageText'
 import { buildPdf } from '../../src/core/writer'
@@ -1173,4 +1173,48 @@ test('Word, Excel, PowerPoint 파일로 변환한다', async ({ page }) => {
   // The document is as it was.
   await tab(page, '홈')
   await expect(page.getByRole('tabpanel').getByRole('button', { name: '실행 취소' })).toBeEnabled()
+})
+
+const OFFICE_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+const docx = (text: string) => {
+  const w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+  const cell = (t: string) => `<w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr><w:p><w:r><w:t>${t}</w:t></w:r></w:p></w:tc>`
+  const edge = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((k) => `<w:${k} w:val="single" w:sz="4"/>`).join('')
+  const files = {
+    '_rels/.rels': `<Relationships><Relationship Id="r1" Type="${OFFICE_REL}/officeDocument" Target="word/document.xml"/></Relationships>`,
+    'word/document.xml': `<w:document ${w}><w:body><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="40"/></w:rPr><w:t>${text}</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblBorders>${edge}</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/><w:gridCol w:w="3000"/></w:tblGrid><w:tr>${cell('품명')}${cell('실린더')}</w:tr></w:tbl><w:p/></w:body></w:document>`,
+  }
+  return zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])))
+}
+
+test('Office 파일을 PDF로 바꿔 새 탭에 열고 편집해 저장한다', async ({ page }) => {
+  await tab(page, '변환')
+  await cmd(page, 'Office → PDF')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('checkbox', { name: /쪽 너비에 맞추기/ })).toBeChecked()
+  await choose(page, dialog.getByRole('button', { name: '파일 고르기' }), { name: '견적.docx', bytes: docx('견적서') }, { name: '옛문서.doc', bytes: Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0) })
+  await expect(page.getByRole('button', { name: '닫기 견적.pdf' })).toBeVisible()
+  await expect(page.getByText(/옛문서\.doc: 옛 형식/)).toBeVisible()
+  await expect(pageBox(page, 1).getByText('견적서')).toBeVisible()
+  const { name, bytes } = await save(page)
+  expect(name).toBe('견적.pdf')
+  expect((await texts(bytes))[0].replace(/\s+/g, '')).toContain('견적서품명실린더')
+})
+
+test('Office 파일을 열기, 끼워 넣기, 끌어놓기로도 쓴다', async ({ page }) => {
+  await open(page, { name: 'base.pdf', bytes: await makePdf('B', 1) })
+  await tab(page, '페이지')
+  await choose(page, page.getByRole('button', { name: '파일 삽입', exact: true }).or(page.getByRole('tabpanel').getByRole('button', { name: /파일/ })).first(), { name: '첨부.docx', bytes: docx('첨부문서') })
+  await expect(thumb(page, 2)).toBeVisible()
+  const { bytes } = await save(page)
+  const all = await texts(bytes)
+  expect(all.join(' ').replace(/\s+/g, '')).toMatch(/B-1.*첨부문서/)
+  const data = Buffer.from(docx('끌어온문서')).toString('base64')
+  const transfer = await page.evaluateHandle((b) => {
+    const t = new DataTransfer()
+    t.items.add(new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], '끌기.docx'))
+    return t
+  }, data)
+  await page.getByRole('main').dispatchEvent('drop', { dataTransfer: transfer })
+  await expect(page.getByRole('button', { name: '닫기 끌기.pdf' })).toBeVisible()
 })

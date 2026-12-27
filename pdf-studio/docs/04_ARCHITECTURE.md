@@ -61,3 +61,9 @@
 2. 암호가 있으면 qpdf(WebAssembly)로 암호화
 3. PDF.js로 다시 열어 쪽수·회전·크기 확인. 실패하면 저장 중단
 4. 같은 폴더의 임시 파일에 쓰고, 읽어서 대조한 뒤 교체
+
+## Office 파일을 PDF로
+
+1. 데스크톱에서는 설치된 Microsoft Office(PowerShell로 자동화), 다음으로 LibreOffice를 쓴다(`src-tauri/src/office.rs`). 원본이 아니라 임시 폴더의 사본을 읽기 전용으로 열고 매크로는 끈다. 2분이 지나면 중단한다.
+2. 둘 다 없거나 실패하면 자체 변환기가 처리한다(`core/office`). `opc.ts`가 압축을 풀고, `word.ts`·`sheet.ts`·`slides.ts`가 배치하고, `text.ts`가 줄을 나누고, `pdf.ts`가 PDF를 쓴다. 도형과 차트는 `drawing.ts`와 `chart.ts`를 함께 쓴다.
+3. 결과는 저장하지 않은 새 문서로 열린다. 넣지 못한 것과 바뀐 글꼴은 알려 준다(`services/office.ts`).
