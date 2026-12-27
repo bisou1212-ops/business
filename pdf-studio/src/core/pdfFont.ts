@@ -168,7 +168,7 @@ function readName(n: PDFName | undefined) {
 export class PdfFont {
   /** Without the subset prefix. */
   readonly name: string
-  readonly bold: boolean
+  bold: boolean
   readonly italic: boolean
   readonly serif: boolean
   /** False when the codes cannot be read reliably. */

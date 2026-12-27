@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { encrypt } from '../../src/core/qpdf'
-import { degrees, PDFDocument } from 'pdf-lib'
+import { strFromU8, unzipSync } from 'fflate'
+import { degrees, PDFDocument, rgb } from 'pdf-lib'
 import { readPageText } from '../../src/core/pageText'
 import { buildPdf } from '../../src/core/writer'
 import { fonts, formPdf, makePdf, openPdf, page as docPage, textObj } from '../unit/helpers'
@@ -1102,4 +1103,74 @@ test('양식 칸이 없는 신청서의 빈칸을 찾아 채운다', async ({ pa
     expect(t.transform[5]).toBeLessThan(738)
     expect(t.transform[0]).toBeLessThan(12)
   }
+})
+
+test('Word, Excel, PowerPoint 파일로 변환한다', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  for (let n = 1; n <= 3; n++) {
+    const p = doc.addPage([595, 842])
+    p.drawText(`Report ${n}`, { x: 60, y: 760, size: 20 })
+    for (let i = 0; i < 4; i++) p.drawLine({ start: { x: 60, y: 700 - i * 25 }, end: { x: 360, y: 700 - i * 25 } })
+    for (const x of [60, 210, 360]) p.drawLine({ start: { x, y: 700 }, end: { x, y: 625 } })
+    for (let i = 0; i < 3; i++) {
+      p.drawText(`Item ${n}${i}`, { x: 66, y: 683 - i * 25, size: 11 })
+      p.drawText(`${n},${i}00`, { x: 300, y: 683 - i * 25, size: 11 })
+    }
+    p.drawCircle({ x: 200, y: 400, size: 60, color: rgb(0.1, 0.4, 0.8) })
+  }
+  const src = Buffer.from(await doc.save())
+  await tab(page, '변환')
+  await expect(page.getByRole('tabpanel').getByRole('button', { name: 'Word', exact: true })).toBeDisabled()
+  await open(page, { name: '보고서.pdf', bytes: src })
+  // What was added here goes along although it is not saved yet.
+  await tab(page, '삽입')
+  await cmd(page, '텍스트')
+  await pageBox(page, 1).click({ position: { x: 90, y: 420 } })
+  await page.keyboard.type('새로 넣은 글')
+  await page.keyboard.press('Escape')
+  await tab(page, '변환')
+  const form = page.getByRole('dialog')
+  const convert = async () => {
+    const out = await download(page, () => form.getByRole('button', { name: '변환', exact: true }).click())
+    return { name: out.name, parts: unzipSync(out.bytes) }
+  }
+  await cmd(page, 'Word')
+  await expect(form.getByText('3쪽을 변환합니다.')).toBeVisible()
+  const word = await convert()
+  expect(word.name).toBe('보고서.docx')
+  const xml = strFromU8(word.parts['word/document.xml'])
+  expect(xml).toContain('새로 넣은 글')
+  expect(xml.match(/<w:tbl>/g)).toHaveLength(3)
+  const pictures = Object.keys(word.parts).filter((n) => n.startsWith('word/media/'))
+  expect(pictures.length).toBeGreaterThan(0)
+  // The picture holds the blue circle, in its middle.
+  const middle = await page.evaluate(async (bytes) => {
+    const b = await createImageBitmap(new Blob([new Uint8Array(bytes)]))
+    const g = new OffscreenCanvas(b.width, b.height).getContext('2d')!
+    g.drawImage(b, 0, 0)
+    return { at: [...g.getImageData(b.width >> 1, b.height >> 1, 1, 1).data], w: b.width }
+  }, [...word.parts[pictures[0]]])
+  expect(middle.at.map((v) => Math.round(v / 10))).toEqual([3, 10, 20, 26])
+  expect(middle.w).toBeGreaterThan(300)
+
+  await cmd(page, 'Excel')
+  await form.getByLabel('변환할 페이지').fill('2-3')
+  await form.getByLabel('모든 쪽을 한 시트에 모으기').check()
+  const excel = await convert()
+  expect(excel.name).toBe('보고서.xlsx')
+  const sheet = strFromU8(excel.parts['xl/worksheets/sheet1.xml'])
+  expect(excel.parts['xl/worksheets/sheet2.xml']).toBeUndefined()
+  expect(sheet).toContain('<v>2100</v>')
+  expect(sheet).toContain('<v>3200</v>')
+  expect(sheet).not.toContain('<v>1100</v>')
+
+  await cmd(page, 'PowerPoint')
+  await form.getByLabel(/현재 페이지/).check()
+  const slides = await convert()
+  expect(slides.name).toBe('보고서.pptx')
+  expect(Object.keys(slides.parts).filter((n) => /^ppt\/slides\/slide/.test(n))).toHaveLength(1)
+  expect(strFromU8(slides.parts['ppt/slides/slide1.xml'])).toContain('Report 1')
+  // The document is as it was.
+  await tab(page, '홈')
+  await expect(page.getByRole('tabpanel').getByRole('button', { name: '실행 취소' })).toBeEnabled()
 })

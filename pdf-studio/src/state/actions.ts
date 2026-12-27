@@ -1,5 +1,6 @@
 import { applyMarks, inheritMarks, stamp } from '../core/marks'
 import { reflow } from '../core/reflow'
+import type { OfficeKind, OfficeResult } from '../core/convert'
 import { rotatedSize } from '../core/geometry'
 import { PDFDocument } from 'pdf-lib'
 import type { Ocr, OcrLang } from '../core/ocr'
@@ -13,6 +14,7 @@ import { type FieldValue, type Page, type Rot, totalRot, uid } from '../core/typ
 import { buildPdf } from '../core/writer'
 import qpdfUrl from '@neslinesli93/qpdf-wasm/dist/qpdf.wasm?url'
 import { currentFonts, loadFonts } from '../services/fonts'
+import { convert } from '../services/convert'
 import { recognizePages } from '../services/ocr'
 import { readForm } from '../services/forms'
 import { importImage } from '../services/images'
@@ -417,6 +419,41 @@ export async function split() {
 
 // ---------------------------------------------------------------- printing
 
+/** Writes the pages as a Word, Excel or PowerPoint file. The document itself stays as it is. */
+export async function toOffice(type: OfficeKind) {
+  const d = activeDoc()
+  if (!d || d.locked || get().busy || get().dialog) return
+  set({ editing: null, textEdit: null })
+  const selected = d.pages.flatMap((p, i) => (d.selection.includes(p.id) ? [i] : []))
+  const answer = await ask<{ pages: number[]; joined: boolean }>({ kind: 'convert', type, pages: d.pages.length, current: d.current, selected })
+  if (!answer) return
+  const abort = new AbortController()
+  let result: OfficeResult | null
+  try {
+    result = await busy('converting', async () => {
+      set({ cancel: () => abort.abort() })
+      const all = await written(d)
+      const file = await build(answer.pages.map((i) => all[i]), 'extract')
+      return convert(file, { kind: type, joined: answer.joined }, (i) => tr('sheetName', answer.pages[i] + 1), abort.signal, (n) => set({ busy: `${tr('converting')} ${n}%` }))
+    })
+  } catch (e) {
+    console.warn(e)
+    toast(tr('convertFailed', message(e)), 'error')
+    return
+  }
+  if (!result) return
+  try {
+    const target = await pickTarget(`${stem(d.name)}.${type}`, d.path)
+    if (!target) return
+    const { bytes, scans } = result
+    await busy('saving', async () => writeTarget(target, bytes))
+    toast(tr('saved', target.name))
+    if (scans.length) toast(tr(type === 'xlsx' ? 'convertScansSkipped' : 'convertScans', scans.map((i) => answer.pages[i] + 1).slice(0, 8).join(', ') + (scans.length > 8 ? '…' : '')))
+    else if (type === 'xlsx' && !result.tables) toast(tr('convertNoTables'))
+  } catch (e) {
+    reportSaveError(e)
+  }
+}
 export async function print() {
   const d = activeDoc()
   if (!d || !d.canPrint || get().busy || get().dialog) return

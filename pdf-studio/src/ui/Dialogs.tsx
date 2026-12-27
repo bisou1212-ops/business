@@ -6,6 +6,7 @@ import { useT } from '../state/i18n'
 import { type DialogKind, useStore } from '../state/store'
 import { OcrForm, OcrResult } from './OcrForms'
 import { MarksForm } from './MarksForm'
+import { usePageChoice } from './PageChoice'
 import { ShrinkForm, ShrinkResultView } from './ShrinkForms'
 
 type Props<K extends DialogKind['kind']> = { spec: Extract<DialogKind, { kind: K }>; done: (v: unknown) => void }
@@ -43,6 +44,7 @@ export function Dialogs() {
       {spec.kind === 'split' && <SplitForm spec={spec} done={resolve} />}
       {spec.kind === 'signature' && <SignaturePad spec={spec} done={resolve} />}
       {spec.kind === 'print' && <PrintForm spec={spec} done={resolve} />}
+      {spec.kind === 'convert' && <ConvertForm spec={spec} done={resolve} />}
       {spec.kind === 'marks' && <MarksForm spec={spec} done={resolve} />}
       {spec.kind === 'ocr' && <OcrForm spec={spec} done={resolve} />}
       {spec.kind === 'ocrText' && <OcrResult spec={spec} done={resolve} />}
@@ -147,32 +149,38 @@ function SplitForm({ spec, done }: Props<'split'>) {
   )
 }
 
+function ConvertForm({ spec, done }: Props<'convert'>) {
+  const t = useT()
+  const { chosen: pages, field } = usePageChoice(spec, t('convertPages'))
+  const [joined, setJoined] = useState(false)
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (pages) done({ pages, joined }) }}>
+      <Title>{t(`convert_${spec.type}`)}</Title>
+      <p className="mb-4 max-w-md">{t(`convertIs_${spec.type}`)}</p>
+      {field}
+      {spec.type === 'xlsx' && (
+        <label className="mt-4 flex items-center gap-1.5">
+          <input type="checkbox" checked={joined} onChange={(e) => setJoined(e.target.checked)} className="accent-accent" />
+          {t('convertJoined')}
+        </label>
+      )}
+      <p className="mt-4 max-w-md text-dim">{t('convertNote')}</p>
+      <p className={`mt-2 ${pages ? '' : 'text-danger'}`}>{pages ? t('convertCount', pages.length) : t('badRange', spec.pages)}</p>
+      <Actions>
+        <button type="button" className="btn" onClick={() => done(null)}>{t('cancel')}</button>
+        <button autoFocus className="btn-main" disabled={!pages}>{t('convertStart')}</button>
+      </Actions>
+    </form>
+  )
+}
 function PrintForm({ spec, done }: Props<'print'>) {
   const t = useT()
-  const many = spec.selected.length > 1
-  const [mode, setMode] = useState<'all' | 'current' | 'selected' | 'ranges'>(many ? 'selected' : 'all')
-  const [ranges, setRanges] = useState(`1-${spec.pages}`)
+  const { chosen: pages, field } = usePageChoice(spec, t('printPages'))
   const [paper, setPaper] = useState<Paper>('a4')
-  const pages = { all: () => Array.from({ length: spec.pages }, (_, i) => i), current: () => [spec.current], selected: () => spec.selected, ranges: () => parseRanges(ranges, spec.pages)?.flat() ?? null }[mode]()
-  const option = (m: typeof mode, label: string) => (
-    <label className="flex items-center gap-1.5">
-      <input type="radio" name="pages" checked={mode === m} onChange={() => setMode(m)} className="accent-accent" />
-      {label}
-    </label>
-  )
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (pages) done({ pages, paper }) }}>
       <Title>{t('printTitle')}</Title>
-      <fieldset className="grid gap-2">
-        <legend className="mb-1.5 text-dim">{t('printPages')}</legend>
-        {option('all', t('printAll'))}
-        {option('current', t('printCurrent', spec.current + 1))}
-        {many && option('selected', t('printSelected', spec.selected.length))}
-        <div className="flex items-center gap-2">
-          {option('ranges', t('splitRanges'))}
-          <input aria-label={t('printPages')} className="field !w-44" value={ranges} onFocus={() => setMode('ranges')} onChange={(e) => setRanges(e.target.value)} />
-        </div>
-      </fieldset>
+      {field}
       <label className="mt-4 grid gap-1">
         <span className="text-dim">{t('paper')}</span>
         <select className="field" value={paper} onChange={(e) => setPaper(e.target.value as Paper)}>

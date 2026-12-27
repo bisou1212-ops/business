@@ -28,11 +28,13 @@ export interface PathArt {
   /** Operators that build it. */
   ops: number[]
   ctm: Matrix
-  subs: { box: Bounds; curved: boolean }[]
+  subs: { box: Bounds; curved: boolean; /** Has lines that are neither level nor upright. */ slant: boolean; /** Number of those that are. */ sides: number }[]
   box: Bounds
   painted: boolean
   /** The part that hides what was drawn before, if it is filled. */
   cover: Bounds | null
+  /** Colour of the filling, null when there is none or it cannot be told. */
+  color: string | null
   /** The operator that ends it. */
   paint: number
 }
@@ -165,8 +167,8 @@ export function contentBytes(ctx: PDFContext, leaf: PDFDict) {
   return out
 }
 
-/** Reads every visible character of a page with its position, font and colour, grouped into lines. */
-export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf): PageText {
+/** Reads every visible character of a page with its position, font and colour, grouped into lines. `hidden` reads the invisible text of scans instead. */
+export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf, hidden = false): PageText {
   const crop = visibleBox(leaf)
   const base: Matrix = [1, 0, 0, -1, -crop.x, crop.y + crop.h]
   const fonts: PdfFont[] = []
@@ -205,15 +207,22 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf): PageText {
     let lost = false
     let inText = false
     let art: PathArt | null = null
+    let pen: [number, number] | null = null
     let clips = false
     let image = -1
     const point = (i: number, x: number, y: number, fresh = false, curved = false) => {
-      art ??= { scope, ops: [], ctm: st.ctm, subs: [], box: NOWHERE, painted: false, cover: null, paint: i }
+      art ??= { scope, ops: [], ctm: st.ctm, subs: [], box: NOWHERE, painted: false, cover: null, color: null, paint: i }
       if (art.ops[art.ops.length - 1] !== i) art.ops.push(i)
-      if (fresh || !art.subs.length) art.subs.push({ box: NOWHERE, curved: false })
+      if (fresh || !art.subs.length) art.subs.push({ box: NOWHERE, curved: false, slant: false, sides: 0 })
       const sub = art.subs[art.subs.length - 1]
       const [px, py] = apply(mul(base, st.ctm), [x, y])
       sub.box = around(sub.box, [px, py, px, py])
+      if (!fresh && !curved && pen) {
+        const level = Math.abs(px - pen[0]) < 1 || Math.abs(py - pen[1]) < 1
+        if (level) sub.sides++
+        else sub.slant = true
+      }
+      pen = [px, py]
       sub.curved ||= curved
     }
     const endPath = (i: number, painted: boolean, filled = false) => {
@@ -221,7 +230,7 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf): PageText {
         art.box = art.subs.reduce((b, s) => around(b, s.box), NOWHERE)
         art.painted = painted
         art.paint = i
-        if (filled) art.cover = within(st.clip, art.box)
+        if (filled) Object.assign(art, { cover: within(st.clip, art.box), color: st.color })
         if (clips) st = { ...st, clip: within(st.clip, art.box) }
         if (painted || clips) paths.push(art)
       }
@@ -306,7 +315,7 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf): PageText {
         }
         case 'm': case 'l': if (n.length >= 2) point(i, n[0], n[1], o.op === 'm'); break
         case 'c': case 'v': case 'y': for (let k = 0; k + 1 < n.length; k += 2) point(i, n[k], n[k + 1], false, true); break
-        case 're': if (n.length >= 4) { point(i, n[0], n[1], true); point(i, n[0] + n[2], n[1]); point(i, n[0], n[1] + n[3]); point(i, n[0] + n[2], n[1] + n[3]) } break
+        case 're': if (n.length >= 4) { point(i, n[0], n[1], true); point(i, n[0] + n[2], n[1]); point(i, n[0] + n[2], n[1] + n[3]); point(i, n[0], n[1] + n[3]) } break
         case 'W': case 'W*': clips = true; break
         case 'n': endPath(i, false); break
         case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'b': case 'b*': endPath(i, true, true); break
@@ -345,7 +354,7 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf): PageText {
   const resources = ctx.lookup(leaf.getInheritableAttribute(N('Resources')))
   const root: Scope = { parent: null, at: 0, bytes, ops: parseOps(bytes), resources: resources instanceof PDFDict ? resources : null, form: null }
   run(root, { ctm: ID, font: null, fontName: '', size: 0, tc: 0, tw: 0, th: 1, tl: 0, rise: 0, mode: 0, fill: { space: '', paint: '0', op: 'g' }, color: '#000000', components: 1, gs: '', clip: [-1e6, -1e6, 1e6, 1e6] }, 0)
-  return { lines: findLines(shows, base, crop), fonts, crop, root, shows, paths, units }
+  return { lines: findLines(shows, base, crop, hidden), fonts, crop, root, shows, paths, units }
 }
 
 const NOWHERE: Bounds = [Infinity, Infinity, -Infinity, -Infinity]
@@ -408,7 +417,7 @@ interface Seg {
   across: number
 }
 
-function findLines(shows: Show[], base: Matrix, crop: Box): TextLine[] {
+function findLines(shows: Show[], base: Matrix, crop: Box, hidden: boolean): TextLine[] {
   const metrics = new Map<Show, Metric>()
   const segs: Seg[] = []
   let seg: Seg | null = null
@@ -418,7 +427,7 @@ function findLines(shows: Show[], base: Matrix, crop: Box): TextLine[] {
   for (const show of shows) {
     const m = show.state.font ? metric(show, base) : null
     // Invisible text belongs to scans; clipping text is artwork.
-    if (!m || show.state.mode === 3 || show.state.mode > 3) continue
+    if (!m || (show.state.mode === 3) !== hidden || show.state.mode > 3) continue
     metrics.set(show, m)
     for (const g of show.items) {
       if (typeof g === 'number') continue

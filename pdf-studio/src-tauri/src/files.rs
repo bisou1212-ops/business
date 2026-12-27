@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use tauri::http::HeaderMap;
 use tauri::ipc::{InvokeBody, Request, Response};
 
-const EXTENSIONS: [&str; 5] = ["pdf", "png", "jpg", "jpeg", "zip"];
+const EXTENSIONS: [&str; 8] = ["pdf", "png", "jpg", "jpeg", "zip", "docx", "xlsx", "pptx"];
 
 /// PDFs passed on the command line ("Open with" / file association).
 #[tauri::command]
@@ -119,6 +119,8 @@ mod tests {
         assert!(checked("relative.pdf").is_err());
         assert!(checked("/etc/passwd").is_err());
         assert!(checked("/tmp/a.PDF").is_ok() || cfg!(windows));
+        assert!(checked("/tmp/표.xlsx").is_ok() || cfg!(windows));
+        assert!(checked("/tmp/a.docm").is_err());
     }
 
     #[test]

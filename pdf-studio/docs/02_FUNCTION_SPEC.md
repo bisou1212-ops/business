@@ -19,7 +19,8 @@
 | 용량 | 사진 해상도 조절, 중복 제거, 결과 비교 | 0.10.0 |
 | OCR | 한국어·영어 OCR, 검색 가능 PDF | 0.8.0 |
 | OCR | 인식한 글자를 스캔과 비교해 고치기 | 0.9.0 |
-| Convert | 이미지·Office 형식 변환 | 후속 |
+| Convert | PDF를 Word·Excel·PowerPoint로 변환 | 0.12.0 |
+| Convert | 이미지 내보내기, Office를 PDF로 변환 | 후속 |
 | Security | 암호, 권한, 영구 삭제 | 후속 |
 
 ## 공통 수용 기준

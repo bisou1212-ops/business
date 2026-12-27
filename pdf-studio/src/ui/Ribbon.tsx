@@ -1,7 +1,7 @@
 import {
   ClipboardPen, ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Info, Languages, Lock, LockOpen,
   type LucideIcon, Minimize2, Minus, Moon, MousePointer2, PenLine, Printer, Redo2, RotateCcw, RotateCw, Save, SaveAll, Search, Signature, Split, Square, SquarePlus, StickyNote,
-  FileText, ScanText, Hash, PanelTop, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2,
+  FileText, Presentation, Sheet, ScanText, Hash, PanelTop, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { MarkupObj } from '../core/types'
@@ -10,7 +10,7 @@ import { type Key, useT } from '../state/i18n'
 import { ask, isDirty, pickTool, redo, remember, set, type Tool, toast, undo, useDoc, useStore } from '../state/store'
 import { markSelection } from './markup'
 
-const TABS = ['home', 'insert', 'annotate', 'pagesTab', 'tools'] as const
+const TABS = ['home', 'insert', 'annotate', 'pagesTab', 'convertTab', 'tools'] as const
 
 interface Item {
   key: Key
@@ -85,6 +85,13 @@ export function Ribbon() {
       ['output', [
         { key: 'extract', icon: FileOutput, off: ro, run: act.extract },
         { key: 'split', icon: Split, off: ro || doc.pages.length < 2, run: act.split },
+      ]],
+    ],
+    convertTab: [
+      ['officeGroup', [
+        { key: 'toWord', icon: FileText, off: ro, run: () => act.toOffice('docx') },
+        { key: 'toExcel', icon: Sheet, off: ro, run: () => act.toOffice('xlsx') },
+        { key: 'toPowerPoint', icon: Presentation, off: ro, run: () => act.toOffice('pptx') },
       ]],
     ],
     tools: [

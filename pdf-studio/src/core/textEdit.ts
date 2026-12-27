@@ -221,7 +221,7 @@ function isPart(own: PdfFont, other: PdfFont, fonts: EditFonts) {
 }
 
 /** The bundled weight closest to the amount of ink in the file's own letters. */
-function isBold(own: PdfFont, regular: Ttf, bold: Ttf) {
+export function isBold(own: PdfFont, regular: Ttf, bold: Ttf) {
   let [a, r, b] = [0, 0, 0]
   for (const s of own.samples()) {
     const cp = s.ch.codePointAt(0)!

@@ -22,6 +22,18 @@ const TYPES = {
   image: { label: 'Image', ext: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'], mime: 'image/*' },
 }
 
+/** Files that can be written, by their ending. */
+const OUTPUT = {
+  pdf: { label: 'PDF', mime: 'application/pdf' },
+  docx: { label: 'Word', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+  xlsx: { label: 'Excel', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+  pptx: { label: 'PowerPoint', mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' },
+}
+const outputOf = (name: string) => {
+  const ext = (/\.(docx|xlsx|pptx)$/i.exec(name)?.[1].toLowerCase() ?? 'pdf') as keyof typeof OUTPUT
+  return { ext, ...OUTPUT[ext] }
+}
+
 export async function readPath(path: string): Promise<Picked> {
   const { invoke } = await core()
   return { name: baseName(path), path, bytes: new Uint8Array(await invoke<ArrayBuffer>('read_file', { path })) }
@@ -73,18 +85,19 @@ export async function pickFiles(kinds: (keyof typeof TYPES)[], multiple: boolean
   })
 }
 
-/** Asks where to save. The system dialog itself confirms replacing an existing file. */
+/** Asks where to save a file of the kind the name tells. The system dialog itself confirms replacing an existing file. */
 export async function pickTarget(name: string, near?: string | null): Promise<Target | null> {
+  const { ext, label, mime } = outputOf(name)
   if (isDesktop) {
-    let path = await (await dialog()).save({ defaultPath: near ? near.slice(0, near.length - baseName(near).length) + name : name, filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+    let path = await (await dialog()).save({ defaultPath: near ? near.slice(0, near.length - baseName(near).length) + name : name, filters: [{ name: label, extensions: [ext] }] })
     if (!path) return null
-    if (!/\.pdf$/i.test(path)) path += '.pdf'
+    if (!path.toLowerCase().endsWith(`.${ext}`)) path += `.${ext}`
     return { kind: 'path', path, name: baseName(path) }
   }
   const picker = (window as { showSaveFilePicker?: (o: object) => Promise<FileSystemFileHandle> }).showSaveFilePicker
   if (picker) {
     try {
-      const handle = await picker({ suggestedName: name, types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] })
+      const handle = await picker({ suggestedName: name, types: [{ description: label, accept: { [mime]: [`.${ext}`] } }] })
       return { kind: 'handle', handle, name: handle.name }
     } catch (e) {
       if ((e as Error).name === 'AbortError') return null
@@ -107,7 +120,7 @@ export async function writeTarget(target: Target, bytes: Uint8Array) {
     await stream.write(bytes as Uint8Array<ArrayBuffer>)
     return stream.close()
   }
-  download(target.name, bytes, 'application/pdf')
+  download(target.name, bytes, outputOf(target.name).mime)
 }
 
 function download(name: string, bytes: Uint8Array, type: string) {

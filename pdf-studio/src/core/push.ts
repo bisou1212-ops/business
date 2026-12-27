@@ -330,7 +330,7 @@ const same = (x: typeof e) => Math.abs(x.a - e.a) < 3 && Math.abs(x.b - e.b) < 3
 }
 
 const median = (n: number[]) => [...n].sort((a, b) => a - b)[n.length >> 1] ?? 0
-export const PAGE_NUMBER = /^[\s\-–—·|.()[\]]*(?:page|p\.?|쪽|제)?\s*\d+(?:\s*(?:\/|of|쪽|페이지)\s*\d*)?[\s\-–—·|.()[\]]*$/i
+export const PAGE_NUMBER = /^[\s\-\u00ad–—·|.()[\]]*(?:page|p\.?|쪽|제)?\s*\d+(?:\s*(?:\/|of|쪽|페이지)\s*\d*)?[\s\-\u00ad–—·|.()[\]]*$/i
 export const said = (l: TextLine) => l.chars.map((c) => c.ch).join('')
 
 /** Page numbers and the like at the bottom of a page, when there is no other page to compare with. */
