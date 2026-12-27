@@ -2,6 +2,7 @@ import type { Kind } from '../core/findPrivate'
 import type { RedactResult } from '../core/redact'
 import type { OfficeKind } from '../core/convert'
 import type { OfficeSettings } from '../services/office'
+import { type Bookmark, prune } from '../core/bookmarks'
 import { create } from 'zustand'
 import type { Compared } from '../services/compare'
 import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
@@ -18,23 +19,30 @@ export interface Source {
   hidden?: Set<number>
   /** Fields that can be filled in. */
   form?: FormInfo
+  /** Its bookmarks as they were read. */
+  bookmarks?: Bookmark[]
 }
 // Large binary data lives outside the store; pages refer to it by id.
 export const sources = new Map<string, Source>()
 export const assets = new Map<string, Asset & { url: string }>()
 
-export interface Doc {
+/** Everything that can be undone. */
+export interface Snapshot {
+  pages: Page[]
+  bookmarks: Bookmark[]
+}
+
+export interface Doc extends Snapshot {
   id: string
   name: string
   /** The file it was opened from (desktop only). */
   path: string | null
   /** Set by the first save; later saves go there without asking. */
   target: Target | null
-  pages: Page[]
-  past: Page[][]
-  future: Page[][]
+  past: Snapshot[]
+  future: Snapshot[]
   /** What is on disk, for the unsaved-changes mark. */
-  saved: Page[] | null
+  saved: Snapshot | null
   password: string | null
   savedPassword: string | null
   /** Opened without the permission to change it: view and search only. */
@@ -46,6 +54,9 @@ export interface Doc {
   selection: string[]
   current: number
   object: { page: string; id: string } | null
+  /** The bookmark that is selected, and those folded or unfolded by hand: that is no change to the file. */
+  bookmark: string | null
+  folded: Record<string, boolean>
 }
 
 export type Tool = 'select' | 'hand' | 'editText' | 'editImage' | 'fillIn' | Exclude<ObjType, 'image' | 'signature'>
@@ -109,6 +120,10 @@ interface State {
   theme: Theme
   lang: Lang
   panels: { thumbs: boolean; inspector: boolean }
+  /** What the panel on the left shows. */
+  side: 'pages' | 'bookmarks'
+  /** Bookmark whose name is being typed. */
+  naming: string | null
   busy: string | null
   /** Stops the running job, when it can be stopped. */
   cancel: (() => void) | null
@@ -116,7 +131,7 @@ interface State {
   dialog: { spec: DialogKind; resolve: (v: unknown) => void } | null
   search: { open: boolean; query: string; hits: { page: string; n: number }[]; at: number; running: boolean }
   /** Asks the viewer to bring a page into view; `seq` makes repeated requests distinct. */
-  jump: { index: number; seq: number }
+  jump: { index: number; seq: number; /** Distance from its top, in points. */ top?: number }
 }
 
 const stored = <T extends string>(key: string, allowed: T[], fallback: T): T => {
@@ -143,6 +158,8 @@ export const useStore = create<State>(() => ({
   theme: stored('theme', ['light', 'dark'], matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
   lang: stored('lang', ['ko', 'en'], navigator.language.startsWith('ko') ? 'ko' : 'en'),
   panels: { thumbs: true, inspector: true },
+  side: 'pages',
+  naming: null,
   busy: null,
   cancel: null,
   toasts: [],
@@ -165,7 +182,7 @@ export function remember(key: 'theme' | 'lang', value: Theme | Lang) {
 
 export const activeDoc = (s: State = get()) => s.docs.find((d) => d.id === s.active) ?? null
 export const useDoc = () => useStore((s) => activeDoc(s))
-export const isDirty = (d: Doc) => d.pages !== d.saved || d.password !== d.savedPassword
+export const isDirty = (d: Doc) => d.pages !== d.saved?.pages || d.bookmarks !== d.saved.bookmarks || d.password !== d.savedPassword
 
 export const patchDoc = (id: string, patch: Partial<Doc> | ((d: Doc) => Partial<Doc>)) =>
   set((s) => ({ docs: s.docs.map((d) => (d.id === id ? { ...d, ...(typeof patch === 'function' ? patch(d) : patch) } : d)) }))
@@ -198,11 +215,25 @@ let lastTime = 0
  * The single way document content changes. Edits with the same `merge` key in quick succession
  * (typing, dragging a slider) become one undo step.
  */
-export function edit(change: (pages: Page[]) => Page[], merge?: string) {
+export const edit = (change: (pages: Page[]) => Page[], merge?: string, marks?: (list: Bookmark[], pages: Page[]) => Bookmark[]) =>
+  apply((d) => {
+    const pages = change(d.pages)
+    const bookmarks = pages === d.pages ? d.bookmarks : prune(d.bookmarks, holds(pages))
+    return { pages, bookmarks: marks ? marks(bookmarks, pages) : bookmarks }
+  }, merge)
+export const editBookmarks = (change: (list: Bookmark[]) => Bookmark[], merge?: string) =>
+  apply((d) => ({ pages: d.pages, bookmarks: change(d.bookmarks) }), merge)
+
+const holds = (pages: Page[]) => {
+  const ids = new Set(pages.map((p) => p.id))
+  return (id: string) => ids.has(id)
+}
+
+function apply(change: (d: Doc) => Snapshot, merge?: string) {
   const d = activeDoc()
   if (!d || d.locked) return
-  const pages = change(d.pages)
-  if (pages === d.pages) return
+  const { pages, bookmarks } = change(d)
+  if (pages === d.pages && bookmarks === d.bookmarks) return
   const now = Date.now()
   const joined = merge !== undefined && merge === lastKey && now - lastTime < 1000 && d.past.length > 0
   lastKey = merge ?? null
@@ -210,7 +241,8 @@ export function edit(change: (pages: Page[]) => Page[], merge?: string) {
   const ids = new Set(pages.map((p) => p.id))
   patchDoc(d.id, {
     pages,
-    past: joined ? d.past : [...d.past.slice(-HISTORY + 1), d.pages],
+    bookmarks,
+    past: joined ? d.past : [...d.past.slice(-HISTORY + 1), { pages: d.pages, bookmarks: d.bookmarks }],
     future: [],
     selection: d.selection.filter((id) => ids.has(id)),
     current: Math.max(0, Math.min(d.current, pages.length - 1)),
@@ -220,20 +252,24 @@ export function edit(change: (pages: Page[]) => Page[], merge?: string) {
 /** Completes the change just made, without a step of its own. Does nothing once something else has happened. */
 export function amend(pages: Page[], change: (pages: Page[]) => Page[]) {
   const d = activeDoc()
-  if (d && d.pages === pages) patchDoc(d.id, { pages: change(pages) })
+  if (!d || d.pages !== pages) return
+  const next = change(pages)
+  patchDoc(d.id, { pages: next, bookmarks: prune(d.bookmarks, holds(next)) })
 }
 
 function travel(from: 'past' | 'future', to: 'past' | 'future') {
   const d = activeDoc()
-  const pages = d?.[from].at(-1)
-  if (!d || !pages) return
+  const back = d?.[from].at(-1)
+  if (!d || !back) return
+  const { pages, bookmarks } = back
   lastKey = null
   const ids = new Set(pages.map((p) => p.id))
-  set({ editing: null })
+  set({ editing: null, naming: null })
   patchDoc(d.id, {
     pages,
+    bookmarks,
     [from]: d[from].slice(0, -1),
-    [to]: [...d[to], d.pages],
+    [to]: [...d[to], { pages: d.pages, bookmarks: d.bookmarks }],
     object: d.object && pages.some((p) => p.objects.some((o) => o.id === d.object!.id)) ? d.object : null,
     selection: d.selection.filter((id) => ids.has(id)),
     current: Math.max(0, Math.min(d.current, pages.length - 1)),
@@ -260,7 +296,7 @@ export function selectObject(object: Doc['object']) {
   const d = activeDoc()
   if (d) patchDoc(d.id, { object })
 }
-export const goTo = (index: number) => set((s) => ({ jump: { index, seq: s.jump.seq + 1 } }))
+export const goTo = (index: number, top?: number) => set((s) => ({ jump: { index, top, seq: s.jump.seq + 1 } }))
 export const pickTool = (tool: Tool) => {
   set({ tool, placing: null, editing: null, textEdit: null, picture: null })
   selectObject(null)

@@ -1,9 +1,10 @@
 import { type BatchSettings, effective, isPicture, marksOf, stemOf } from '../core/batch'
+import { type Bookmark, tidy } from '../core/bookmarks'
 import { pictureNames } from '../core/pagePictures'
 import { applyMarks, stamp } from '../core/marks'
 import { OfficeError } from '../core/office'
 import { encrypt } from '../core/qpdf'
-import { type Page, totalRot } from '../core/types'
+import { type Page, totalRot, uid } from '../core/types'
 import { applyWatermark } from '../core/watermark'
 import { convert } from '../services/convert'
 import { loadFonts } from '../services/fonts'
@@ -47,6 +48,7 @@ export async function runBatch(files: Waiting[], settings: BatchSettings, folder
   let made = 0
   let number = 1
   const all: Page[] = []
+  const marks: Bookmark[] = []
   /** Merged from a protected file, the result stays protected. */
   let protectedBy: string | null = null
 
@@ -72,7 +74,7 @@ export async function runBatch(files: Waiting[], settings: BatchSettings, folder
   const steps = (i: number, notes: string[]) => {
     const say = (what: string, percent?: number) => void (!signal.aborted && report(i, { note: percent === undefined ? what : `${what} ${percent}%` }))
 
-    async function load(file: Waiting): Promise<{ pages: Page[]; password: string | null; before: number }> {
+    async function load(file: Waiting): Promise<{ pages: Page[]; bookmarks: Bookmark[]; password: string | null; before: number }> {
       say(tr('batchReading'))
       let f = await file.read()
       const before = f.bytes.length
@@ -85,7 +87,7 @@ export async function runBatch(files: Waiting[], settings: BatchSettings, folder
         if (r.lost.length) notes.push(tr('batchLost', r.lost.map((l) => tr(`lost_${l}`)).join(', ')))
         f = { name: `${stemOf(f.name)}.pdf`, path: null, bytes: r.pdf }
       }
-      if (!isPdf(f)) return { pages: [await imagePage(f)], password: null, before }
+      if (!isPdf(f)) return { pages: [await imagePage(f)], bookmarks: [], password: null, before }
       const open = (pw?: string) => openSource(f, pw)
       let r
       try {
@@ -99,7 +101,7 @@ export async function runBatch(files: Waiting[], settings: BatchSettings, folder
       if (r.locked && s.open) r = await open(s.open).catch(() => r!)
       if (r.locked) throw new Refused(tr('batchLocked'))
       if (r.signed && !s.signed && (s.output === 'pdf' || merge)) throw new Refused(tr('batchSigned'))
-      return { pages: r.pages, password: r.password, before }
+      return { pages: r.pages, bookmarks: r.bookmarks, password: r.password, before }
     }
 
     async function read(pages: Page[]): Promise<Page[]> {
@@ -131,9 +133,9 @@ export async function runBatch(files: Waiting[], settings: BatchSettings, folder
     }
 
     /** The finished file, checked by opening it again. */
-    async function finish(pages: Page[], password: string | null): Promise<Uint8Array> {
+    async function finish(pages: Page[], password: string | null, bookmarks?: Bookmark[]): Promise<Uint8Array> {
       say(tr('batchWriting'))
-      let bytes = await build(stamp(pages, fonts.chain))
+      let bytes = await build(stamp(pages, fonts.chain), 'document', bookmarks)
       check()
       if (s.shrink) {
         const r = await shrink(bytes, s.shrink, signal, (n) => say(tr('shrinking'), n))
@@ -173,12 +175,14 @@ export async function runBatch(files: Waiting[], settings: BatchSettings, folder
     for (const [i, file] of files.entries()) {
       const ok = await guarded(i, async (notes) => {
         const { say, load, read, dress, finish } = steps(i, notes)
-        const { pages: raw, password, before } = await load(file)
+        const { pages: raw, bookmarks, password, before } = await load(file)
         check()
         const pages = await read(raw)
         if (merge) {
           if (password) protectedBy ??= password
           all.push(...pages)
+          // One bookmark for each file, with its own below it.
+          marks.push({ id: uid(), title: stemOf(file.name), depth: 0, page: pages[0].id, x: null, y: null }, ...bookmarks.map((b) => ({ ...b, depth: b.depth + 1 })))
           return { before }
         }
         const stem = stemOf(file.name)
@@ -232,7 +236,7 @@ export async function runBatch(files: Waiting[], settings: BatchSettings, folder
     if (merge && whole && all.length) {
       await guarded(files.length, async (notes) => {
         const { dress, finish } = steps(files.length, notes)
-        const bytes = await finish(await dress(all, s.merged), s.password ?? protectedBy)
+        const bytes = await finish(await dress(all, s.merged), s.password ?? protectedBy, s.outline ? tidy(marks) : [])
         const name = await put(`${s.merged}.pdf`, bytes)
         made++
         return { made: name, after: bytes.length }

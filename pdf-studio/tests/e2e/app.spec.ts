@@ -202,14 +202,12 @@ test('편집한 내용을 화면과 같게 인쇄한다', async ({ page }) => {
   await expect(page).toHaveTitle(/^printed/)
   await expect(pageBox(page, 1).locator('canvas')).toHaveCount(1)
   expect(before.filter((v) => v < 230).length).toBeGreaterThan(50)
-  let diff: number[] = []
   // Drawing may take a while on a busy computer.
   await expect.poll(async () => {
     const after = await fingerprint(page, pageBox(page, 1))
-    diff = before.map((v, i) => Math.abs(v - after[i]))
-    return diff.reduce((a, b) => a + b) / diff.length
-  }).toBeLessThan(0.4)
-  expect(Math.max(...diff)).toBeLessThan(60)
+    const diff = before.map((v, i) => Math.abs(v - after[i]))
+    return diff.reduce((a, b) => a + b) / diff.length < 0.4 && Math.max(...diff) < 60
+  }).toBe(true)
 })
 
 test('범위와 용지를 골라 인쇄하고 가로 페이지는 용지를 돌린다', async ({ page }) => {
@@ -1492,6 +1490,7 @@ test('여러 파일을 순서대로 합치고, 하나라도 못 열면 합치지
   const said = (await texts(out.bytes)).map((t) => t.replace(/\s/g, ''))
   expect(said.map((t) => t.replace(/\d\/\d/, ''))).toEqual(['Z-1', 'Z-2', 'T-1'])
   expect(said[2]).toContain('3/3')
+  expect(await outline(out.bytes)).toEqual(['2 1', '10 3'])
   await dialog.getByRole('button', { name: '닫기' }).click()
   // The open document is as it was.
   await expect(page).toHaveTitle('열린 문서.pdf - PDF Studio')
@@ -1713,4 +1712,126 @@ test('스캔 그림에서 표시한 곳을 지우고 남은 같은 글을 알려
   await expect(dialog.getByText('같은 글이 1쪽에 남아 있습니다', { exact: false })).toBeVisible()
   const out = await download(page, () => dialog.getByRole('button', { name: '사본 저장' }).click())
   expect((await texts(out.bytes))[0].match(/Kim/g)).toHaveLength(1)
+})
+
+/** Title, level, page and height of each bookmark in a file. */
+async function outline(bytes: Uint8Array) {
+  const { pdf } = await openPdf(bytes)
+  type Item = { title: string; dest: [never, { name: string }, ...number[]]; items: Item[] }
+  const out: string[] = []
+  const walk = async (items: Item[], depth: number) => {
+    for (const it of items) {
+      out.push(`${'-'.repeat(depth)}${it.title} ${it.dest ? (await pdf.getPageIndex(it.dest[0])) + 1 : 'x'}`)
+      await walk(it.items, depth + 1)
+    }
+  }
+  await walk(((await pdf.getOutline()) ?? []) as never, 0)
+  return out
+}
+/** Three pages with a bookmark each; the second and third belong below the first. */
+async function marked(label: string) {
+  const pages = [0, 1, 2].map((i) => docPage('a', i))
+  const bytes = await makePdf('M', 3)
+  return buildPdf({
+    pages, source: () => bytes, asset: () => { throw new Error('none') }, fonts,
+    bookmarks: pages.map((p, i) => ({ id: `${i}`, title: `${label}${i + 1}장`, depth: i ? 1 : 0, page: p.id, x: null, y: i ? 300 : null })),
+  })
+}
+
+test('책갈피를 더하고, 이름과 단계, 순서를 바꾸고 저장한다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await makePdf('A', 3) })
+  await tab(page, '삽입')
+  await cmd(page, '책갈피 추가')
+  const tree = page.getByRole('tree', { name: '책갈피' })
+  const row = (name: string) => tree.getByRole('treeitem', { name, exact: true })
+  await expect(page.getByLabel('책갈피 이름')).toBeFocused()
+  await page.keyboard.type('첫 장')
+  await page.keyboard.press('Enter')
+  await expect(row('첫 장')).toHaveAttribute('aria-selected', 'true')
+  for (const [n, name] of [[3, '셋째 장'], [2, '둘째 장']] as const) {
+    await page.getByRole('textbox', { name: '페이지', exact: true }).fill(String(n))
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('textbox', { name: '페이지', exact: true })).toHaveValue(String(n))
+    await page.keyboard.press('Control+b')
+    await page.getByLabel('책갈피 이름').fill(name)
+    await page.keyboard.press('Enter')
+  }
+  await expect(tree.getByRole('treeitem')).toHaveText(['첫 장1', '셋째 장3', '둘째 장2'])
+  // By button, by key and by dragging.
+  await page.getByRole('button', { name: '위로', exact: true }).click()
+  await expect(tree.getByRole('treeitem')).toHaveText(['첫 장1', '둘째 장2', '셋째 장3'])
+  await tree.focus()
+  await page.keyboard.press('Control+ArrowRight')
+  await expect(row('둘째 장')).toHaveAttribute('aria-level', '2')
+  await row('셋째 장').dragTo(row('둘째 장'), { targetPosition: { x: 80, y: 14 } })
+  await expect(row('셋째 장')).toHaveAttribute('aria-level', '3')
+  // Folding is no change to undo.
+  await page.getByRole('button', { name: '접기 첫 장' }).click()
+  await expect(tree.getByRole('treeitem')).toHaveCount(1)
+  await page.getByRole('button', { name: '펼치기 첫 장' }).click()
+  await page.keyboard.press('Control+z')
+  await expect(row('셋째 장')).toHaveAttribute('aria-level', '1')
+  await page.keyboard.press('Control+y')
+  await row('셋째 장').click()
+  await expect(page.getByRole('textbox', { name: '페이지', exact: true })).toHaveValue('3')
+  expect(await outline((await save(page)).bytes)).toEqual(['첫 장 1', '-둘째 장 2', '--셋째 장 3'])
+})
+
+test('원래 있던 책갈피는 쪽 삭제, 추출, 병합을 따라간다', async ({ page }) => {
+  await open(page, { name: 'a.pdf', bytes: await marked('가') })
+  await tab(page, '삽입')
+  await cmd(page, '책갈피')
+  const tree = page.getByRole('tree', { name: '책갈피' })
+  const items = tree.getByRole('treeitem')
+  await expect(items).toHaveText(['가1장1', '가2장2', '가3장3'])
+  // It leads to the place on the page, not just to the page.
+  await items.nth(1).click()
+  const top = async () => (await pageBox(page, 2).boundingBox())!.y
+  await expect.poll(top).toBeLessThan(0)
+  await page.getByRole('button', { name: '쪽', exact: true }).click()
+  await tab(page, '페이지')
+  await thumb(page, 1).click()
+  const cut = await download(page, () => cmd(page, '추출'))
+  expect(await outline(cut.bytes)).toEqual(['가1장 1'])
+  await cmd(page, '삭제')
+  await page.getByRole('button', { name: '책갈피', exact: true }).click()
+  await expect(items).toHaveText(['가1장1', '가2장1', '가3장2'])
+  await page.keyboard.press('Control+z')
+  await expect(items).toHaveText(['가1장1', '가2장2', '가3장3'])
+  await choose(page, page.getByRole('button', { name: '파일 삽입' }), { name: 'b.pdf', bytes: await marked('나') })
+  await expect(items).toHaveCount(6)
+  expect(await outline((await save(page)).bytes)).toEqual(['가1장 1', '-가2장 5', '-가3장 6', '나1장 2', '-나2장 3', '-나3장 4'])
+})
+
+test('글의 제목으로 책갈피를 만들고, 있던 것과 바꾼다', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  for (let i = 1; i <= 2; i++) {
+    const p = doc.addPage([595, 842])
+    p.drawText(`Chapter ${i}`, { x: 50, y: 760, size: 24 })
+    p.drawText(`${i}.1 Section`, { x: 50, y: 500, size: 15 })
+    for (let k = 0; k < 10; k++) p.drawText(`Plain words on the page, line ${k}, that go on for a while`, { x: 50, y: 400 - k * 14, size: 10 })
+  }
+  await open(page, { name: 'h.pdf', bytes: await doc.save() })
+  await tab(page, '삽입')
+  await cmd(page, '책갈피')
+  const items = page.getByRole('tree', { name: '책갈피' }).getByRole('treeitem')
+  await page.getByRole('button', { name: '제목으로 만들기' }).click()
+  await expect(items).toHaveText(['Chapter 11', '1.1 Section1', 'Chapter 22', '2.1 Section2'])
+  await items.first().click()
+  await page.keyboard.press('Delete')
+  await expect(items).toHaveText(['Chapter 22', '2.1 Section2'])
+  await page.getByRole('button', { name: '제목으로 만들기' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '모두 바꾸기' }).click()
+  await expect(items).toHaveCount(4)
+  expect(await outline((await save(page)).bytes)).toEqual(['Chapter 1 1', '-1.1 Section 1', 'Chapter 2 2', '-2.1 Section 2'])
+})
+
+test('편집이 제한된 문서에서는 책갈피를 보기만 한다', async ({ page }) => {
+  await open(page, { name: 'ro.pdf', bytes: await restricted(await marked('가')) })
+  await tab(page, '삽입')
+  await cmd(page, '책갈피')
+  await page.getByRole('treeitem', { name: '가3장' }).click()
+  await expect(page.getByRole('textbox', { name: '페이지', exact: true })).toHaveValue('3')
+  await expect(page.getByRole('button', { name: '제목으로 만들기' })).toHaveCount(0)
+  await expect(page.getByRole('tabpanel').getByRole('button', { name: '책갈피 추가' })).toBeDisabled()
 })

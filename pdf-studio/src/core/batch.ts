@@ -32,6 +32,8 @@ export interface BatchSettings {
   suffix: string
   /** Name of the one file everything is merged into. */
   merged: string
+  /** The merged file gets a bookmark for every file in it. */
+  outline: boolean
   /** Tried on files that are protected. */
   open: string
   /** Changes signed files too, which makes their signatures invalid. */

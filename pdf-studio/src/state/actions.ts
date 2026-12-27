@@ -1,3 +1,6 @@
+import { type Bookmark, endOf, insertByPage, placeAt, remove, shownAt, step, within } from '../core/bookmarks'
+import { headingsOf, readBookmarks } from '../services/bookmarks'
+import { viewPlace } from '../services/viewPlace'
 import { applyMarks, inheritMarks, stamp } from '../core/marks'
 import { reflow } from '../core/reflow'
 import type { OfficeKind, OfficeResult } from '../core/convert'
@@ -33,7 +36,7 @@ import { drawPictures } from '../services/pagePictures'
 import { pictureNames, type PictureSettings } from '../core/pagePictures'
 import { openOutput, type Picked, pickFiles, pickFolder, pickTarget, writeMany, writeTarget } from '../services/platform'
 import { type Key, tr } from './i18n'
-import { activeDoc, ask, assets, type Doc, edit, get, goTo, isDirty, patchDoc, set, sources, toast } from './store'
+import { activeDoc, ask, assets, type Doc, edit, editBookmarks, get, goTo, isDirty, patchDoc, set, sources, toast } from './store'
 
 setQpdfWasm(qpdfUrl)
 
@@ -53,6 +56,7 @@ async function busy<T>(key: Key, work: () => Promise<T>): Promise<T> {
 
 interface Loaded {
   pages: Page[]
+  bookmarks: Bookmark[]
   password: string | null
   locked: boolean
   canCopy: boolean
@@ -89,8 +93,9 @@ export async function openSource(file: Picked, password?: string): Promise<Loade
     const read = locked ? new Map<number, Ocr>() : await recognizedBefore(bytes)
     pages = pages.map((p) => (read.has(p.index) ? { ...p, ocr: read.get(p.index) } : p))
     const form = await readForm(pdf).catch((e) => (console.warn(e), undefined))
-    sources.set(id, { bytes, pdf, hidden: new Set(read.keys()), form })
-    return { pages, password: password ?? null, locked, canCopy: info.canCopy || !locked, canPrint: info.canPrint || !locked, signed: info.signed, form: form ? 'fields' : info.xfa ? 'xfa' : null }
+    const bookmarks = await readBookmarks(pdf, pages, id).catch((e) => (console.warn(e), []))
+    sources.set(id, { bytes, pdf, hidden: new Set(read.keys()), form, bookmarks })
+    return { pages, bookmarks, password: password ?? null, locked, canCopy: info.canCopy || !locked, canPrint: info.canPrint || !locked, signed: info.signed, form: form ? 'fields' : info.xfa ? 'xfa' : null }
   } catch (e) {
     void pdf.loadingTask.destroy()
     throw e
@@ -172,10 +177,11 @@ export async function imagePage(file: Picked): Promise<Page> {
   return { ...blankPage(w, h), objects: [{ id: uid(), type: 'image', asset: id, frame: 0, x: 0, y: 0, w, h, opacity: 1 }] }
 }
 
-function addDoc(name: string, pages: Page[], extra: Partial<Doc> = {}) {
+function addDoc(name: string, pages: Page[], extra: Partial<Omit<Doc, 'saved'>> & { saved?: null } = {}) {
+  const bookmarks = extra.bookmarks ?? []
   const doc: Doc = {
-    id: uid(), name, path: null, target: null, pages, past: [], future: [], saved: pages, password: null, savedPassword: null,
-    locked: false, canCopy: true, canPrint: true, signed: false, selection: [], current: 0, object: null, ...extra,
+    id: uid(), name, path: null, target: null, pages, bookmarks, past: [], future: [], saved: { pages, bookmarks }, password: null, savedPassword: null,
+    locked: false, canCopy: true, canPrint: true, signed: false, selection: [], current: 0, object: null, bookmark: null, folded: {}, ...extra,
   }
   set((s) => ({ docs: [...s.docs, doc], active: doc.id, tool: 'select', placing: null, editing: null, textEdit: null, picture: null, search: { ...s.search, hits: [], at: 0 } }))
 }
@@ -186,7 +192,7 @@ export async function openFiles(files: Picked[]) {
       if (isOffice(f)) {
         const made = await fromOffice(f)
         const r = made && (await loadSource(made))
-        if (r) addDoc(made.name, r.pages, { saved: null })
+        if (r) addDoc(made.name, r.pages, { saved: null, bookmarks: r.bookmarks })
         continue
       }
       if (!isPdf(f)) {
@@ -253,7 +259,7 @@ export async function unlock() {
     const id = d.pages[0].src
     patchDoc(d.id, (now) => {
       const pages = read.size ? now.pages.map((p) => (p.src === id && read.has(p.index) ? { ...p, ocr: read.get(p.index) } : p)) : now.pages
-      return { locked: false, canCopy: true, canPrint: true, pages, saved: now.saved === now.pages ? pages : now.saved }
+      return { locked: false, canCopy: true, canPrint: true, pages, saved: now.saved?.pages === now.pages ? { ...now.saved, pages } : now.saved }
     })
     toast(tr('unlocked'))
     return
@@ -265,7 +271,7 @@ export function releaseUnused() {
   const src = new Set<string | null>()
   const pic = new Set<string>()
   for (const d of get().docs)
-    for (const pages of [d.pages, ...d.past, ...d.future])
+    for (const { pages } of [d, ...d.past, ...d.future])
       for (const p of pages) {
         src.add(p.src)
         if (p.flow?.carry) src.add(p.flow.carry.page.src)
@@ -309,8 +315,19 @@ export async function closeAll() {
 
 // ---------------------------------------------------------------- saving
 
-export const build = (pages: Page[], mode: 'document' | 'extract' = 'document') =>
-  buildPdf({ pages, mode, source: (id) => sources.get(id)!.bytes, asset: (id) => assets.get(id)!, fonts: loadFonts })
+export const build = (pages: Page[], mode: 'document' | 'extract' = 'document', bookmarks?: Bookmark[]) =>
+  buildPdf({ pages, mode, bookmarks, source: (id) => sources.get(id)!.bytes, asset: (id) => assets.get(id)!, fonts: loadFonts })
+
+/** The bookmarks as they are to be written; undefined when the file keeps its own just as they are. */
+function outlineOf(d: Doc): Bookmark[] | undefined {
+  const base = d.pages.find((p) => p.src)?.src
+  if (base && sources.get(base)?.bookmarks === d.bookmarks) return undefined
+  return d.bookmarks.map((b) => (d.folded[b.id] === undefined ? b : { ...b, closed: d.folded[b.id] }))
+}
+const outlineFor = (d: Doc, pages: Page[]) => {
+  const ids = new Set(pages.map((p) => p.id))
+  return within(d.bookmarks, (id) => ids.has(id))
+}
 
 /** Pages as they are written, with their headers, footers and numbers as the whole document has them. */
 async function written(d: Doc): Promise<Page[]> {
@@ -319,8 +336,8 @@ async function written(d: Doc): Promise<Page[]> {
 }
 
 /** Builds, protects and re-reads the file. Nothing is written until this succeeds. */
-async function produce(pages: Page[], password: string | null, mode?: 'document' | 'extract') {
-  let bytes = await build(pages, mode)
+async function produce(pages: Page[], password: string | null, mode: 'document' | 'extract', bookmarks?: Bookmark[]) {
+  let bytes = await build(pages, mode, bookmarks)
   if (password) bytes = await encrypt(bytes, password)
   set({ busy: tr('verifying') })
   try {
@@ -363,13 +380,13 @@ export async function save(as = false): Promise<boolean> {
   }
   const to = target
   try {
-    await busy('saving', async () => writeTarget(to, await produce(await written(d), d.password)))
+    await busy('saving', async () => writeTarget(to, await produce(await written(d), d.password, 'document', outlineOf(d))))
   } catch (e) {
     reportSaveError(e)
     return false
   }
   // Compared by identity, so edits made meanwhile still count as unsaved.
-  patchDoc(d.id, { target: to, name: to.name, saved: d.pages, savedPassword: d.password })
+  patchDoc(d.id, { target: to, name: to.name, saved: { pages: d.pages, bookmarks: d.bookmarks }, savedPassword: d.password })
   toast(tr('saved', to.name))
   const waiting = d.pages.reduce((n, p) => n + p.objects.filter(isRedact).length, 0)
   if (waiting) toast(tr('redactPending', waiting))
@@ -396,7 +413,10 @@ export async function extract() {
       const yes = await ask({ kind: 'confirm', title: tr('overwriteTitle'), body: tr('overwriteBody', target.name), ok: tr('overwrite'), danger: true })
       if (yes === null) return
     }
-    await busy('saving', async () => writeTarget(target, await produce((await written(d)).filter((p) => ids.has(p.id)), d.password, 'extract')))
+    await busy('saving', async () => {
+      const pages = (await written(d)).filter((p) => ids.has(p.id))
+      await writeTarget(target, await produce(pages, d.password, 'extract', outlineFor(d, pages)))
+    })
     toast(tr('saved', target.name))
   } catch (e) {
     reportSaveError(e)
@@ -456,7 +476,7 @@ export async function redact() {
   try {
     const made = await busy('redacting', async () => {
       set({ cancel: () => abort.abort() })
-      const r = await redactFile(await build(await written(d)), { marks, words, color: get().redact.color }, abort.signal, (n) => !abort.signal.aborted && set({ busy: `${tr('redacting')} ${n}%` }))
+      const r = await redactFile(await build(await written(d), 'document', outlineOf(d)), { marks, words, color: get().redact.color }, abort.signal, (n) => !abort.signal.aborted && set({ busy: `${tr('redacting')} ${n}%` }))
       if (!r) return null
       await pdfjs.verify(r.result.bytes, d.pages)
       return abort.signal.aborted ? null : r
@@ -570,7 +590,7 @@ export async function shrinkCopy() {
     try {
       result = await busy('shrinking', async () => {
         set({ cancel: () => abort.abort() })
-        before ??= await build(await written(d))
+        before ??= await build(await written(d), 'document', outlineOf(d))
         if (abort.signal.aborted) return null
         const r = await shrink(before, level, abort.signal, (n) => set({ busy: `${tr('shrinking')} ${n}%` }))
         if (r) {
@@ -608,7 +628,8 @@ export async function split() {
       const pages = await written(d)
       for (const [i, g] of groups.entries()) {
         const name = `${stem(d.name)}_${String(i + 1).padStart(width, '0')}.pdf`
-        files.push({ name, bytes: await produce(g.map((n) => pages[n]), d.password, 'extract') })
+        const part = g.map((n) => pages[n])
+        files.push({ name, bytes: await produce(part, d.password, 'extract', outlineFor(d, part)) })
         set({ busy: `${tr('saving')} ${i + 1}/${groups.length}` })
       }
       await writeMany(folder, `${stem(d.name)}.zip`, files)
@@ -778,9 +799,12 @@ export const nudgePages = (dir: -1 | 1) =>
     movePages(dir < 0 ? Math.max(0, at[0] - 1) : Math.min(d.pages.length, at[at.length - 1] + 2))
   })()
 
-function insertAfter(d: Doc, fresh: Page[], at = d.pages.findLastIndex((p) => selectedPages(d).includes(p)) + 1) {
+function insertAfter(d: Doc, fresh: Page[], at = d.pages.findLastIndex((p) => selectedPages(d).includes(p)) + 1, bookmarks: Bookmark[] = []) {
   if (!fresh.length) return
-  edit((pages) => [...pages.slice(0, at), ...inheritMarks(pages, fresh), ...pages.slice(at)])
+  edit((pages) => [...pages.slice(0, at), ...inheritMarks(pages, fresh), ...pages.slice(at)], undefined, (list, pages) => {
+    const order = new Map(pages.map((p, i) => [p.id, i]))
+    return insertByPage(list, bookmarks, (id) => order.get(id) ?? 0)
+  })
   patchDoc(d.id, { selection: fresh.map((p) => p.id), current: at })
   goTo(at)
 }
@@ -797,6 +821,7 @@ export async function insertFiles(files: Picked[], at?: number) {
   const d = activeDoc()
   if (!d || d.locked) return
   const fresh: Page[] = []
+  const marks: Bookmark[] = []
   for (const file of files) {
     let f = file
     try {
@@ -812,7 +837,10 @@ export async function insertFiles(files: Picked[], at?: number) {
       const r = await loadSource(f)
       if (!r) continue
       if (r.locked) toast(tr('lockedInsert', f.name), 'error')
-      else fresh.push(...r.pages)
+      else {
+        fresh.push(...r.pages)
+        marks.push(...r.bookmarks)
+      }
     } catch (e) {
       console.warn(e)
       toast(tr('openFailed', f.name), 'error')
@@ -820,8 +848,124 @@ export async function insertFiles(files: Picked[], at?: number) {
   }
   // The user may have switched tabs while a password was being asked for.
   set({ active: d.id })
-  insertAfter(activeDoc()!, fresh, at)
+  insertAfter(activeDoc()!, fresh, at, marks)
 }
+// ---------------------------------------------------------------- bookmarks
+
+/** The selected text with its place, or the top of what is on screen. */
+function here(d: Doc): Pick<Bookmark, 'page' | 'x' | 'y' | 'title'> {
+  const s = getSelection()
+  const range = s && !s.isCollapsed && s.rangeCount ? s.getRangeAt(0) : null
+  const el = (range?.startContainer as Node | undefined)?.parentElement?.closest<HTMLElement>('[data-page]')
+  const picked = el && d.pages.find((p) => p.id === el.dataset.page)
+  const title = picked ? s!.toString().replace(/\s+/g, ' ').trim().slice(0, 200) : ''
+  const at = viewPlace()
+  const page = title ? picked! : (d.pages[at.index] ?? d.pages[d.current])
+  let top = title ? 0 : at.top
+  const h = rotatedSize(totalRot(page), page.width, page.height)[1]
+  if (title) {
+    const box = el!.getBoundingClientRect()
+    top = Math.max(0, ((range!.getClientRects()[0] ?? range!.getBoundingClientRect()).top - box.top) / (box.height / h) - 6)
+  }
+  const place = top < 4 ? { x: null, y: null } : placeAt(Math.min(top, h), totalRot(page), page.width, page.height)
+  return { title, page: page.id, ...place }
+}
+
+export const showBookmarks = () => {
+  const s = get()
+  const on = s.panels.thumbs && s.side === 'bookmarks'
+  set({ side: on ? 'pages' : 'bookmarks', panels: { ...s.panels, thumbs: true } })
+}
+
+export function addBookmark() {
+  const d = activeDoc()
+  if (!d || d.locked) return
+  const at = here(d)
+  const b: Bookmark = { id: uid(), depth: 0, ...at, title: at.title || tr('bookmarkOnPage', d.pages.findIndex((p) => p.id === at.page) + 1) }
+  const i = d.bookmarks.findIndex((x) => x.id === d.bookmark)
+  const order = new Map(d.pages.map((p, k) => [p.id, k]))
+  editBookmarks((list) => {
+    if (i < 0) return insertByPage(list, [b], (id) => order.get(id) ?? 0)
+    const end = endOf(list, i)
+    return [...list.slice(0, end), { ...b, depth: list[i].depth }, ...list.slice(end)]
+  })
+  patchDoc(d.id, { bookmark: b.id })
+  set((s) => ({ side: 'bookmarks', panels: { ...s.panels, thumbs: true }, naming: b.id }))
+}
+
+export function openBookmark(b: Bookmark) {
+  const d = activeDoc()
+  if (!d) return
+  patchDoc(d.id, { bookmark: b.id })
+  const index = b.page === null ? -1 : d.pages.findIndex((p) => p.id === b.page)
+  if (index < 0) return
+  const p = d.pages[index]
+  goTo(index, shownAt(b, totalRot(p), p.width, p.height))
+}
+export const renameBookmark = (id: string, title: string) => {
+  set({ naming: null })
+  const now = title.replace(/\s+/g, ' ').trim()
+  if (now) editBookmarks((list) => (list.find((b) => b.id === id)?.title === now ? list : list.map((b) => (b.id === id ? { ...b, title: now } : b))))
+}
+export function removeBookmark(id: string) {
+  const d = activeDoc()
+  if (!d || d.locked) return
+  const i = d.bookmarks.findIndex((b) => b.id === id)
+  editBookmarks((list) => remove(list, id))
+  const left = activeDoc()!.bookmarks
+  patchDoc(d.id, { bookmark: (left[i] ?? left[left.length - 1])?.id ?? null })
+}
+export function stepBookmark(id: string, way: Parameters<typeof step>[2]) {
+  editBookmarks((list) => step(list, id, way))
+  const d = activeDoc()
+  if (!d || way !== 'in') return
+  // Unfolds what it went into, so that it stays in sight.
+  const i = d.bookmarks.findIndex((b) => b.id === id)
+  const over = d.bookmarks.slice(0, i).findLast((b) => b.depth === d.bookmarks[i].depth - 1)
+  if (over) patchDoc(d.id, { folded: { ...d.folded, [over.id]: false } })
+}
+export function aimBookmark(id: string) {
+  const d = activeDoc()
+  if (!d) return
+  const { page, x, y } = here(d)
+  editBookmarks((list) => list.map((b) => {
+    if (b.id !== id) return b
+    const { view: _view, url: _url, origin: _origin, ...rest } = b
+    return { ...rest, page, x, y }
+  }))
+  toast(tr('bookmarkAimed', d.pages.findIndex((p) => p.id === page) + 1))
+}
+
+/** Makes bookmarks from the headings in the text. */
+export async function findBookmarks() {
+  const d = activeDoc()
+  if (!d || d.locked || get().busy || get().dialog) return
+  const abort = new AbortController()
+  try {
+    const found = await busy('headingsBusy', async () => {
+      set({ cancel: () => abort.abort() })
+      return headingsOf(await build(d.pages), abort.signal, (n) => !abort.signal.aborted && set({ busy: `${tr('headingsBusy')} ${n}%` }))
+    })
+    if (!found) return
+    if (!found.length) return toast(tr('headingsNone'))
+    let replace = false
+    if (d.bookmarks.length) {
+      const answer = await ask<'ok' | 'alt'>({ kind: 'confirm', title: tr('headingsTitle', found.length), body: tr('headingsBody', d.bookmarks.length), ok: tr('headingsAdd'), alt: tr('headingsReplace') })
+      if (!answer) return
+      replace = answer === 'alt'
+    }
+    // Not onto a document that has changed since.
+    if (activeDoc()?.pages !== d.pages) return
+    const fresh = found.map((h): Bookmark => ({ id: uid(), title: h.title, depth: h.depth, page: d.pages[h.page].id, x: null, y: h.y }))
+    editBookmarks((list) => (replace ? fresh : [...list, ...fresh]))
+    set((s) => ({ side: 'bookmarks', panels: { ...s.panels, thumbs: true } }))
+    toast(tr('headingsMade', found.length))
+  } catch (e) {
+    console.warn(e)
+    toast(tr('failed', message(e)), 'error')
+  }
+}
+
 /** Page numbers, headers and footers. */
 export async function editMarks(mode: 'number' | 'text') {
   const d = activeDoc()

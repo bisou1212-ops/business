@@ -76,7 +76,7 @@ describe('page operations', () => {
     expect(await texts(await build([page('a', 1), page('a', 0)], { a }))).toEqual(['A-2', 'A-1'])
   })
 
-  it('keeps bookmarks when saving and drops them when extracting', async () => {
+  it('keeps bookmarks as they are unless it is given others', async () => {
     const doc = await PDFDocument.load(await makePdf('A', 2))
     const item = doc.context.nextRef()
     const root = doc.context.register(doc.context.obj({ Type: 'Outlines', First: item, Last: item, Count: 1 }))

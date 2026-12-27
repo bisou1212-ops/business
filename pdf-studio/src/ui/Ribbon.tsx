@@ -1,7 +1,7 @@
 import {
   ClipboardPen, Eraser, ImageUpscale, ArrowDown, ArrowUp, ArrowUpRight, Circle, Copy, FileInput, FilePlus, FileOutput, FolderOpen, Hand, Highlighter, Image, Images, Info, Languages, Lock, LockOpen,
   type LucideIcon, Minimize2, Minus, Moon, MousePointer2, PenLine, Printer, Redo2, RotateCcw, RotateCw, Save, SaveAll, Search, Signature, Split, Square, SquarePlus, StickyNote,
-  FileText, Files, GitCompareArrows, Presentation, Sheet, ScanText, Hash, PanelTop, Stamp, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2,
+  FileText, Files, GitCompareArrows, Presentation, Sheet, ScanText, Hash, PanelTop, Stamp, TextCursorInput, Strikethrough, Sun, Trash2, Type, Underline, Undo2, BookmarkPlus, ListTree,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { MarkupObj } from '../core/types'
@@ -25,7 +25,7 @@ export function Ribbon() {
   const t = useT()
   const [tab, setTab] = useState<(typeof TABS)[number]>('home')
   const doc = useDoc()
-  const { tool, theme, lang, placing } = useStore()
+  const { tool, theme, lang, placing, panels, side } = useStore()
   const ro = !doc || doc.locked
   const toolItem = (key: Tool & Key, icon: LucideIcon, keys?: string): Item => ({
     key, icon, keys, on: tool === key && !placing, off: key === 'select' || key === 'hand' ? !doc : ro, run: () => pickTool(key),
@@ -58,6 +58,10 @@ export function Ribbon() {
         toolItem('text', Type, 'T'),
         { key: 'image', icon: Image, off: ro, on: placing?.type === 'image', run: () => act.placeImage() },
         { key: 'signature', icon: Signature, off: ro, on: placing?.type === 'signature', run: act.placeSignature },
+      ]],
+      ['bookmarkGroup', [
+        { key: 'bookmarks', icon: ListTree, off: !doc, on: panels.thumbs && side === 'bookmarks', run: act.showBookmarks },
+        { key: 'addBookmark', icon: BookmarkPlus, off: ro, run: act.addBookmark, keys: 'Ctrl+B' },
       ]],
       ['marksGroup', [
         { key: 'pageNumber', icon: Hash, off: ro, run: () => act.editMarks('number') },

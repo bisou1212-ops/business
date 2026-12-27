@@ -31,7 +31,7 @@ export function BatchView({ done }: { done: (v: unknown) => void }) {
     const w = remembered?.watermark
     return remembered
       ? { ...remembered, watermark: w?.image && !assets.has(w.image.asset) ? { ...w, image: null } : w ?? null }
-      : { ocr: null, mark: null, watermark: null, shrink: null, password: null, output: 'pdf', dpi: 150, suffix: tr('batchSuffixValue'), merged: tr('batchMergedValue'), open: '', signed: false }
+      : { ocr: null, mark: null, watermark: null, shrink: null, password: null, output: 'pdf', dpi: 150, suffix: tr('batchSuffixValue'), merged: tr('batchMergedValue'), outline: true, open: '', signed: false }
   })
   const patch = (p: Partial<BatchSettings>) => setS((old) => ({ ...old, ...p }))
   const [again, setAgain] = useState('')
@@ -135,6 +135,7 @@ export function BatchView({ done }: { done: (v: unknown) => void }) {
               ? <input className="field" maxLength={120} value={s.merged} onChange={(e) => patch({ merged: e.target.value })} />
               : <input className="field" maxLength={60} value={s.suffix} onChange={(e) => patch({ suffix: e.target.value })} />}
           </label>
+          {s.output === 'merge' && check(t('batchOutline'), s.outline, (outline) => patch({ outline }))}
           {isPicture(s.output) && <DpiField value={s.dpi} change={(dpi) => patch({ dpi })} />}
           <fieldset className="grid gap-2">
             <legend className="mb-1.5 font-semibold">{t('batchDo')}</legend>

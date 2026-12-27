@@ -78,7 +78,7 @@ export function Thumbs({ doc }: { doc: Doc }) {
       aria-multiselectable
       tabIndex={0}
       data-testid="thumbs"
-      className="relative h-full w-44 shrink-0 overflow-y-auto border-r border-edge bg-panel outline-offset-[-2px]"
+      className="relative min-h-0 flex-1 overflow-y-auto outline-offset-[-2px]"
       onScroll={(e) => setScroll(e.currentTarget.scrollTop)}
       onKeyDown={onKey}
       onDragOver={(e) => {

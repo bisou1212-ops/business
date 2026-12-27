@@ -1,3 +1,5 @@
+import type { Bookmark } from './bookmarks'
+import { otherAction, outlineItems, writeOutline } from './bookmarksWrite'
 import { PDFArray, PDFContext, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, type PDFObject, PDFPageLeaf, PDFRef, PDFStream, PDFString } from 'pdf-lib'
 import { embedFont, glyphHex, type Subsetter } from './fontEmbed'
 import { apply, arrowHead, type Box, frameToPdf, lineEnds, type Matrix, transformBox } from './geometry'
@@ -32,6 +34,8 @@ export interface BuildInput {
    * 'extract' leaves them out, since they describe pages that are not part of the result.
    */
   mode?: 'document' | 'extract'
+  /** Replaces the bookmarks; without it those of the first source stay as they are. */
+  bookmarks?: Bookmark[]
 }
 
 const N = (s: string) => PDFName.of(s)
@@ -56,6 +60,13 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
   const baseId = pages.find((p) => p.src)?.src ?? null
   const doc = baseId ? loaded.get(baseId)! : await PDFDocument.create()
   const ctx = doc.context
+
+  // Read while the files are still whole.
+  const items = new Map<string, PDFDict[]>()
+  for (const b of input.bookmarks ?? []) {
+    const src = b.origin && b.page === null ? loaded.get(b.origin.src) : undefined
+    if (src && !items.has(b.origin!.src)) items.set(b.origin!.src, outlineItems(src))
+  }
 
   const refs = new Array<PDFRef>(pages.length)
   /** Pages that come from another file, and second copies of a page. */
@@ -136,6 +147,18 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
   }
   for (const ref of refs.slice(real)) ctx.delete(ref)
   overlay.finish()
+  if (input.bookmarks) {
+    const at = new Map(input.pages.map((p, i) => [p.id, refs[i]]))
+    writeOutline(doc, {
+      list: input.bookmarks,
+      page: (id) => at.get(id),
+      action: (o) => {
+        const src = loaded.get(o.src)
+        const dict = src && otherAction(src, items.get(o.src) ?? [], o)
+        return dict ? { from: src.context, dict } : null
+      },
+    })
+  }
   if (overlay.dropped.size) for (let i = 0; i < real; i++) unlist(ctx, leafOf(i), overlay.dropped)
   collectGarbage(ctx)
   return doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false })

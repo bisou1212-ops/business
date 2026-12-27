@@ -10,6 +10,7 @@ import {
 import { Dialogs } from './Dialogs'
 import { Inspector } from './Inspector'
 import { Ribbon } from './Ribbon'
+import { Bookmarks } from './Bookmarks'
 import { Thumbs } from './Thumbs'
 import { liveScale, setZoom, Viewer } from './Viewer'
 
@@ -43,6 +44,7 @@ function onKey(e: KeyboardEvent) {
     if (key === '=' || key === '+') return run(() => setZoom(liveScale * 1.2))
     if (key === '-') return run(() => setZoom(liveScale / 1.2))
     if (typing) return
+    if (key === 'b' && d && !d.locked) return run(act.addBookmark)
     if (key === 'z') return run(e.shiftKey ? redo : undo)
     if (key === 'y') return run(redo)
     return
@@ -117,7 +119,7 @@ export function App() {
       <main className="relative flex min-h-0 flex-1">
         {doc ? (
           <>
-            {panels.thumbs && <Thumbs doc={doc} />}
+            {panels.thumbs && <SidePanel doc={doc} />}
             <div className="relative min-w-0 flex-1">
               <Viewer doc={doc} />
               <SearchBar />
@@ -141,6 +143,24 @@ export function App() {
       )}
       <Toasts />
       <Dialogs />
+    </div>
+  )
+}
+
+/** Thumbnails or bookmarks. */
+function SidePanel({ doc }: { doc: Doc }) {
+  const t = useT()
+  const side = useStore((s) => s.side)
+  return (
+    <div className="flex h-full shrink-0 flex-col border-r border-edge bg-panel" style={{ width: side === 'pages' ? '11rem' : '17rem' }}>
+      <div className="flex shrink-0 border-b border-edge px-1">
+        {(['pages', 'bookmarks'] as const).map((k) => (
+          <button key={k} aria-pressed={side === k} className={`-mb-px flex-1 border-b-2 py-1.5 ${side === k ? 'border-accent font-semibold text-accent' : 'border-transparent text-dim hover:text-ink'}`} onClick={() => set({ side: k, naming: null })}>
+            {t(k === 'pages' ? 'sidePages' : 'bookmarks')}
+          </button>
+        ))}
+      </div>
+      {side === 'pages' ? <Thumbs doc={doc} /> : <Bookmarks doc={doc} />}
     </div>
   )
 }

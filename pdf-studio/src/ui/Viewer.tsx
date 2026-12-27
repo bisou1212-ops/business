@@ -4,6 +4,7 @@ import type { MarkupObj, Page } from '../core/types'
 import { isRead, totalRot } from '../core/types'
 import { useT } from '../state/i18n'
 import { type Doc, get, patchDoc, selectObject, set, useDoc, useStore } from '../state/store'
+import { setViewPlace } from '../services/viewPlace'
 import { markSelection } from './markup'
 import { MarkLayer } from './MarkLayer'
 import { WatermarkLayer } from './WatermarkLayer'
@@ -86,11 +87,11 @@ export function Viewer({ doc }: { doc: Doc }) {
     if (pinned.current) pinned.current = { top: el.scrollTop }
   }, [layout, px, doc.id])
 
-  const show = useCallback((index: number) => {
+  const show = useCallback((index: number, down = 0) => {
     const el = box.current!
     const top = last.current.layout.tops[index]
     if (top === undefined) return
-    el.scrollTop = top - PAD
+    el.scrollTop = top - PAD + down * last.current.px
     pinned.current = { top: el.scrollTop }
     setScroll(el.scrollTop)
   }, [])
@@ -106,8 +107,15 @@ export function Viewer({ doc }: { doc: Doc }) {
   useLayoutEffect(() => {
     if (!jump.seq) return
     patchDoc(doc.id, { current: jump.index })
-    show(jump.index)
+    show(jump.index, jump.top)
   }, [jump])
+
+  useEffect(() => setViewPlace(() => {
+    const d = get().docs.find((x) => x.id === last.current.doc)
+    const index = d?.current ?? 0
+    const { tops } = last.current.layout
+    return { index, top: Math.max(0, (box.current!.scrollTop + PAD - (tops[index] ?? 0)) / last.current.px) }
+  }), [])
 
   // Wheel must be registered by hand to be able to stop the browser's own zoom.
   useEffect(() => {
