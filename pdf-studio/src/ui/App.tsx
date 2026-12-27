@@ -2,6 +2,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FolderOpen, Lock, Mi
 import { useEffect, useRef, useState } from 'react'
 import { fromFileList, guardClose, readPath, setTitle, startupFiles } from '../services/platform'
 import * as act from '../state/actions'
+import { deletePicture, nudgePicture } from './PictureLayer'
 import { useT } from '../state/i18n'
 import {
   activeDoc, dismissToast, type Doc, get, goTo, isDirty, pickTool, redo, removeObject, selectObject, set, undo, updateObject, useDoc, useStore,
@@ -47,7 +48,13 @@ function onKey(e: KeyboardEvent) {
     return
   }
   if (typing || e.altKey || !d) return
-  if (key === 'escape') return run(() => (s.search.open ? act.closeSearch() : pickTool('select')))
+  if (key === 'escape' && !s.picture) return run(() => (s.search.open ? act.closeSearch() : pickTool('select')))
+  if (s.picture && s.tool === 'editImage') {
+    if (key === 'escape') return run(() => set({ picture: null }))
+    if (key === 'delete' || key === 'backspace') return run(deletePicture)
+    const by = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key]
+    if (by) return run(() => nudgePicture(by[0] * (e.shiftKey ? 10 : 1), by[1] * (e.shiftKey ? 10 : 1)))
+  }
   const o = d.object && d.pages.find((p) => p.id === d.object!.page)?.objects.find((x) => x.id === d.object!.id)
   if (o && !d.locked) {
     if (key === 'delete' || key === 'backspace') return run(() => removeObject(d.object!.page, o.id))
@@ -61,6 +68,7 @@ function onKey(e: KeyboardEvent) {
   if (key === 'v') run(() => pickTool('select'))
   else if (key === 'h') run(() => pickTool('hand'))
   else if (key === 'e' && !d.locked) run(() => pickTool('editText'))
+  else if (key === 'i' && !d.locked) run(() => pickTool('editImage'))
   else if (key === 'f' && !d.locked) run(() => pickTool('fillIn'))
   else if (key === 't' && !d.locked) run(() => pickTool('text'))
 }

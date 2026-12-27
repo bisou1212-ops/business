@@ -1,6 +1,7 @@
 import { apply, applyVec, invert, rotation } from './geometry'
 import { markRoom } from './marks'
 import type { PageText } from './pageText'
+import { withPictures } from './pictures'
 import { fixedParts, inColumns, planPush, type PushPlan } from './push'
 import type { EditFonts } from './textEdit'
 import { type Carry, type Obj, type Page, uid } from './types'
@@ -14,14 +15,14 @@ export interface Reflowed {
   missing?: Page
 }
 
-const clean = (p: Page): Page => ({ id: p.id, src: p.src, index: p.index, width: p.width, height: p.height, baseRotate: p.baseRotate, rotate: 0, objects: [], edits: p.edits, form: p.form, flow: without(p.flow, 'carry') })
+const clean = (p: Page): Page => ({ id: p.id, src: p.src, index: p.index, width: p.width, height: p.height, baseRotate: p.baseRotate, rotate: 0, objects: [], edits: p.edits, ...(p.pictures ? { pictures: p.pictures } : {}), form: p.form, flow: without(p.flow, 'carry') })
 function without(flow: Page['flow'], ...keys: (keyof NonNullable<Page['flow']>)[]): Page['flow'] {
   if (!flow) return undefined
   const f = { ...flow }
   for (const k of keys) delete f[k]
   return Object.keys(f).length ? f : undefined
 }
-export const planOf = (p: Page, text: PageText, fonts: EditFonts) => planPush(text, p.edits, fonts, p.flow)
+export const planOf = (p: Page, text: PageText, fonts: EditFonts) => planPush(withPictures(text, p.pictures), p.edits, fonts, p.flow)
 
 /**
  * After the text of page `id` has changed: puts what does not fit on the page behind it, moves that
@@ -37,9 +38,10 @@ export function reflow(before: Page[], pages: Page[], id: string, textOf: TextOf
     const cur = out[at]
     queue.shift()
     if (!cur?.src) continue
-    const text = textOf(cur)
-    if (!text) return { pages, missing: cur }
+    const read = textOf(cur)
+    if (!read) return { pages, missing: cur }
     touched.add(cur.id)
+    const text = withPictures(read, cur.pictures)
 
     // Everything this page has given away comes back first.
     const freed = new Set<string>()
@@ -112,7 +114,8 @@ export function reflow(before: Page[], pages: Page[], id: string, textOf: TextOf
 }
 
 /** The page with the overflow of another above its own content, or null when that cannot be done. */
-function take(page: Page, text: PageText, carry: Carry, from: PageText, fonts: EditFonts): Page | null {
+function take(page: Page, read: PageText, carry: Carry, from: PageText, fonts: EditFonts): Page | null {
+  const text = withPictures(read, page.pictures)
   // Scans, sideways text and columns cannot simply move down.
   if (text.units.some((u) => !u.inner && u.box[3] - u.box[1] > text.crop.h * 0.6 && u.box[2] - u.box[0] > text.crop.w * 0.6)) return null
   if (text.lines.some((l) => l.dir[0] < 0.99 && l.y < text.crop.h * 0.8 && l.width > l.size * 4) || inColumns(text)) return null

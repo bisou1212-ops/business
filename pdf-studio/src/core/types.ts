@@ -1,6 +1,7 @@
 import type { Cell } from './blanks'
 import type { Marks } from './marks'
 import type { Ocr } from './ocr'
+import type { PictureEdit } from './pictures'
 import type { FlowIn } from './push'
 import type { TextEdit } from './textEdit'
 import type { Watermark } from './watermark'
@@ -100,6 +101,8 @@ export interface Page {
   objects: Obj[]
   /** Changes to text that was already in the file. */
   edits?: TextEdit[]
+  /** Changes to pictures that came with the file. */
+  pictures?: PictureEdit[]
   /** Set where text runs over from one page to the next. */
   flow?: PageFlow
   /** Headers, footers and page numbers added here. */

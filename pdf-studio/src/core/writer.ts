@@ -7,6 +7,7 @@ import { adoptForms, fillForms, linkFields, matchFields, stashForm } from './for
 import { hiddenFont, hiddenText, removeHidden } from './ocrWrite'
 import { cleanText, layoutText } from './textLayout'
 import { shiftAnnotation } from './pushWrite'
+import { unlist } from './pictures'
 import { applyTextEdits } from './textWrite'
 import type { Ttf } from './ttf'
 import { bodyOf, spots, type Watermark } from './watermark'
@@ -40,7 +41,7 @@ export const hexToRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice
 const rgb = (hex: string, op: 'rg' | 'RG') => `${hexToRgb(hex).map(f).join(' ')} ${op}`
 
 /** Text recognised earlier stays in the file untouched, unless something on its page changes. */
-const keepsHidden = (p: Page) => !!p.ocr?.stored && !p.edits?.length && !p.flow
+const keepsHidden = (p: Page) => !!p.ocr?.stored && !p.edits?.length && !p.pictures?.length && !p.flow
 
 export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
   const real = input.pages.length
@@ -121,7 +122,8 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
   /** Links and form fields that left their page, by page id. */
   for (const [i, p] of pages.entries()) if (p.src && !keepsHidden(p)) removeHidden(ctx, leafOf(i))
   const away = new Map<string, Map<number, PDFObject[]>>()
-  for (const [i, page] of input.pages.entries()) if (page.src && (page.edits?.length || page.flow)) away.set(page.id, overlay.editText(leafOf(i), page, 0))
+  for (const p of pages) for (const e of p.pictures ?? []) if (e.asset && !e.gone) await overlay.image(e.asset)
+  for (const [i, page] of input.pages.entries()) if (page.src && (page.edits?.length || page.pictures?.length || page.flow)) away.set(page.id, overlay.editText(leafOf(i), page, 0))
   let extra = real
   for (const [i, page] of input.pages.entries()) {
     const leaf = leafOf(i)
@@ -134,11 +136,14 @@ export async function buildPdf(input: BuildInput): Promise<Uint8Array> {
   }
   for (const ref of refs.slice(real)) ctx.delete(ref)
   overlay.finish()
+  if (overlay.dropped.size) for (let i = 0; i < real; i++) unlist(ctx, leafOf(i), overlay.dropped)
   collectGarbage(ctx)
   return doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false })
 }
 
 class Overlay {
+  /** Pictures and forms that some page no longer draws. */
+  readonly dropped = new Set<PDFRef>()
   private images = new Map<string, PDFRef>()
   private fontRefs = new Map<Ttf, { ref: PDFRef; used: Map<number, string> }>()
   private constructor(private doc: PDFDocument, private ctx: PDFContext, private input: BuildInput, private fonts: FontSet | null) {}
@@ -176,7 +181,7 @@ class Overlay {
 
   /** Before anything is added, so that the lines are found where they were in the source. */
   editText(leaf: PDFPageLeaf, page: Page, part: number) {
-    return applyTextEdits(this.ctx, leaf, page.edits ?? [], this.fonts!, (font, glyphs, text) => this.useFont(font, glyphs, text), page.flow, part)
+    return applyTextEdits(this.ctx, leaf, page.edits ?? [], this.fonts!, (font, glyphs, text) => this.useFont(font, glyphs, text), page.flow, part, page.pictures, (id) => this.images.get(id)!, this.dropped)
   }
 
   /** Puts what ran over from another page on this one. `annots`: the originals, where that page is written too. */
@@ -329,7 +334,7 @@ class Overlay {
     return entry.ref
   }
 
-  private async image(id: string) {
+  async image(id: string) {
     let ref = this.images.get(id)
     if (!ref) {
       const asset = this.input.asset(id)

@@ -4,15 +4,16 @@ import { lineText } from '../core/ocr'
 import type { PageText, TextLine } from '../core/pageText'
 import { findParagraphs, isParagraph, mergeEdits, originalOf, paragraphWith } from '../core/paragraph'
 import type { PushPlan } from '../core/push'
-import { planOf, reflow } from '../core/reflow'
+import { planOf } from '../core/reflow'
 import { charRange, collides, columnOf, cutOff, type EditFonts, editText, isUnchanged, layoutEdit, type LineLayout, restyle, type RowLayout, retype, startEdit, type TextEdit } from '../core/textEdit'
 import { type Page, totalRot } from '../core/types'
 import { currentFonts, findInstalled, loadFonts } from '../services/fonts'
-import { fontsChanged, originalText, textNow } from '../services/pageDoc'
+import { fontsChanged, originalText } from '../services/pageDoc'
 import { isDesktop } from '../services/platform'
 import { checkLine } from '../state/actions'
 import { tr, useT } from '../state/i18n'
-import { amend, edit as change, get, activeDoc, patchDoc, redo, set, toast, undo, useDoc, useStore } from '../state/store'
+import { changeContent } from '../state/relay'
+import { patchDoc, redo, set, toast, undo, useDoc, useStore } from '../state/store'
 import { TextProps } from './TextProps'
 import { pageOffset } from './Viewer'
 
@@ -115,7 +116,7 @@ export function TextEditLayer({ page, px }: { page: Page; px: number }) {
   }
   const fonts = currentFonts()
   const fontRev = useStore((s) => s.fontRev)
-  const plan = useMemo(() => (text && fonts ? planOf(page, text, fonts) : null), [text, page.edits, page.flow, fonts, fontRev])
+  const plan = useMemo(() => (text && fonts ? planOf(page, text, fonts) : null), [text, page.edits, page.pictures, page.flow, fonts, fontRev])
   const line = text && open && originalOf(text, open.line, open.lines)
 
   const ready = !page.src || (text && fonts && plan)
@@ -179,7 +180,7 @@ function Recognized({ page, px }: { page: Page; px: number }) {
 type At = (e: { clientX: number; clientY: number }) => [number, number]
 
 function Carried({ giver, text, fonts, fontRev, on, px, at }: { giver: Page; text: PageText; fonts: EditFonts; fontRev: number; on: Page; px: number; at: At }) {
-  const plan = useMemo(() => planOf(giver, text, fonts), [text, giver.edits, giver.flow, fonts, fontRev])
+  const plan = useMemo(() => planOf(giver, text, fonts), [text, giver.edits, giver.pictures, giver.flow, fonts, fontRev])
   const c = on.flow!.carry!
   // Taken from the page as it was; it has been changed or moved since.
   if (!plan.strips[c.part - 1]) return null
@@ -308,33 +309,10 @@ function LineEditor({ page, px, text, plan, line, lines, fonts, at, size }: Edit
 
   /** Puts the edits on the page and moves what follows, on later pages too. */
   const store = (edits: (old: TextEdit[]) => TextEdit[], merge?: string) => {
-    let missing: Page | undefined
-    let before: Page[] = []
-    const lay = (pages: Page[]) => {
-      const next = pages.map((p) => {
-        if (p.id !== page.id) return p
-        const list = edits(p.edits ?? [])
-        return { ...p, edits: list.length ? list : undefined }
-      })
-      const r = reflow(before, next, page.id, textNow, fonts)
-      missing = r.missing
-      return r.pages
-    }
-    change((pages) => lay((before = pages)), merge)
-    // Pages further on are read when they are needed for the first time.
-    const resume = async () => {
-      while (missing) {
-        const now = activeDoc()!.pages
-        await originalText(missing)
-        if (get().docs.every((d) => d.pages !== now)) return
-        amend(now, (pages) => {
-          const r = reflow(before, pages, page.id, textNow, fonts)
-          missing = r.missing
-          return r.pages
-        })
-      }
-    }
-    resume().catch((e) => console.warn(e))
+    changeContent(page.id, (p) => {
+      const list = edits(p.edits ?? [])
+      return { ...p, edits: list.length ? list : undefined }
+    }, fonts, merge)
   }
   // Ready before they are needed.
   const here = doc.pages.findIndex((p) => p.id === page.id)

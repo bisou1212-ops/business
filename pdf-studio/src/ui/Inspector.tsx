@@ -195,7 +195,7 @@ function FormFacts({ doc }: { doc: Doc }) {
 }
 
 const HINTS: Record<string, Key> = {
-  highlight: 'hintMarkup', underline: 'hintMarkup', strikeout: 'hintMarkup', text: 'hintText', editText: 'hintEditText', fillIn: 'hintFill', note: 'hintNote',
+  highlight: 'hintMarkup', underline: 'hintMarkup', strikeout: 'hintMarkup', text: 'hintText', editText: 'hintEditText', editImage: 'hintEditImage', fillIn: 'hintFill', note: 'hintNote',
   rect: 'hintDraw', ellipse: 'hintDraw', line: 'hintDraw', arrow: 'hintDraw', ink: 'hintDraw',
 }
 

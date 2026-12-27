@@ -1,10 +1,11 @@
-import { type PDFContext, PDFDict, PDFName, type PDFObject, type PDFPageLeaf, type PDFRef } from 'pdf-lib'
+import { type PDFContext, PDFDict, PDFName, type PDFObject, type PDFPageLeaf, PDFRef } from 'pdf-lib'
 import { glyphHex } from './fontEmbed'
 import { apply, invert, type Matrix, mul } from './geometry'
 import type { Entry } from './lexer'
-import { escapeName, type Bounds, type Glyph, latin, readPageText, type Scope, type Show } from './pageText'
+import { escapeName, type Bounds, type Glyph, latin, readPageText, type Scope, type Show, type Unit } from './pageText'
 import { PdfFont } from './pdfFont'
 import { isParagraph, originalOf } from './paragraph'
+import { type PictureEdit, placesOf, type Shift, withPictures, writePictures } from './pictures'
 import { type FlowIn, planPush } from './push'
 import { pushAnnotations, pushContent } from './pushWrite'
 import { type EditFonts, layoutEdit, type Placed, type RowLayout, type TextEdit } from './textEdit'
@@ -35,7 +36,7 @@ interface Touched {
  * A page that runs over is written one `part` at a time: 0 is the page itself. Returns the
  * annotations that belong to other parts.
  */
-export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEdit[], fonts: EditFonts, useFont: (font: Ttf, glyphs: number[], text: string) => PDFRef, flow?: FlowIn, part = 0): Map<number, PDFObject[]> {
+export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEdit[], fonts: EditFonts, useFont: (font: Ttf, glyphs: number[], text: string) => PDFRef, flow?: FlowIn, part = 0, pictures: PictureEdit[] = [], asset: (id: string) => PDFRef = () => { throw new Error('No asset') }, dropped?: Set<PDFRef>): Map<number, PDFObject[]> {
   const text = readPageText(ctx, leaf)
   const base: Matrix = [1, 0, 0, -1, -text.crop.x, text.crop.y + text.crop.h]
   const touched = new Map<Scope, Touched>()
@@ -71,14 +72,16 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
   }
 
   // Before any line is rewritten: that takes precedence over what is done here to the same operator.
-  const plan = planPush(text, edits, fonts, flow)
+  const plan = planPush(withPictures(text, pictures), edits, fonts, flow)
+  const shifts = new Map<Unit, Shift | null>()
   const split = plan.breaks.length > 0
   const pushed = plan.empty ? null : pushContent(text, plan, base, {
     wrap: (scope, from, to, before, after) => void touch(scope).wraps.push({ from, to, before, after }),
     replace: (scope, index, s) => void touch(scope).splices.set(index, s),
     bbox: (scope, box) => void (touch(scope).bbox = box),
     remove: (show) => void touch(show.scope).removed.set(show, new Set(show.items.filter((x) => typeof x !== 'number'))),
-  }, part, new Set(edits.flatMap((e) => e.flow?.lines ?? [e.line])))
+    picture: (unit, shift) => void shifts.set(unit, shift),
+  }, part, new Set(edits.flatMap((e) => e.flow?.lines ?? [e.line])), placesOf(text, pictures))
   // A part of a page is used on its own and has to be a single stream.
   if (part) touch(text.root)
   const away = pushed ? pushAnnotations(ctx, leaf, plan, base, part) : new Map<number, PDFObject[]>()
@@ -195,6 +198,45 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
       for (const i of show.marked) hideOldText(scope, i, t)
     }
   }
+  if (pictures.length) writePictures(ctx, text, pictures, (u) => (pushed ? (shifts.get(u) ?? null) : { v: [0, 0], carrier: null }), {
+    current: (scope, i) => touched.get(scope)?.splices.get(i),
+    replace: (scope, i, s) => void touch(scope).splices.set(i, s),
+    after: (scope, i, s) => void touch(scope).wraps.push({ from: i, to: i, before: '', after: s }),
+    resource: addResource,
+    asset,
+    resources: (scope, names) => {
+      const from = touched.get(scope)?.resources ?? scope.resources
+      const out = ctx.obj({}) as PDFDict
+      for (const [kind, raw] of from?.entries() ?? []) {
+        const d = ctx.lookup(raw)
+        if (!(d instanceof PDFDict)) out.set(kind, raw)
+        else {
+          const few = ctx.obj({}) as PDFDict
+          for (const [k, v] of d.entries()) if (names.has(k.toString().slice(1))) few.set(k, v)
+          out.set(kind, few)
+        }
+      }
+      return out
+    },
+  })
+  /** What is no longer drawn must not stay in the file under its old name. */
+  const forget = (scope: Scope, t: Touched) => {
+    if (!scope.resources || text.units.some((u) => u.inner && u.inner !== scope && u.inner.resources === scope.resources)) return
+    const calls = (s: string) => [...s.matchAll(/\/([^\s/]+)\s+Do\b/g)].map((m) => m[1])
+    const before = new Set<string>()
+    const now = new Set([...t.splices.values(), ...t.wraps.flatMap((w) => [w.before, w.after])].flatMap(calls))
+    scope.ops.forEach((o, i) => {
+      const name = o.op === 'Do' && o.args[0]?.t === 'name' ? escapeName(o.args[0].v) : null
+      if (name) (t.splices.has(i) ? before : now).add(name)
+    })
+    for (const name of before) {
+      if (now.has(name)) continue
+      const d = resources(scope, 'XObject')
+      const ref = d.get(N(name))
+      if (ref instanceof PDFRef) dropped?.add(ref)
+      d.delete(N(name))
+    }
+  }
   // Forms from the inside out: each changed one is written as a copy used by this page alone.
   const depth = (s: Scope): number => (s.parent ? 1 + depth(s.parent) : 0)
   const queue = [...touched.keys()]
@@ -202,6 +244,7 @@ export function applyTextEdits(ctx: PDFContext, leaf: PDFPageLeaf, edits: TextEd
     queue.sort((a, b) => depth(a) - depth(b))
     const scope = queue.pop()!
     const t = touched.get(scope)!
+    forget(scope, t)
     const stream = ctx.flateStream(splice(scope, t))
     if (!scope.parent) {
       leaf.set(N('Contents'), ctx.register(stream))

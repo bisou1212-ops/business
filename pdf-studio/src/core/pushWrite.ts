@@ -2,6 +2,7 @@ import { type PDFContext, PDFArray, PDFDict, PDFName, PDFNumber, type PDFObject,
 import { apply, applyVec, invert, type Matrix, mul } from './geometry'
 import type { Op } from './lexer'
 import { type Bounds, latin, type PageText, type Scope, type Show, type Unit } from './pageText'
+import type { Shift } from './pictures'
 import type { PushPlan } from './push'
 
 type Vec = [number, number]
@@ -19,6 +20,8 @@ export interface PushedOps {
   bbox(scope: Scope, box: Bounds): void
   /** Takes all characters of an operator out of the file. */
   remove(show: Show): void
+  /** For a picture that has been changed: how far it moves, or null when it is not in this part. */
+  picture(unit: Unit, shift: Shift | null): void
 }
 
 /** Which part of a page that runs over is wanted: 0 for what stays on it. */
@@ -49,17 +52,30 @@ const slicer = (plan: PushPlan, part: number, tall: number) => {
  * Moves pictures, rules, clipping and text that is not edited itself. Only the operators concerned
  * change. Returns how far to move text written anew at a place in the stream.
  */
-export function pushContent(text: PageText, plan: PushPlan, base: Matrix, out: PushedOps, part: number, own: Set<string>) {
+export function pushContent(text: PageText, plan: PushPlan, base: Matrix, out: PushedOps, part: number, own: Set<string>, places: Map<Unit, Bounds | null>) {
   const cut = plan.breaks.length ? slicer(plan, part, text.crop.h) : null
   /** Forms moved as a whole; nothing inside them needs to change. */
-  const whole = new Set<Scope>()
-  const carried = (s: Scope | null): boolean => !!s && (whole.has(s) || carried(s.parent))
+  const whole = new Map<Scope, Vec | null>()
+  const carrier = (s: Scope | null): Scope | null => (!s || whole.has(s) ? s : carrier(s.parent))
+  const carried = (s: Scope | null) => !!carrier(s)
 
   const same = (b: Bounds): Vec | null => {
     const all = corners(b).map((c) => plan.point(c, b))
     return all.every((v) => near(v, all[0])) ? all[0] : null
   }
   const unit = (u: Unit) => {
+    const box = places.get(u)
+    if (box === null) return
+    if (box) {
+      const by = carrier(u.scope)
+      if (by) {
+        const v = whole.get(by)
+        return out.picture(u, v ? { v, carrier: by } : null)
+      }
+      const y = cut && !cut.fixed(box) ? cut.at((box[1] + box[3]) / 2, box) : 0
+      if (cut && (cut.fixed(box) ? part > 0 : !cut.here(y))) return out.picture(u, null)
+      return out.picture(u, { v: plan.point(middle(box), box), carrier: null })
+    }
     if (carried(u.scope) || !(u.box[2] > u.box[0]) || !(u.box[3] > u.box[1])) return
     const v = same(u.box)
     if (cut) {
@@ -75,7 +91,7 @@ export function pushContent(text: PageText, plan: PushPlan, base: Matrix, out: P
       }
       if (cut.fixed(u.box) ? part > 0 : !cut.here(cut.at((u.box[1] + u.box[3]) / 2, u.box))) {
         for (let i = u.from; i <= u.to; i++) out.replace(u.scope, i, '')
-        if (u.inner) whole.add(u.inner)
+        if (u.inner) whole.set(u.inner, null)
         return
       }
     }
@@ -84,7 +100,7 @@ export function pushContent(text: PageText, plan: PushPlan, base: Matrix, out: P
       if (Math.abs(m[0] * m[3] - m[1] * m[2]) < 1e-12) return
       const [x, y] = applyVec(invert(m), v)
       out.wrap(u.scope, u.from, u.to, `1 0 0 1 ${f(x)} ${f(y)} cm`, `1 0 0 1 ${f(-x)} ${f(-y)} cm`)
-      if (u.inner) whole.add(u.inner)
+      if (u.inner) whole.set(u.inner, v)
     } else if (!v && u.inner && u.bbox) {
       // The form reaches from above into the part that moves: its frame grows along.
       const m = mul(base, u.bbox.ctm)

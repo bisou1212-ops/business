@@ -81,7 +81,7 @@ export function PageCanvas({ page, pxPerPt, onError }: { page: Page; pxPerPt: nu
     const timer = setTimeout(start, drawn.current !== what ? 0 : typed ? 25 : 150)
     running.current = job
     return () => clearTimeout(timer)
-  }, [src, index, rotation, clear, width, height, pxPerPt, ratio, onError, page.edits, page.form, page.flow, fontRev])
+  }, [src, index, rotation, clear, width, height, pxPerPt, ratio, onError, page.edits, page.pictures, page.form, page.flow, fontRev])
 
   return <div ref={host} className="absolute inset-0" />
 }

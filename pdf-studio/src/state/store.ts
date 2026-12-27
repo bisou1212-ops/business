@@ -45,7 +45,7 @@ export interface Doc {
   object: { page: string; id: string } | null
 }
 
-export type Tool = 'select' | 'hand' | 'editText' | 'fillIn' | Exclude<ObjType, 'image' | 'signature'>
+export type Tool = 'select' | 'hand' | 'editText' | 'editImage' | 'fillIn' | Exclude<ObjType, 'image' | 'signature'>
 export type Placing = { type: 'image'; asset: string } | { type: 'signature'; paths: [number, number][][]; ratio: number }
 export type Lang = 'ko' | 'en'
 export type Theme = 'light' | 'dark'
@@ -90,6 +90,8 @@ interface State {
   /** Line of the original text being edited. */
   /** `lines` when a whole paragraph is open rather than one line. */
   textEdit: { page: string; line: string; lines?: string[] } | null
+  /** Picture of the file that is selected, with the page it belongs to. */
+  picture: { page: string; id: string } | null
   /** Goes up when a newly found font may change how edited text looks. */
   fontRev: number
   style: Style
@@ -123,6 +125,7 @@ export const useStore = create<State>(() => ({
   placing: null,
   editing: null,
   textEdit: null,
+  picture: null,
   fontRev: 0,
   style: { highlight: '#ffd400', line: '#d92d20', stroke: 2, fill: null, text: '#111827', font: 'sans', size: 14, bold: false },
   zoom: { mode: 'width', scale: 1 },
@@ -248,6 +251,6 @@ export function selectObject(object: Doc['object']) {
 }
 export const goTo = (index: number) => set((s) => ({ jump: { index, seq: s.jump.seq + 1 } }))
 export const pickTool = (tool: Tool) => {
-  set({ tool, placing: null, editing: null, textEdit: null })
+  set({ tool, placing: null, editing: null, textEdit: null, picture: null })
   selectObject(null)
 }

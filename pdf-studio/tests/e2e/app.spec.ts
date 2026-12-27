@@ -5,6 +5,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { degrees, PDFDocument, rgb } from 'pdf-lib'
 import { readPageText } from '../../src/core/pageText'
 import { buildPdf } from '../../src/core/writer'
+import { findPictures } from '../../src/core/pictures'
 import { fonts, formPdf, makePdf, openPdf, page as docPage, textObj } from '../unit/helpers'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAG0lEQVR4nGOQWyD3/9kWhv8MJ+Tk/svJnWgAAEl7B/wvbw9sAAAAAElFTkSuQmCC', 'base64')
@@ -1265,4 +1266,65 @@ test('워터마크를 넣고, 새 쪽에도 붙고, 바꾸고 지운다', async 
   await expect(page.locator('[data-watermark]')).toHaveCount(0)
   await page.keyboard.press('Control+z')
   await expect(pageBox(page, 2).locator('[data-watermark="image"]')).toHaveCount(1)
+})
+
+test('문서에 있던 그림을 옮기고, 키우고, 바꾸고, 지우고, 되돌린다', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  const image = await doc.embedPng(PNG)
+  const p = doc.addPage([595, 842])
+  p.drawImage(image, { x: 100, y: 642, width: 100, height: 100 })
+  p.drawText('Below', { x: 100, y: 500, size: 14 })
+  await open(page, { name: '그림.pdf', bytes: await doc.save() }, { name: '글.pdf', bytes: await makePdf('A', 1) })
+  const saved = async () => {
+    const out = await PDFDocument.load((await save(page)).bytes)
+    const text = readPageText(out.context, out.getPages()[0].node)
+    return { boxes: findPictures(text).map((x) => x.box.map(Math.round)), lines: text.lines.map((l) => [Math.round(l.x), Math.round(l.y)]) }
+  }
+  // A page without pictures says so.
+  await cmd(page, '그림 편집')
+  await pageBox(page, 1).getByTestId('picture-edit').click({ position: { x: 60, y: 60 } })
+  await expect(page.getByText('고칠 수 있는 그림이 없습니다')).toBeVisible()
+
+  await page.getByRole('button', { name: '그림.pdf', exact: true }).click()
+  await page.keyboard.press('i')
+  const picture = pageBox(page, 1).locator('[data-picture]')
+  await expect(picture).toHaveAttribute('data-picture', 'original')
+  const k = (await pageBox(page, 1).boundingBox())!.width / 595
+  const drag = async (at: Locator, dx: number, dy: number) => {
+    const b = (await at.boundingBox())!
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + dx * k * 0.5, y + dy * k * 0.5)
+    await page.mouse.move(x + dx * k, y + dy * k)
+    await page.mouse.up()
+  }
+  await drag(picture, 120, 60)
+  await expect(picture).toHaveAttribute('data-picture', 'changed')
+  await drag(picture.locator('[data-corner="11"]'), 50, 50)
+  const near = (a: number[], b: number[]) => a.forEach((v, i) => expect(Math.abs(v - b[i])).toBeLessThanOrEqual(1))
+  let now = await saved()
+  near(now.boxes[0], [220, 160, 370, 310])
+  expect(now.lines).toEqual([[100, 342]])
+  await page.keyboard.press('Shift+ArrowLeft')
+  near((await saved()).boxes[0], [210, 160, 360, 310])
+
+  const bar = page.getByRole('toolbar', { name: '그림' })
+  await choose(page, bar.getByRole('button', { name: '바꾸기' }), { name: 'logo.png', bytes: PNG })
+  await expect(page).toHaveTitle(/^●/)
+  near((await saved()).boxes[0], [210, 160, 360, 310])
+  await bar.getByRole('button', { name: '원래대로' }).click()
+  near((await saved()).boxes[0], [100, 100, 200, 200])
+
+  await page.keyboard.press('Delete')
+  await expect(picture).toHaveAttribute('data-picture', 'gone')
+  now = await saved()
+  expect(now).toEqual({ boxes: [], lines: [[100, 342]] })
+  await page.keyboard.press('Control+z')
+  await expect(picture).toHaveAttribute('data-picture', 'original')
+
+  // Without the tool, the keys do nothing to it.
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(picture).toHaveCount(0)
 })

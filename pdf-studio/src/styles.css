@@ -111,6 +111,12 @@ input, select, textarea { user-select: text; }
 .edit-line.edited { stroke: rgb(11 122 117 / 0.75); }
 .edit-line:hover { fill: rgb(11 122 117 / 0.1); stroke: #0b7a75; }
 .edit-line[data-editable='false'] { stroke: rgb(120 120 120 / 0.25); }
+/* Pictures of the document while they can be edited. */
+.picture-box { position: absolute; outline: 1px solid rgb(11 122 117 / 0.55); touch-action: none; }
+.picture-box:hover { background: rgb(11 122 117 / 0.1); outline-color: #0b7a75; }
+.picture-box.active { outline: 2px solid #0b7a75; }
+.picture-box[data-picture='gone'] { outline-style: dashed; background: rgb(120 120 120 / 0.08); }
+.picture-corner { position: absolute; width: 11px; height: 11px; margin: -5.5px; border: 1.5px solid #0b7a75; border-radius: 2px; background: #fff; touch-action: none; }
 .text-caret { animation: caret 1.1s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0; } }
 

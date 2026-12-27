@@ -12,6 +12,7 @@ import { FillLayer } from './FillLayer'
 import { FormLayer } from './FormLayer'
 import { ObjectLayer } from './ObjectLayer'
 import { PageCanvas } from './PageCanvas'
+import { PictureLayer } from './PictureLayer'
 import { TextEditLayer } from './TextEditLayer'
 import { TextLayerView } from './TextLayerView'
 
@@ -34,6 +35,7 @@ export function Viewer({ doc }: { doc: Doc }) {
   const jump = useStore((s) => s.jump)
   // Its properties window may reach over the next page.
   const textPage = useStore((s) => s.textEdit?.page)
+  const picturePage = useStore((s) => s.picture?.page)
   /** Set by jumps so that a page too short to reach the top still counts as current. */
   const pinned = useRef<{ top: number } | null>(null)
   const pointer = useRef<{ x: number; y: number } | null>(null)
@@ -173,7 +175,7 @@ export function Viewer({ doc }: { doc: Doc }) {
             const p = doc.pages[i]
             const [w, h] = sizes[i]
             return (
-              <div key={p.id} className="absolute" style={{ left: (layout.width - w * px) / 2, top: layout.tops[i], width: w * px, height: h * px, zIndex: p.id === textPage ? 1 : undefined }}>
+              <div key={p.id} className="absolute" style={{ left: (layout.width - w * px) / 2, top: layout.tops[i], width: w * px, height: h * px, zIndex: p.id === textPage || p.id === picturePage ? 1 : undefined }}>
                 <PageView page={p} px={px} index={i} selectable={(tool === 'select' || !!markup) && doc.canCopy} />
               </div>
             )
@@ -213,6 +215,7 @@ const PageView = memo(function PageView({ page, px, index, selectable }: { page:
   const t = useT()
   const [failed, setFailed] = useState(false)
   const editingText = useStore((s) => s.tool === 'editText')
+  const editingPictures = useStore((s) => s.tool === 'editImage')
   const locked = useDoc()!.locked
   const filling = useStore((s) => s.tool === 'fillIn') && !locked
   const size = rotatedSize(totalRot(page), page.width, page.height)
@@ -229,6 +232,7 @@ const PageView = memo(function PageView({ page, px, index, selectable }: { page:
       <ObjectLayer page={page} px={px} />
       {page.watermark && !page.watermark.under && <WatermarkLayer page={page} />}
       {editingText && (page.src || page.flow) && <TextEditLayer page={page} px={px} />}
+      {editingPictures && (page.src || page.flow || page.objects.length > 0) && !locked && <PictureLayer page={page} px={px} />}
     </section>
   )
 })

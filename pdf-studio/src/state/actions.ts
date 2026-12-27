@@ -165,7 +165,7 @@ function addDoc(name: string, pages: Page[], extra: Partial<Doc> = {}) {
     id: uid(), name, path: null, target: null, pages, past: [], future: [], saved: pages, password: null, savedPassword: null,
     locked: false, canCopy: true, canPrint: true, signed: false, selection: [], current: 0, object: null, ...extra,
   }
-  set((s) => ({ docs: [...s.docs, doc], active: doc.id, tool: 'select', placing: null, editing: null, textEdit: null, search: { ...s.search, hits: [], at: 0 } }))
+  set((s) => ({ docs: [...s.docs, doc], active: doc.id, tool: 'select', placing: null, editing: null, textEdit: null, picture: null, search: { ...s.search, hits: [], at: 0 } }))
 }
 
 export async function openFiles(files: Picked[]) {
@@ -258,6 +258,7 @@ function releaseUnused() {
         src.add(p.src)
         if (p.flow?.carry) src.add(p.flow.carry.page.src)
         for (const o of p.objects) if (o.type === 'image') pic.add(o.asset)
+        for (const e of [...(p.pictures ?? []), ...(p.flow?.carry?.page.pictures ?? [])]) if (e.asset) pic.add(e.asset)
         if (p.watermark?.image) pic.add(p.watermark.image.asset)
       }
   for (const [id, s] of sources) {
@@ -706,14 +707,14 @@ export async function placeImage(file?: Picked) {
   const f = file ?? (await pickFiles(['image'], false))[0]
   if (!f) return
   try {
-    set({ placing: { type: 'image', asset: (await addAsset(f)).id }, tool: 'select', editing: null, textEdit: null })
+    set({ placing: { type: 'image', asset: (await addAsset(f)).id }, tool: 'select', editing: null, textEdit: null, picture: null })
   } catch {
     toast(tr('imageFailed', f.name), 'error')
   }
 }
 export async function placeSignature() {
   const r = await ask<{ paths: [number, number][][]; ratio: number }>({ kind: 'signature' })
-  if (r) set({ placing: { type: 'signature', ...r }, tool: 'select', editing: null, textEdit: null })
+  if (r) set({ placing: { type: 'signature', ...r }, tool: 'select', editing: null, textEdit: null, picture: null })
 }
 
 // ---------------------------------------------------------------- search

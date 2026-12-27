@@ -49,6 +49,13 @@ export interface Unit {
   inner: Scope | null
   /** Corners of a form's own box, in its coordinates, and its matrix to the page. */
   bbox?: { box: Bounds; ctm: Matrix }
+  /** Set for pictures: where all of it would be, were it not for clipping. */
+  full?: Bounds
+  /** Clipping around it, and whether letters are part of that. */
+  clip: Bounds
+  odd: boolean
+  /** The states saved by each `q` that is still open, outermost first. */
+  levels: { q: number; clip: Bounds; ctm: Matrix; odd: boolean }[]
 }
 
 interface State {
@@ -69,6 +76,8 @@ interface State {
   gs: string
   /** Bounds of the clipping path on the page. */
   clip: Bounds
+  /** Letters clip as well. */
+  odd: boolean
 }
 
 /** One text-showing operator. */
@@ -200,6 +209,10 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf, hidden = false)
   const run = (scope: Scope, start: State, depth: number) => {
     let st = { ...start }
     const stack: State[] = []
+    const saved: Unit['levels'] = []
+    /** A thing drawn as a whole at this point. */
+    const unitAt = (from: number, to: number, box: Bounds, full?: Bounds): Unit => ({ scope, from, to, ctm: st.ctm, box, inner: null, clip: st.clip, odd: st.odd, levels: [...saved], ...(full ? { full } : {}) })
+    let letters = false
     const marked: number[] = []
     let tm = ID
     let tlm = ID
@@ -264,6 +277,7 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf, hidden = false)
       tm = mul(tm, [1, 0, 0, 1, dx, 0])
       if ((!st.font?.ok || !inText) && items.length) lost = true
       s.lost = lost
+      if (st.mode >= 4) letters = true
       shows.push(s)
     }
     const paint = (o: Op, space: string, values: number[] | null) => {
@@ -273,11 +287,11 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf, hidden = false)
     scope.ops.forEach((o, i) => {
       const n = nums(o.args)
       switch (o.op) {
-        case 'q': stack.push(st); break
-        case 'Q': st = stack.pop() ?? st; break
+        case 'q': stack.push(st); saved.push({ q: i, clip: st.clip, ctm: st.ctm, odd: st.odd }); break
+        case 'Q': st = stack.pop() ?? st; saved.pop(); break
         case 'cm': if (n.length >= 6) st = { ...st, ctm: mul(st.ctm, n.slice(-6) as Matrix) }; break
         case 'BT': tm = tlm = ID; lost = false; inText = true; break
-        case 'ET': inText = false; break
+        case 'ET': inText = false; if (letters) st = { ...st, odd: true }; letters = false; break
         case 'Tf': {
           const name = o.args.find((a) => a.t === 'name')?.v as string | undefined
           if (name !== undefined) st = { ...st, font: fontOf(res(scope.resources, 'Font', name)), fontName: name, size: n[n.length - 1] ?? 0 }
@@ -320,14 +334,21 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf, hidden = false)
         case 'n': endPath(i, false); break
         case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'b': case 'b*': endPath(i, true, true); break
         case 'S': case 's': endPath(i, true); break
-        case 'sh': units.push({ scope, from: i, to: i, ctm: st.ctm, box: st.clip, inner: null }); break
+        case 'sh': units.push(unitAt(i, i, st.clip)); break
         case 'BI': image = i; break
-        case 'ID': if (image >= 0) units.push({ scope, from: image, to: i, ctm: st.ctm, box: within(st.clip, boundsOf(mul(base, st.ctm), [0, 0, 1, 1])), inner: null }); break
+        case 'ID': if (image >= 0) {
+          const full = boundsOf(mul(base, st.ctm), [0, 0, 1, 1])
+          units.push(unitAt(image, i, within(st.clip, full), full))
+          image = -1
+        } break
         case 'BMC': case 'BDC': marked.push(i); break
         case 'EMC': marked.pop(); break
         case 'Do': {
           const form = ctx.lookup(res(scope.resources, 'XObject', (o.args[0] as { v?: string })?.v ?? ''))
-          if (form instanceof PDFStream && form.dict.lookup(N('Subtype')) === N('Image')) units.push({ scope, from: i, to: i, ctm: st.ctm, box: within(st.clip, boundsOf(mul(base, st.ctm), [0, 0, 1, 1])), inner: null })
+          if (form instanceof PDFStream && form.dict.lookup(N('Subtype')) === N('Image')) {
+            const full = boundsOf(mul(base, st.ctm), [0, 0, 1, 1])
+            units.push(unitAt(i, i, within(st.clip, full), full))
+          }
           if (!(form instanceof PDFStream) || form.dict.lookup(N('Subtype')) !== N('Form') || depth > 8) break
           for (let s: Scope | null = scope; s; s = s.parent) if (s.form === form) return
           const bytes = streamBytes(form)!
@@ -337,7 +358,7 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf, hidden = false)
           const inner: Scope = { parent: scope, at: i, bytes, ops: parseOps(bytes), resources: own instanceof PDFDict ? own : scope.resources, form }
           const bb = form.dict.lookup(N('BBox'))
           const ctm = mul(st.ctm, matrix)
-          const unit: Unit = { scope, from: i, to: i, ctm: st.ctm, box: st.clip, inner }
+          const unit: Unit = { ...unitAt(i, i, st.clip), inner }
           if (bb instanceof PDFArray && bb.size() === 4) {
             const box = bb.asArray().map((x) => (ctx.lookup(x) as PDFNumber).asNumber()) as Bounds
             unit.bbox = { box, ctm }
@@ -353,7 +374,7 @@ export function readPageText(ctx: PDFContext, leaf: PDFPageLeaf, hidden = false)
   const bytes = contentBytes(ctx, leaf)
   const resources = ctx.lookup(leaf.getInheritableAttribute(N('Resources')))
   const root: Scope = { parent: null, at: 0, bytes, ops: parseOps(bytes), resources: resources instanceof PDFDict ? resources : null, form: null }
-  run(root, { ctm: ID, font: null, fontName: '', size: 0, tc: 0, tw: 0, th: 1, tl: 0, rise: 0, mode: 0, fill: { space: '', paint: '0', op: 'g' }, color: '#000000', components: 1, gs: '', clip: [-1e6, -1e6, 1e6, 1e6] }, 0)
+  run(root, { ctm: ID, font: null, fontName: '', size: 0, tc: 0, tw: 0, th: 1, tl: 0, rise: 0, mode: 0, fill: { space: '', paint: '0', op: 'g' }, color: '#000000', components: 1, gs: '', clip: [-1e6, -1e6, 1e6, 1e6], odd: false }, 0)
   return { lines: findLines(shows, base, crop, hidden), fonts, crop, root, shows, paths, units }
 }
 
