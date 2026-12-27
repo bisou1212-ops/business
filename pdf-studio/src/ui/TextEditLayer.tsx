@@ -439,6 +439,14 @@ function LineEditor({ page, px, text, plan, line, lines, fonts, at, size }: Edit
     if (y < 60 || y > r.height - 60) view.scrollTop += y - r.height / 2
   }, [seat.part])
 
+  // Notes that appear in the window while typing make it taller; it must not cover the line then.
+  const [tallness, setTallness] = useState(0)
+  useLayoutEffect(() => {
+    const seen = new ResizeObserver(() => setTallness(popup.current?.offsetHeight ?? 0))
+    seen.observe(popup.current!)
+    return () => seen.disconnect()
+  }, [])
+
   // Next to the line, inside the visible part of the page area. It stays put while typing.
   useLayoutEffect(() => {
     const el = popup.current!
@@ -451,7 +459,7 @@ function LineEditor({ page, px, text, plan, line, lines, fonts, at, size }: Edit
       left: Math.max(view.left - host.left + 8, Math.min(box.x1, view.right - host.left - pw - 24)),
       top: fits ? above : Math.max(view.top - host.top + 4, Math.min(box.y2 + 10, view.bottom - host.top - ph - 8)),
     })
-  }, [px, line.id, totalRot(page), layout.rows.length, seat.part])
+  }, [px, line.id, totalRot(page), layout.rows.length, seat.part, tallness])
 
   return (
     <>

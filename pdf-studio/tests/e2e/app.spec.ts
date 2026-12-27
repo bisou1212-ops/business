@@ -321,6 +321,9 @@ test('텍스트 편집을 실행 취소하고, 되돌리면 수정 표시가 사
   await page.keyboard.press('End')
   await page.keyboard.type(' 확정')
   await expect(page.getByText('비슷한 글꼴로 넣은 글자: 확 정')).toBeVisible()
+  // The note makes the window taller, which must not cover the line being typed.
+  const [line, note] = [(await page.getByTestId('text-line').boundingBox())!, (await page.getByRole('toolbar', { name: '글자 속성' }).boundingBox())!]
+  expect(note.y + note.height <= line.y || note.y >= line.y + line.height).toBe(true)
   await expect(page).toHaveTitle(/^●/)
   await page.keyboard.press('Control+z')
   await expect(page.getByLabel('편집할 줄')).toHaveValue('납기 8주')
