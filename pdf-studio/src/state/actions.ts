@@ -1,4 +1,5 @@
 import { type Bookmark, endOf, insertByPage, placeAt, remove, shownAt, step, within } from '../core/bookmarks'
+import { goesOn, type HeadLine, type SplitPart, type Start, startsOf } from '../core/chapters'
 import { headingsOf, readBookmarks } from '../services/bookmarks'
 import { viewPlace } from '../services/viewPlace'
 import { applyMarks, inheritMarks, stamp } from '../core/marks'
@@ -34,7 +35,7 @@ import { shrink } from '../services/shrink'
 import { printPages } from '../services/print'
 import { drawPictures } from '../services/pagePictures'
 import { pictureNames, type PictureSettings } from '../core/pagePictures'
-import { openOutput, type Picked, pickFiles, pickFolder, pickTarget, writeMany, writeTarget } from '../services/platform'
+import { openOutput, type Picked, pickFiles, pickFolder, pickTarget, writeTarget } from '../services/platform'
 import { type Key, tr } from './i18n'
 import { activeDoc, ask, assets, type Doc, edit, editBookmarks, get, goTo, isDirty, patchDoc, set, sources, toast } from './store'
 
@@ -614,27 +615,86 @@ export async function shrinkCopy() {
   }
 }
 
+/** Where files could start, with whether what comes before ends on the same page. */
+async function findStarts(d: Doc, signal: AbortSignal): Promise<Start[]> {
+  const order = new Map(d.pages.map((p, i) => [p.id, i]))
+  const size = (p: Page) => rotatedSize(totalRot(p), p.width, p.height)
+  const starts = startsOf(d.bookmarks, (id) => order.get(id) ?? -1, (b) => {
+    const p = d.pages[order.get(b.page!)!]
+    return shownAt(b, totalRot(p), p.width, p.height)
+  })
+  const read = new Map<number, Promise<HeadLine[]>>()
+  const linesOf = (i: number) => {
+    let l = read.get(i)
+    if (!l) read.set(i, (l = headLines(d.pages[i]).catch((e) => (console.warn(e), []))))
+    return l
+  }
+  for (const s of starts) {
+    if (signal.aborted) break
+    const at = s.top / size(d.pages[s.page])[1]
+    if (at < 0.03) continue
+    const near = [-2, -1, 1, 2].map((k) => s.page + k).filter((i) => i >= 0 && i < d.pages.length)
+    s.mid = goesOn(at, s.title, await linesOf(s.page), await Promise.all(near.map(linesOf)))
+  }
+  return starts
+}
+async function headLines(p: Page): Promise<HeadLine[]> {
+  const items = await pageText(p)
+  if (!items.length) return []
+  const { pdf, index } = await pageView(p)
+  const { view } = await pdf.getPage(index + 1)
+  const rot = totalRot(p)
+  const h = rotatedSize(rot, p.width, p.height)[1]
+  const rows = new Map<number, HeadLine>()
+  for (const i of items) {
+    if (!i.str.trim() || !i.transform) continue
+    const at = shownAt({ x: i.transform[4] - view[0], y: view[3] - i.transform[5] }, rot, p.width, p.height) / h
+    const key = Math.round(at * 400)
+    const row = rows.get(key)
+    if (row) row.text += ` ${i.str}`
+    else rows.set(key, { at, text: i.str })
+  }
+  return [...rows.values()]
+}
+
 export async function split() {
   const d = activeDoc()
-  if (!d || d.locked) return
-  const groups = await ask<number[][]>({ kind: 'split', pages: d.pages.length })
-  if (!groups) return
+  if (!d || d.locked || get().busy || get().dialog) return
+  const abort = new AbortController()
   try {
+    let starts: Start[] = []
+    if (d.bookmarks.some((b) => b.page !== null)) {
+      starts = await busy('splitLooking', () => {
+        set({ cancel: () => abort.abort() })
+        return findStarts(d, abort.signal)
+      })
+      if (abort.signal.aborted) return
+    }
+    const parts = await ask<SplitPart[]>({ kind: 'split', pages: d.pages.length, name: stem(d.name), starts })
+    if (!parts) return
     const folder = await pickFolder()
     if (!folder) return
+    let made = 0
     await busy('saving', async () => {
-      const width = String(groups.length).length
-      const files = []
+      const out = openOutput(folder, `${stem(d.name)}.zip`)
       const pages = await written(d)
-      for (const [i, g] of groups.entries()) {
-        const name = `${stem(d.name)}_${String(i + 1).padStart(width, '0')}.pdf`
-        const part = g.map((n) => pages[n])
-        files.push({ name, bytes: await produce(part, d.password, 'extract', outlineFor(d, part)) })
-        set({ busy: `${tr('saving')} ${i + 1}/${groups.length}` })
+      for (const [i, part] of parts.entries()) {
+        set({ busy: `${tr('saving')} ${i + 1}/${parts.length}`, cancel: () => abort.abort() })
+        const own = part.pages.map((n) => pages[n])
+        const marks = part.marks && new Set(part.marks)
+        const list = outlineFor({ ...d, bookmarks: marks ? d.bookmarks.filter((b) => (b.page === null ? !b.url : marks.has(b.id))) : d.bookmarks }, own)
+        const bytes = await produce(own, d.password, 'extract', list)
+        if (abort.signal.aborted) break
+        await out.put(`${part.name}.pdf`, bytes)
+        made++
+        // Lets a click on "Cancel" through.
+        await new Promise((r) => setTimeout(r))
+        if (abort.signal.aborted) break
       }
-      await writeMany(folder, `${stem(d.name)}.zip`, files)
+      if (!abort.signal.aborted || made === parts.length) out.finish()
     })
-    toast(tr('splitDone', groups.length))
+    if (made === parts.length) toast(tr('splitDone', made))
+    else toast(folder === 'zip' || !made ? tr('splitStopped') : tr('splitStoppedAt', made))
   } catch (e) {
     reportSaveError(e)
   }

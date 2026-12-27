@@ -1,4 +1,3 @@
-/** "1-3, 5" → [[0,1,2],[4]]; null when anything is malformed or out of bounds. */
 /** "1-3, 5" for the pages that are on. */
 export const listed = (on: boolean[]) => {
   const out: string[] = []
@@ -12,6 +11,7 @@ export const listed = (on: boolean[]) => {
   return out.join(', ')
 }
 
+/** "1-3, 5" → [[0,1,2],[4]]; null when anything is malformed or out of bounds. */
 export function parseRanges(input: string, count: number): number[][] | null {
   const parts = input.split(',').map((s) => s.trim())
   const out: number[][] = []

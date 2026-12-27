@@ -3,6 +3,7 @@ import type { RedactResult } from '../core/redact'
 import type { OfficeKind } from '../core/convert'
 import type { OfficeSettings } from '../services/office'
 import { type Bookmark, prune } from '../core/bookmarks'
+import type { Start } from '../core/chapters'
 import { create } from 'zustand'
 import type { Compared } from '../services/compare'
 import type { ShrinkLevel, ShrinkResult } from '../core/shrink'
@@ -81,7 +82,7 @@ export type DialogKind =
   | { kind: 'confirm'; title: string; body: string; ok: string; alt?: string; danger?: boolean }
   | { kind: 'password'; file: string; wrong: boolean; owner?: boolean }
   | { kind: 'protect'; current: boolean }
-  | { kind: 'split'; pages: number }
+  | { kind: 'split'; pages: number; name: string; starts: Start[] }
   | { kind: 'signature' }
   | { kind: 'print'; pages: number; current: number; selected: number[] }
   | { kind: 'convert'; type: OfficeKind; pages: number; current: number; selected: number[]; watermark: boolean }

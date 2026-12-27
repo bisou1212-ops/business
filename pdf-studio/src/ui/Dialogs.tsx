@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { mayReadFonts } from '../services/office'
 import { askForFonts, canAskForFonts, isDesktop } from '../services/platform'
 import type { Paper } from '../core/paper'
-import { chunk, parseRanges } from '../core/ranges'
 import type { Point } from '../core/types'
 import { useT } from '../state/i18n'
 import { type DialogKind, useStore } from '../state/store'
@@ -14,6 +13,7 @@ import { PicturesForm } from './PicturesForm'
 import { MarksForm } from './MarksForm'
 import { WatermarkForm } from './WatermarkForm'
 import { usePageChoice } from './PageChoice'
+import { SplitForm } from './SplitForm'
 import { ShrinkForm, ShrinkResultView } from './ShrinkForms'
 
 type Props<K extends DialogKind['kind']> = { spec: Extract<DialogKind, { kind: K }>; done: (v: unknown) => void }
@@ -46,7 +46,7 @@ export function Dialogs() {
         // The browser's own print would print the window itself.
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') e.preventDefault()
       }}
-      className={`m-auto ${spec.kind === 'compared' ? 'h-[94vh] max-h-none w-[97vw] max-w-none' : spec.kind === 'marks' || spec.kind === 'watermark' ? 'w-[min(94vw,760px)]' : spec.kind === 'batch' ? 'w-[min(94vw,900px)]' : spec.kind === 'ocrText' || spec.kind === 'redacted' || spec.kind === 'shrunk' ? 'w-[min(94vw,860px)]' : 'w-[min(92vw,440px)]'} rounded-lg border border-edge bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40`}
+      className={`m-auto ${spec.kind === 'compared' ? 'h-[94vh] max-h-none w-[97vw] max-w-none' : spec.kind === 'marks' || spec.kind === 'watermark' ? 'w-[min(94vw,760px)]' : spec.kind === 'batch' ? 'w-[min(94vw,900px)]' : spec.kind === 'split' ? 'w-[min(92vw,540px)]' : spec.kind === 'ocrText' || spec.kind === 'redacted' || spec.kind === 'shrunk' ? 'w-[min(94vw,860px)]' : 'w-[min(92vw,440px)]'} rounded-lg border border-edge bg-panel p-5 text-ink shadow-xl backdrop:bg-black/40`}
     >
       {spec.kind === 'confirm' && <Confirm spec={spec} done={resolve} />}
       {spec.kind === 'password' && <Password spec={spec} done={resolve} />}
@@ -129,38 +129,6 @@ function Protect({ spec, done }: Props<'protect'>) {
         {spec.current && <button type="button" className="btn mr-auto" onClick={() => done({ password: null })}>{t('removePassword')}</button>}
         <button type="button" className="btn" onClick={() => done(null)}>{t('cancel')}</button>
         <button className="btn-main" disabled={!a || a !== b}>{t('setPassword')}</button>
-      </Actions>
-    </form>
-  )
-}
-
-function SplitForm({ spec, done }: Props<'split'>) {
-  const t = useT()
-  const [mode, setMode] = useState<'every' | 'ranges'>('every')
-  const [every, setEvery] = useState('1')
-  const [ranges, setRanges] = useState(`1-${Math.ceil(spec.pages / 2)}, ${Math.ceil(spec.pages / 2) + 1}-${spec.pages}`)
-  const n = Number(every)
-  const groups = mode === 'ranges' ? parseRanges(ranges, spec.pages) : Number.isInteger(n) && n >= 1 && n <= spec.pages ? chunk(spec.pages, n) : null
-  return (
-    <form onSubmit={(e) => { e.preventDefault(); if (groups) done(groups) }}>
-      <Title>{t('splitTitle')}</Title>
-      <div className="mb-3 flex gap-4">
-        {(['every', 'ranges'] as const).map((m) => (
-          <label key={m} className="flex items-center gap-1.5">
-            <input type="radio" name="mode" checked={mode === m} onChange={() => setMode(m)} className="accent-accent" />
-            {t(m === 'every' ? 'splitEvery' : 'splitRanges')}
-          </label>
-        ))}
-      </div>
-      {mode === 'every' ? (
-        <label className="grid gap-1">{t('pagesPerFile')}<input autoFocus type="number" min={1} max={spec.pages} className="field" value={every} onChange={(e) => setEvery(e.target.value)} /></label>
-      ) : (
-        <label className="grid gap-1">{t('ranges')}<input autoFocus className="field" value={ranges} onChange={(e) => setRanges(e.target.value)} /></label>
-      )}
-      <p className={`mt-2 ${groups ? 'text-dim' : 'text-danger'}`}>{groups ? t('splitResult', groups.length) : t('badRange', spec.pages)}</p>
-      <Actions>
-        <button type="button" className="btn" onClick={() => done(null)}>{t('cancel')}</button>
-        <button className="btn-main" disabled={!groups}>{t('split')}</button>
       </Actions>
     </form>
   )

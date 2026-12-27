@@ -1835,3 +1835,45 @@ test('편집이 제한된 문서에서는 책갈피를 보기만 한다', async 
   await expect(page.getByRole('button', { name: '제목으로 만들기' })).toHaveCount(0)
   await expect(page.getByRole('tabpanel').getByRole('button', { name: '책갈피 추가' })).toBeDisabled()
 })
+
+test('책갈피의 장마다 파일을 나눈다', async ({ page }) => {
+  const doc = await PDFDocument.create()
+  for (let i = 1; i <= 5; i++) {
+    const p = doc.addPage([595, 842])
+    p.drawText(`Yearly report ${i}`, { x: 50, y: 810, size: 9 })
+    p.drawText(`Body of page ${i}`, { x: 50, y: 760, size: 10 })
+  }
+  const src = await doc.save()
+  const pages = [0, 1, 2, 3, 4].map((i) => docPage('a', i))
+  const mark = (title: string, i: number, y: number | null, depth = 0) => ({ id: title, title, depth, page: pages[i].id, x: null, y })
+  const bytes = await buildPdf({
+    pages, source: () => src, asset: () => { throw new Error('none') }, fonts,
+    // The first line under the header is at 82 points: the second chapter begins above it, the third below.
+    bookmarks: [mark('제1장: 총칙', 1, null), mark('제1절', 1, 300, 1), mark('제2장 납품', 2, 60), mark('제3장 대금', 4, 400)],
+  })
+  await open(page, { name: '계약.pdf', bytes })
+  await tab(page, '페이지')
+  await cmd(page, '분할')
+  const dialog = page.getByRole('dialog')
+  const files = dialog.getByRole('list', { name: '만들 파일' }).getByRole('listitem')
+  await expect(files).toHaveText(['01_앞부분.pdf1쪽', '02_제1장 총칙.pdf2쪽', '03_제2장 납품.pdf3-5쪽', '04_제3장 대금.pdf5쪽'])
+  await dialog.getByLabel('쪽 중간에서 시작하는 장은').uncheck()
+  await expect(files.nth(2)).toHaveText('03_제2장 납품.pdf3-4쪽')
+  await dialog.getByLabel('쪽 중간에서 시작하는 장은').check()
+  await dialog.getByLabel('나눌 단계').selectOption('2')
+  await expect(files.nth(1)).toHaveText('02_제1절.pdf2쪽')
+  await dialog.getByLabel('나눌 단계').selectOption('1')
+  await files.first().getByRole('checkbox').uncheck()
+  await expect(dialog.getByText('파일 3개가 만들어집니다.')).toBeVisible()
+  await dialog.getByLabel('파일 이름 앞에 문서 이름 붙이기').check()
+  const zip = await download(page, () => dialog.getByRole('button', { name: '분할' }).click())
+  expect(zip.name).toBe('계약.zip')
+  const made = unzipSync(zip.bytes)
+  expect(Object.keys(made)).toEqual(['계약_02_제1장 총칙.pdf', '계약_03_제2장 납품.pdf', '계약_04_제3장 대금.pdf'])
+  const second = made['계약_03_제2장 납품.pdf']
+  expect((await texts(second)).map((t) => t.at(-1))).toEqual(['3', '4', '5'])
+  // Not the bookmark of the chapter that begins on its last page.
+  expect(await outline(second)).toEqual(['제2장 납품 1'])
+  expect(await outline(made['계약_02_제1장 총칙.pdf'])).toEqual(['제1장: 총칙 1', '-제1절 1'])
+  await expect(page.getByText('파일 3개를 저장했습니다.')).toBeVisible()
+})

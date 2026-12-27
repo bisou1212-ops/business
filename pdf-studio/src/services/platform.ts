@@ -204,12 +204,6 @@ export function openOutput(folder: string, zipName: string) {
     finish() {},
   }
 }
-export async function writeMany(folder: string, zipName: string, files: { name: string; bytes: Uint8Array }[]) {
-  const out = openOutput(folder, zipName)
-  for (const f of files) await out.put(f.name, f.bytes)
-  out.finish()
-}
-
 export async function setTitle(title: string) {
   document.title = title
   if (isDesktop) await (await import('@tauri-apps/api/window')).getCurrentWindow().setTitle(title)

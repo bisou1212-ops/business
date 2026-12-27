@@ -10,7 +10,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   },
 }))
 vi.stubGlobal('window', {})
-const { openOutput, writeMany } = await import('../../src/services/platform')
+const { openOutput } = await import('../../src/services/platform')
 beforeEach(() => disk.clear())
 
 test('폴더에 쓸 때 있는 파일을 덮어쓰지 않고 번호를 붙인다', async () => {
@@ -22,6 +22,6 @@ test('폴더에 쓸 때 있는 파일을 덮어쓰지 않고 번호를 붙인다
   expect(await out.put('v1.2 견적.pdf', Uint8Array.of(3))).toBe('v1.2 견적.pdf')
   expect(disk.get('C:\\일\\견적.docx')!.bytes).toBe(old)
   expect([...disk.values()].slice(1).every((f) => f.overwrite === '0')).toBe(true)
-  await writeMany('/home/a/', 'x.zip', [{ name: 'a-1.pdf', bytes: old }])
+  await openOutput('/home/a/', 'x.zip').put('a-1.pdf', old)
   expect(disk.has('/home/a/a-1.pdf')).toBe(true)
 })
