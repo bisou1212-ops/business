@@ -6,6 +6,7 @@ R = lambda p: os.path.join(repo, 'research', p)
 PB = '\n\n```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```\n\n'
 order = [
  ('99_종합/00_2027_TPC_종합보고서.md', None),
+ ('../reports/2027 산업시장 장비조사 업데이트.md', None),
  ('00_조사로드맵_및_목차.md', None),
  ('00_TPC_제품기준표.md', None),
  ('01_반도체/01_반도체_심층조사.md', None),
@@ -42,7 +43,7 @@ json.dump(titles, open(S + '/titles.json', 'w', encoding='utf-8'), ensure_ascii=
 open(S + '/all.md', 'w', encoding='utf-8').write(md)
 subprocess.run(['pandoc', S + '/all.md', '-f', 'markdown+lists_without_preceding_blankline-yaml_metadata_block', '-o', S + '/raw.docx', '--toc', '--toc-depth=1',
   '-M', 'title=2027 산업·시장·자동화 장비 종합 심층조사', '-M', 'subtitle=TPC로보틱스 기술영업 전략 수립을 위한 선행조사 (7개 산업 + 종합전략)',
-  '-M', 'date=조사 기준일 2026-11-24', '-M', 'toc-title=목차'], check=True)
+  '-M', 'date=조사 기준일 2026-11-24 · 최신 업데이트 2026-12-29', '-M', 'toc-title=목차'], check=True)
 # post-process
 d = S + '/x'; shutil.rmtree(d, ignore_errors=True)
 zipfile.ZipFile(S + '/raw.docx').extractall(d)
